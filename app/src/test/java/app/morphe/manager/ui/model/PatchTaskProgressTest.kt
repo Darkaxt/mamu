@@ -11,6 +11,13 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.test.*
 
+/** Task progress is taken over at most every PatchRunProgress.TASK_PROGRESS_INTERVAL; let that pass. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun TestScope.settle() {
+    advanceTimeBy(1_000)
+    runCurrent()
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, manifest = Config.NONE)
@@ -27,16 +34,16 @@ class PatchTaskProgressTest {
                 runCurrent()
                 val before = progress.progress
                 progress.onTaskProgress(PatcherTask.DECODING_DEX, 1, 2)
-                runCurrent()
+                settle()
                 assertEquals(PatcherTask.DECODING_DEX, progress.runningTask?.task)
                 assertEquals(1L, progress.runningTask?.done)
                 assertTrue(progress.progress > before)
                 val midpoint = progress.progress
                 progress.onTaskProgress(PatcherTask.DECODING_DEX, 0, 2)
-                runCurrent()
+                settle()
                 assertEquals(midpoint, progress.progress)
                 progress.onTaskProgress(PatcherTask.DECODING_DEX, 2, 2)
-                runCurrent()
+                settle()
                 assertNull(progress.runningTask)
                 progress.onPatchCompleted()
                 runCurrent()
