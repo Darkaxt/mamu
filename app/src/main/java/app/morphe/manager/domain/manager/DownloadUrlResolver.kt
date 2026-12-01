@@ -15,6 +15,7 @@ import app.morphe.manager.util.KnownApps
 import app.morphe.manager.util.LOG_TAG
 import app.morphe.manager.util.MORPHE_API_URL
 import app.morphe.patcher.patch.FormFactor
+import app.morphe.patcher.patch.SupportedAbi
 import io.ktor.http.encodeURLPath
 import java.net.URI
 

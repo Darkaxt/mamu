@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.morphe.manager.BuildConfig
+import app.morphe.patcher.currentPatcherVersion
 import app.morphe.manager.R
 import app.morphe.manager.domain.bundles.*
 import app.morphe.manager.domain.bundles.PatchBundleSource.Extensions.hasPrereleaseChannel
@@ -1143,7 +1144,7 @@ private fun BundleManagementCard(
                                         R.string.sources_management_outdated_manager_hint,
                                         bundle.requiredPatcherVersion.orEmpty(),
                                         BuildConfig.VERSION_NAME,
-                                        BuildConfig.PATCHER_VERSION
+                                        currentPatcherVersion.orEmpty()
                                     ),
                                     icon = SourceProblem.OutdatedManager.icon,
                                     onClick = actions.onOutdatedManagerClick

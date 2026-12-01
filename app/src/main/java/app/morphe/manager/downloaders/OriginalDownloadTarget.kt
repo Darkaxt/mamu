@@ -34,11 +34,11 @@ fun supportedDownloadTarget(packageName: String, baseline: String?, targets: Lis
 
 fun OriginalDownloadTarget.stillSupported(targets: List<BundledAppTarget>, sdk: Int, abis: List<String> = Build.SUPPORTED_ABIS?.toList().orEmpty()): Boolean =
     targets.downloadable(sdk, abis).any { it.target.version == version &&
-        (it.buildCodes == null || buildCodes == null || it.buildCodes.any { code -> code in buildCodes }) }
+        it.buildCodes.let { codes -> codes == null || buildCodes == null || codes.any { code -> code in buildCodes } } }
 
 fun OriginalDownloadTarget.acceptedByCurrent(identity: ArchiveIdentity?, targets: List<BundledAppTarget>, sdk: Int, abis: List<String> = Build.SUPPORTED_ABIS?.toList().orEmpty()): Boolean =
     accepts(identity) && targets.downloadable(sdk, abis).any { it.target.version == version &&
-        (it.buildCodes == null || identity?.versionCode in it.buildCodes.map(Int::toLong)) }
+        it.buildCodes.let { codes -> codes == null || identity?.versionCode in codes.map(Int::toLong) } }
 
 enum class OriginalResume { CANCEL, READY, TRANSFER, RESOLVE, INTERRUPTED }
 fun originalResume(phase: String?, cancelled: Boolean, hasTransfer: Boolean, validCache: Boolean): OriginalResume = when {

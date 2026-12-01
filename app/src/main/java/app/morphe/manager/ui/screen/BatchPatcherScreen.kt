@@ -551,7 +551,6 @@ fun BatchPatcherScreen(
                             progress = { displayProgress.value },
                             patchesProgress = shownRun.patchesProgress,
                             patchProgress = shownRun,
-                            packageName = shownPackageName,
                             showLongStepWarning = longStepWarning,
                             queueHeader = { BatchRunHeader(state = current) },
                             onCancelClick = { showCancelDialog = true },

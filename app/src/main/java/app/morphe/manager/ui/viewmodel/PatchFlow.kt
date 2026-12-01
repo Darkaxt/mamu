@@ -23,7 +23,7 @@ import app.morphe.manager.data.platform.NetworkInfo
 import app.morphe.manager.domain.apk.*
 import app.morphe.manager.downloaders.ApkPublications
 import app.morphe.manager.domain.batch.BatchPatchCoordinator
-import app.morphe.manager.domain.batch.mergeNewlyAdded
+import app.morphe.manager.domain.selection.mergeNewlyAdded
 import app.morphe.manager.domain.bundles.*
 import app.morphe.manager.domain.installer.InstallerManager
 import app.morphe.manager.domain.installer.InstallerFileProvider
@@ -1115,7 +1115,8 @@ class PatchFlow(
         // Scoped.universal = compatiblePackages == null (applies to any package/version).
         val bundles = withContext(Dispatchers.IO) {
             patchBundleRepository.resolvingBundleInfo(selectedApp.packageName, selectedApp.version,
-                selectedApp.versionCode, chosenBundleUidFor(selectedApp))
+                selectedApp.versionCode, { ApkFormFactorResolver.resolve(selectedApp, pm) },
+                chosenBundleUidFor(selectedApp))
         }
 
         val enabledBundles = bundles.filter { it.enabled }
@@ -1767,6 +1768,11 @@ class PatchFlow(
             compatible = pendingCompatibleVersions,
             metadata = bundleAppMetadataFlow.value[packageName],
             stockInstallRequired = usingMountInstall && pendingStockAppInstalled != true,
+            webSearchUrl = downloadUrlResolver.apiSearchUrl(packageName, requestedVersion,
+                pendingCompatibleVersions.filter {
+                    it.target.version == requestedVersion &&
+                        (selectedDownloadSourceUid == null || it.bundleUid == selectedDownloadSourceUid)
+                }.distinctBy { it.abiBuildCodes to it.formFactor }.singleOrNull()),
             fallbackWebUrl = downloadUrlResolver.webSearchUrl(packageName, requestedVersion)
         )
     }

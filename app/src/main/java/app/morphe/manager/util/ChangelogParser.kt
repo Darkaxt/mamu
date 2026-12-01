@@ -7,6 +7,7 @@ package app.morphe.manager.util
 
 import app.morphe.manager.util.ChangelogParser.EXPERIMENTAL_VERSION_ADDITION_RE
 import app.morphe.manager.util.ChangelogParser.hasChangesFor
+import app.morphe.patcher.patch.compareVersions
 
 
 /**

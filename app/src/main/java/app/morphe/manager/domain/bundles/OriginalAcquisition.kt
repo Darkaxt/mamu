@@ -9,8 +9,9 @@ internal fun canReuseOriginal(saved: SavedApkInfo?, requestedVersion: String?, t
     val matching = targets.filter { it.target.version == saved.version }
         .ifEmpty { targets.filter { it.target.version == null } }
     return matching.any {
-        it.buildCodes == null || saved.versionCode?.let { code ->
-            it.buildCodes.any { allowed -> allowed.toLong() == code }
+        val codes = it.buildCodes
+        codes == null || saved.versionCode?.let { code ->
+            codes.any { allowed -> allowed.toLong() == code }
         } == true
     }
 }

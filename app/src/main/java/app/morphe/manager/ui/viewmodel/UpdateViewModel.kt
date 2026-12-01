@@ -39,6 +39,8 @@ import org.koin.core.component.inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import java.io.File
+import java.io.IOException
 
 /**
  * Drives the manager self-update, from the release lookup down to handing the APK to an
@@ -52,7 +54,6 @@ class UpdateViewModel : ViewModel(), KoinComponent {
     private val assetDownloader: AssetDownloader by inject()
     private val sessionInstaller: SessionInstaller by inject()
     private val networkInfo: NetworkInfo by inject()
-    private val fs: Filesystem by inject()
     private val prefs: PreferencesManager by inject()
     private val installerManager: InstallerManager by inject()
     private val rootInstaller: RootInstaller by inject()

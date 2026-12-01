@@ -236,16 +236,15 @@ internal fun PatchGroupHeader(
                             .clearAndSetSemantics { contentDescription = selectedLabel }
                     )
                 }
-            },
-            shape = shape,
-            color = fill,
-            borderColor = accentColor?.let { appAccentBorder(it) },
-            below = badges?.let { content ->
-                {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(Defaults.SpaceSmall),
-                        verticalArrangement = Arrangement.spacedBy(Defaults.SpaceSmall),
-                        content = content
+                AnimatedVisibility(
+                    visible = onToggle != null,
+                    enter = Animations.expandHorizFadeIn,
+                    exit = Animations.shrinkHorizFadeOut
+                ) {
+                    ExpandChevron(
+                        expanded = isExpanded,
+                        modifier = Modifier.size(24.dp),
+                        announced = true
                     )
                 }
             }

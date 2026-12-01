@@ -67,7 +67,7 @@ class FrozenPackSnapshotTest {
         val replacement=jar(directory.resolve("replacement.jar"),"new")
         Files.move(replacement.toPath(),file.toPath(),REPLACE_EXISTING)
         assertEquals("old",source.version) // Real lazy manifest cache; former guard rejects this.
-        assertEquals("new",PatchBundle(file.path).manifestAttributes!!.version)
+        assertEquals("new",PatchBundle(file.path).manifest!!.version)
         val root=temp.newFolder()
         try {
             val frozen=freezePacks(snapshot(source,"new"),emptySet(),root,packageName,

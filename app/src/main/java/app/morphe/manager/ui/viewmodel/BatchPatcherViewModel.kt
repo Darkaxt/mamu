@@ -492,6 +492,7 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
             metadata = patchBundleRepository.appMetadata.value[packageName],
             stockInstallRequired = search.item.useMount &&
                     search.item.source !is BatchApkSource.Installed,
+            webSearchUrl = search.url,
             fallbackWebUrl = downloadUrlResolver.webSearchUrl(packageName, search.version)
         )
     }

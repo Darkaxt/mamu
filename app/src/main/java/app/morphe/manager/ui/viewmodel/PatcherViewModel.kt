@@ -633,10 +633,9 @@ class PatcherViewModel(
         val globalBundlesForCheck = patchBundleRepository.bundleInfoFlow.first()
         appliedSelection.keys.forEach { uid ->
             val bundle = globalBundlesForCheck[uid] ?: return@forEach
-            val required = bundle.patcherVersion ?: return@forEach
-            if (isPatcherOutdated(required, BuildConfig.PATCHER_VERSION)) {
+            if (bundle.requiresNewerPatcher) {
                 incompatiblePatcherVersion = IncompatiblePatcherVersionState(
-                    requiredVersion = required,
+                    requiredVersion = bundle.patcherVersion.orEmpty(),
                     bundleName = bundle.name,
                 )
                 return false

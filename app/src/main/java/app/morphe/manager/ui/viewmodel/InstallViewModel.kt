@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineStart
 import android.app.Application
 import android.content.*
 import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemClock
 import android.util.Log

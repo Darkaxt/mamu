@@ -9,6 +9,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -122,90 +124,90 @@ fun OnboardingShowcase(
     val displayStep = stepOffset + step + 1
     val displayTotal = totalStepsOverride ?: steps.size
 
-        LaunchedEffect(step) { steps[step].onShow?.invoke() }
+    LaunchedEffect(step) { steps[step].onShow?.invoke() }
 
-        val pulse = rememberInfiniteTransition(label = "obs_pulse")
-        val pulseScale by pulse.animateFloat(
-            initialValue = 1f,
-            targetValue = 1.07f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(900, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "obs_scale"
-        )
+    val pulse = rememberInfiniteTransition(label = "obs_pulse")
+    val pulseScale by pulse.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.07f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "obs_scale"
+    )
 
-        // Track the overlay's own position in the window so we can convert window-space
-        // bounds (from boundsInWindow) to canvas-local coordinates. This is needed when
-        // the overlay does not start at the window origin.
-        var selfOffset by remember { mutableStateOf(Offset.Zero) }
+    // Track the overlay's own position in the window so we can convert window-space
+    // bounds (from boundsInWindow) to canvas-local coordinates. This is needed when
+    // the overlay does not start at the window origin.
+    var selfOffset by remember { mutableStateOf(Offset.Zero) }
 
-        var visible by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { visible = true }
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
 
-        AnimatedVisibility(visible = visible, enter = Animations.overlayEnter) {
-            BoxWithConstraints(
-                modifier = Modifier
+    AnimatedVisibility(visible = visible, enter = Animations.overlayEnter) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { coords ->
+                    val wb = coords.boundsInWindow()
+                    selfOffset = Offset(wb.left, wb.top)
+                }
+                .clickable(remember { MutableInteractionSource() }, indication = null) {}
+        ) {
+            val density = LocalDensity.current
+            val screenW = constraints.maxWidth
+            val screenH = constraints.maxHeight
+            // Card shows above the target when the target is in the lower half of the screen
+            val isBottomHalf = bounds != null && (bounds.center.y - selfOffset.y) > screenH * 0.5f
+
+            val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+            var cardSize by remember { mutableStateOf(IntSize.Zero) }
+
+            val gap = with(density) { 16.dp.roundToPx() }
+            val hPad = with(density) { 24.dp.roundToPx() }
+            val navPx = with(density) { navBarPadding.roundToPx() }
+            val statusPx = with(density) { statusBarPadding.roundToPx() }
+            // Cap card width so it always fits within horizontal padding on any screen width
+            val maxCardWidth = (screenW - 2 * hPad).coerceAtMost(with(density) { 380.dp.roundToPx() })
+            val cw = cardSize.width.takeIf { it > 0 } ?: maxCardWidth
+            val ch = cardSize.height.takeIf { it > 0 } ?: with(density) { 160.dp.roundToPx() }
+
+            val targetX = if (bounds != null) {
+                ((bounds.center.x - selfOffset.x) - cw / 2f).roundToInt()
+                    .coerceIn(hPad, (screenW - cw - hPad).coerceAtLeast(hPad))
+            } else (screenW - cw) / 2
+
+            val targetY = if (bounds != null) {
+                if (isBottomHalf)
+                    // Show card just above the spotlight target
+                    (bounds.top - selfOffset.y - ch - gap).roundToInt()
+                        .coerceAtLeast(statusPx + gap)
+                else
+                    // Show card just below the spotlight target
+                    (bounds.bottom - selfOffset.y + gap).roundToInt()
+                        .coerceAtMost(screenH - ch - navPx - gap)
+            } else ((screenH - ch) / 2).coerceAtLeast(statusPx)
+
+            val cardOffsetX by animateIntAsState(
+                targetValue = targetX,
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                label = "obs_card_x"
+            )
+            val cardOffsetY by animateIntAsState(
+                targetValue = targetY,
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                label = "obs_card_y"
+            )
+
+            Canvas(
+                Modifier
                     .fillMaxSize()
-                    .onGloballyPositioned { coords ->
-                        val wb = coords.boundsInWindow()
-                        selfOffset = Offset(wb.left, wb.top)
-                    }
-                    .blocksPointerInputBelow()
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             ) {
-                val density = LocalDensity.current
-                val screenW = constraints.maxWidth
-                val screenH = constraints.maxHeight
-                // Card shows above the target when the target is in the lower half of the screen
-                val isBottomHalf = bounds != null && (bounds.center.y - selfOffset.y) > screenH * 0.5f
-
-                val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-
-                var cardSize by remember { mutableStateOf(IntSize.Zero) }
-
-                val gap = with(density) { 16.dp.roundToPx() }
-                val hPad = with(density) { 24.dp.roundToPx() }
-                val navPx = with(density) { navBarPadding.roundToPx() }
-                val statusPx = with(density) { statusBarPadding.roundToPx() }
-                // Cap card width so it always fits within horizontal padding on any screen width
-                val maxCardWidth = (screenW - 2 * hPad).coerceAtMost(with(density) { 380.dp.roundToPx() })
-                val cw = cardSize.width.takeIf { it > 0 } ?: maxCardWidth
-                val ch = cardSize.height.takeIf { it > 0 } ?: with(density) { 160.dp.roundToPx() }
-
-                val targetX = if (bounds != null) {
-                    ((bounds.center.x - selfOffset.x) - cw / 2f).roundToInt()
-                        .coerceIn(hPad, (screenW - cw - hPad).coerceAtLeast(hPad))
-                } else (screenW - cw) / 2
-
-                val targetY = if (bounds != null) {
-                    if (isBottomHalf)
-                        // Show card just above the spotlight target
-                        (bounds.top - selfOffset.y - ch - gap).roundToInt()
-                            .coerceAtLeast(statusPx + gap)
-                    else
-                        // Show card just below the spotlight target
-                        (bounds.bottom - selfOffset.y + gap).roundToInt()
-                            .coerceAtMost(screenH - ch - navPx - gap)
-                } else ((screenH - ch) / 2).coerceAtLeast(statusPx)
-
-                val cardOffsetX by animateIntAsState(
-                    targetValue = targetX,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "obs_card_x"
-                )
-                val cardOffsetY by animateIntAsState(
-                    targetValue = targetY,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "obs_card_y"
-                )
-
-                Canvas(
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                ) {
-                    drawRect(Color.Black.copy(alpha = 0.72f))
+                drawRect(Color.Black.copy(alpha = 0.72f))
 
                 if (bounds != null) {
                     val pad = 12.dp.toPx()
@@ -221,6 +223,7 @@ fun OnboardingShowcase(
                         blendMode = BlendMode.Clear
                     )
                 }
+            }
 
             OnboardingCard(
                 title = stringResource(stepDef.titleRes),

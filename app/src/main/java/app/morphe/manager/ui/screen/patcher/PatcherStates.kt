@@ -61,7 +61,6 @@ import app.morphe.manager.patcher.worker.PatcherWorker.Companion.LOG_WORKER_PREF
 import app.morphe.manager.patcher.worker.PatcherWorker.Companion.LOG_WORKER_PREFIX_DEVICE
 import app.morphe.manager.patcher.worker.PatcherWorker.Companion.LOG_WORKER_PREFIX_SOURCE
 import app.morphe.manager.ui.screen.shared.*
-import app.morphe.manager.ui.screen.home.mark
 import app.morphe.manager.ui.viewmodel.InstallViewModel.InstallState
 import app.morphe.manager.ui.viewmodel.PatcherViewModel
 import app.morphe.manager.ui.viewmodel.labelRes
@@ -283,9 +282,6 @@ class InstallResultActions(
 
 /**
  * Patching success screen.
- *
- * @param foreignFormFactor The device the patched APK is built for when it is not this one. Saving
- *   then leads the actions, as the APK is meant to be carried over, while installing stays offered.
  */
 @Composable
 fun PatchingSuccess(
@@ -295,7 +291,6 @@ fun PatchingSuccess(
     usingMountInstall: Boolean,
     installActions: InstallResultActions,
     excludedPatches: List<String> = emptyList(),
-    foreignFormFactor: FormFactor? = null,
     isExpertMode: Boolean = false,
     onConfigureAppLinks: (() -> Unit)? = null,
     onHomeClick: () -> Unit,

@@ -38,7 +38,7 @@ internal suspend fun freezePacks(snapshot: PatchBundleRepository.BundleState.Rea
         require(uid !in expectedVersions || metadata.version?.takeIf { it.isNotBlank() }==expectedVersions[uid]?.takeIf { it.isNotBlank() }) { "Selected patch source $uid changed; reopen selection" }
         val file=root.resolve("bundle-$uid.jar")
         copyFrozenInput(File(bundle.patchesJar),file,code=true)
-        val actual=PatchBundle(file.path).manifestAttributes
+        val actual=PatchBundle(file.path).manifest
         require(actual?.version==metadata.version) {
             "Patch source $uid changed before patching (selected ${metadata.version ?: "unknown"}, copied ${actual?.version ?: "unknown"}); reopen selection"
         }

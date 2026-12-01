@@ -237,6 +237,16 @@ class AppVersionCatalog(
         ), mutedSources, panelHidden.first, panelHidden.second)
     }.shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
+    /** The single version to offer per package. */
+    val recommendedVersions: Flow<Map<String, AppTarget>> =
+        compatibleVersions.map { versionData ->
+            buildMap {
+                versionData.forEach { (packageName, bundledTargets) ->
+                    bundledTargets.recommended()?.let { put(packageName, it) }
+                }
+            }
+        }.shareIn(scope, SharingStarted.Eagerly, replay = 1)
+
     private fun extract(
         bundleInfo: Map<Int, PatchBundleInfo>,
         bundleNames: Map<Int, String>,
