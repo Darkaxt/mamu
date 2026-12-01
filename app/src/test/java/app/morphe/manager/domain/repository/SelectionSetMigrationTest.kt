@@ -7,6 +7,7 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import app.morphe.manager.data.room.AppDatabase
 import app.morphe.manager.data.room.MIGRATION_18_19
+import app.morphe.manager.data.room.MIGRATION_19_20
 import app.morphe.manager.patcher.patch.PatchInfo
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -53,11 +54,11 @@ class SelectionSetMigrationTest {
         helper.writableDatabase
         helper.close()
         val database = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(MIGRATION_18_19).allowMainThreadQueries().build()
+            .addMigrations(MIGRATION_18_19, MIGRATION_19_20).allowMainThreadQueries().build()
         try {
             val sql = database.openHelper.writableDatabase // Room validates the complete migrated schema here.
             sql.query("SELECT auto_update FROM patch_bundles WHERE uid=1").use { assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0)) }
-            sql.query("SELECT patch_name FROM selected_patches WHERE selection=10").use { assertTrue(it.moveToFirst()); assertEquals("Same", it.getString(0)) }
+            sql.query("SELECT patch_name FROM selected_patches WHERE patch_bundle=1 AND package_name='original.clone'").use { assertTrue(it.moveToFirst()); assertEquals("Same", it.getString(0)) }
             sql.query("SELECT COUNT(*) FROM app_source_mutes").use { assertTrue(it.moveToFirst()); assertEquals(1, it.getInt(0)) }
             val repository = SelectionSetRepository(database)
             repository.save("original.clone", "Choice", mapOf(1 to setOf("Same"), 2 to setOf("Same")),
