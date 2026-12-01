@@ -2,6 +2,7 @@ package app.morphe.manager.patcher.patch
 
 import android.app.Application
 import app.morphe.manager.patcher.split.SplitApkPreparer
+import app.morphe.patcher.apk.SplitArchive
 import android.util.AtomicFile
 import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.ui.model.SelectedApp
@@ -95,7 +96,7 @@ internal fun originalApkDigests(file: File): List<String> {
         while (true) { val n = it.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) }
         digest.digest().joinToString("") { byte -> "%02x".format(byte) }
     }
-    if (!SplitApkPreparer.isSplitArchive(file)) return listOf(sha(file.inputStream()))
+    if (!SplitArchive.isSplitArchive(file)) return listOf(sha(file.inputStream()))
     return java.util.zip.ZipFile(file).use { zip -> zip.entries().asSequence()
         .filter { !it.isDirectory && it.name.endsWith(".apk", ignoreCase = true) }
         .map { sha(zip.getInputStream(it)) }.toList() }

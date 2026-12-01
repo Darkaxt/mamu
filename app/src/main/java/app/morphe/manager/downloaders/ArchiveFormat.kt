@@ -1,6 +1,6 @@
 package app.morphe.manager.downloaders
 
-import app.morphe.manager.patcher.split.SplitApkPreparer
+import app.morphe.patcher.apk.SplitArchive
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
@@ -25,9 +25,9 @@ enum class ArchiveFormat(val extension: String, val mime: String) {
                 // Uptodown also serves XAPKs containing only the APK modules, without
                 // vendor JSON. Use the patcher's manifest-based base detection rather
                 // than trusting the extension or a package-looking entry name.
-                SplitApkPreparer.splitModuleEntries(zip).toList().let { modules ->
+                SplitArchive.modules(zip).toList().let { modules ->
                     modules.isNotEmpty() && modules.all { it.size > 0 } &&
-                        modules.any { SplitApkPreparer.isBaseModule(zip, it) }
+                        modules.any { SplitArchive.isBaseModule(zip, it) }
                 } -> XAPK
                 else -> throw IOException("The download is not a complete APK, APKM or XAPK archive. It may be a verification page.")
             }

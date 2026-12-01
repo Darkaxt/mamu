@@ -11,6 +11,7 @@ import app.morphe.manager.domain.apk.*
 import app.morphe.manager.domain.bundles.*
 import app.morphe.manager.domain.manager.*
 import app.morphe.manager.domain.repository.*
+import app.morphe.manager.domain.selection.PatchTarget
 import app.morphe.manager.patcher.patch.*
 import app.morphe.manager.ui.model.*
 import app.morphe.manager.ui.screen.shared.CopySelectionCandidate

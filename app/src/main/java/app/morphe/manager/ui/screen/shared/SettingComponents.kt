@@ -149,6 +149,7 @@ fun SurfaceCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
+    foldsOnClick: Boolean = false,
     elevation: Dp = Defaults.CardElevation,
     cornerRadius: Dp = Defaults.CardCornerRadius,
     showBorder: Boolean = false,
@@ -434,12 +435,15 @@ fun IconTextRow(
 /**
  * Settings item card wrapper.
  * Private component used by settings item variants.
+ *
+ * @param foldsOnClick See [SurfaceCard].
  */
 @Composable
 fun SettingsItemCard(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    foldsOnClick: Boolean = false,
     showBorder: Boolean = false,
     borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
     color: Color = cardFill(),
@@ -449,6 +453,7 @@ fun SettingsItemCard(
     SurfaceCard(
         onClick = onClick,
         enabled = enabled,
+        foldsOnClick = foldsOnClick,
         elevation = 1.dp,
         cornerRadius = Defaults.SettingsCornerRadius,
         showBorder = showBorder,

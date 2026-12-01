@@ -78,6 +78,7 @@ fun PatcherBottomActionBar(
         else -> ""
     }
     val homeLabel = if (showHomeButton) stringResource(R.string.home) else ""
+    val copyLabel = if (showCopyLogsButton) stringResource(android.R.string.copy) else ""
     val gamesLabel = if (onGamesClick != null) stringResource(R.string.mini_games_short) else ""
     val trailingLabel = when {
         showCopyLogsButton -> stringResource(android.R.string.copy)

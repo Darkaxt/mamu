@@ -18,6 +18,7 @@ import app.morphe.manager.domain.installer.InstallerManager
 import app.morphe.manager.domain.installer.SessionInstaller
 import app.morphe.manager.domain.manager.PreferencesManager
 import app.morphe.manager.domain.repository.*
+import app.morphe.manager.domain.selection.SavedPatchConfiguration
 import app.morphe.manager.domain.worker.WorkerRepository
 import app.morphe.manager.patcher.patch.KnownPatchFailures
 import app.morphe.manager.patcher.patch.knownFailureRetryKey
@@ -31,6 +32,7 @@ import app.morphe.manager.service.ForegroundHoldService
 import app.morphe.manager.service.ForegroundWork
 import app.morphe.manager.ui.model.PatchRunProgress
 import app.morphe.manager.ui.model.SelectedApp
+import app.morphe.manager.ui.model.builtConfigurationKey
 import app.morphe.manager.util.ApkExportData
 import app.morphe.manager.util.AppCoroutineScope
 import app.morphe.manager.util.CompletionSound
@@ -39,6 +41,7 @@ import app.morphe.manager.util.PM
 import app.morphe.manager.util.PatchSelection
 import app.morphe.manager.util.PatchSelectionUtils.sanitizeForPatcher
 import app.morphe.manager.util.exportData
+import app.morphe.patcher.apk.SplitArchive
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,8 +72,7 @@ class BatchPatchCoordinator(
     private val resolver: BatchPlanResolver,
     private val workerRepository: WorkerRepository,
     private val patchBundleRepository: PatchBundleRepository,
-    private val patchSelectionRepository: PatchSelectionRepository,
-    private val patchOptionsRepository: PatchOptionsRepository,
+    private val savedConfiguration: SavedPatchConfiguration,
     private val installedAppRepository: InstalledAppRepository,
     private val originalApkRepository: OriginalApkRepository,
     private val installerManager: InstallerManager,
@@ -562,9 +564,10 @@ class BatchPatchCoordinator(
             if (item.installOutcome == BatchInstallOutcome.INSTALLED) continue
             // A mount build is only of use mounted over its app, which the summary does
             if (item.useMount) continue
-            val file = item.patchedBuild?.file?.takeIf { it.exists() } ?: continue
-            val info = pm.getPackageInfo(file)
-            val targetPackage = info?.packageName ?: item.packageName
+            val build = item.patchedBuild?.takeIf { it.file.exists() } ?: continue
+            val file = build.file
+            // Read from the build when it was patched, which a patch may have renamed
+            val targetPackage = build.exportData.packageName
 
             val result = runCatching {
                 if (asPlayStore) {
@@ -579,7 +582,7 @@ class BatchPatchCoordinator(
 
             if (result !is InstallResult.Success) continue
 
-            val version = info?.versionName?.takeUnless { it.isBlank() } ?: item.version ?: continue
+            val version = build.exportData.appVersion ?: item.version ?: continue
             installedAppRepository.addOrUpdate(
                 currentPackageName = targetPackage,
                 originalPackageName = item.packageName,
@@ -830,8 +833,8 @@ class BatchPatchCoordinator(
     /** Whether the source needs merging, known before it is copied into the workspace. */
     private fun BatchApkSource.isSplitArchive(): Boolean = when (this) {
         is BatchApkSource.Installed -> isSplit
-        is BatchApkSource.SavedOriginal -> SplitApkPreparer.isSplitArchive(file)
-        is BatchApkSource.UserFile -> SplitApkPreparer.isSplitArchive(file)
+        is BatchApkSource.SavedOriginal -> SplitArchive.isSplitArchive(file)
+        is BatchApkSource.UserFile -> SplitArchive.isSplitArchive(file)
     }
 
     private fun cleanupInput(selectedApp: SelectedApp) {
@@ -864,9 +867,7 @@ class BatchPatchCoordinator(
         saveOriginalApk(item, original)
 
         val isClone = item.producesCloneAs(currentPackageName)
-        // A configuration belongs to the card it was built from, which is the app itself unless
-        // the run produced a copy, whatever package name the patches settled on
-        val configurationKey = if (isClone) currentPackageName else item.configurationKey
+        val configurationKey = builtConfigurationKey(item.packageName, currentPackageName, isClone)
 
         // Only an APK that cannot be read leaves the build to be named after the queued app
         val exportData = patchedInfo?.let { pm.exportData(it, item.patchSources, isClone, item.version) }
@@ -874,30 +875,23 @@ class BatchPatchCoordinator(
 
         // What the user chose to patch with is recorded whether the APK is kept: the
         // two are separate settings, and the summary can still install from the workspace
-        patchSelectionRepository.updateSelection(
-            configurationKey,
-            item.selection,
+        savedConfiguration.save(
+            configurationKey = configurationKey,
+            selection = item.selection,
             // Scoped to every source the plan considered, so a source the user ended up taking
             // nothing from has its stale selection cleared rather than left behind
-            scope = item.bundles.mapTo(mutableSetOf()) { it.uid }.ifEmpty { item.selection.keys }
+            scope = item.bundles.mapTo(mutableSetOf()) { it.uid }.ifEmpty { item.selection.keys },
+            // Options simple mode keeps on its preference screen stay there, rather than replacing
+            // the ones saved for the sources they name
+            options = item.options.takeIf { item.selectedByHand },
+            seenPatches = item.bundles.associate { it.uid to it.patchNames },
+            otherBuildPatches = item.bundles.associate { it.uid to it.otherBuildPatchNames }
         )
-        // Without this the next plan cannot tell a patch the user deselected from one that was
-        // added since, and would keep re-enabling every deselected default
-        item.bundles.forEach { bundle ->
-            patchSelectionRepository.saveSeenPatches(
-                packageName = configurationKey,
-                bundleUid = bundle.uid,
-                patchNames = bundle.patchNames
-            )
-        }
-        // Options simple mode keeps on its preference screen stay there, rather than replacing
-        // the ones saved for the sources they name
-        if (item.selectedByHand) patchOptionsRepository.saveOptions(configurationKey, item.options)
 
         if (!prefs.savePatchedApks.get()) {
             // Retention is off, so the patched APK only lives long enough for the summary
             // to install it and is dropped together with the workspace
-            return@withContext PatchedBuild(outputFile, exportData)
+            return@withContext PatchedBuild(outputFile, exportData, kept = false)
         }
 
         val retained = fs.getPatchedAppFile(currentPackageName, version)
@@ -923,7 +917,7 @@ class BatchPatchCoordinator(
             selectionPayload
         )
 
-        PatchedBuild(stored, exportData)
+        PatchedBuild(stored, exportData, kept = stored != outputFile)
     }
 
     /**
@@ -936,22 +930,13 @@ class BatchPatchCoordinator(
     ) {
         val file = (selectedApp as? SelectedApp.Local)?.file?.takeIf { it.exists() } ?: return
 
-        val existing = originalApkRepository.get(item.packageName)
-        val retainedInfo = existing?.let { pm.getPackageInfo(File(it.filePath)) }
-        val splitArchive = SplitApkPreparer.isSplitArchive(file)
-        val sourceInfo = pm.getPackageInfo(file)
-        if (sourceInfo == null && !splitArchive) return
-        val version = sourceInfo?.versionName?.takeUnless { it.isBlank() } ?: selectedApp.version
-        if (splitArchive) {
-            if (originalApkRepository.hasOriginal(item.packageName, version, file)) return
-        } else if (existing != null && existing.version == version && retainedInfo != null && sourceInfo != null &&
-            pm.getVersionCode(retainedInfo) == pm.getVersionCode(sourceInfo)) return
-
+        // Recorded under its own version, read from the APK; a split archive falls back to the queued one
+        val fallbackVersion = selectedApp.version ?: item.version ?: "unknown"
         runCatching {
-            originalApkRepository.saveOriginalApk(
+            originalApkRepository.saveIfNotKept(
                 packageName = item.packageName,
-                version = version,
                 sourceFile = file,
+                fallbackVersion = fallbackVersion,
                 moveSource = selectedApp.temporary && !item.useMount,
                 forMount = item.useMount
             )

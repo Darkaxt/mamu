@@ -37,7 +37,7 @@ val repositoryModule = module {
     singleOf(::NetworkInfo) {
         bind<ConnectionWatcher>()
     }
-    single { ManagerUpdateRepository(get<ReleaseAPI>()) }
+    single { ManagerUpdateRepository(get<ReleaseAPI>(), get(), get()) }
     singleOf(::PatchSelectionRepository)
     singleOf(::KnownPatchFailures)
     singleOf(::SourceMuteRepository)

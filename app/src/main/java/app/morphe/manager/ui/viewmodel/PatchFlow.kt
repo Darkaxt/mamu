@@ -34,6 +34,7 @@ import app.morphe.manager.patcher.patch.*
 import app.morphe.manager.patcher.patch.PatchBundleInfo.Extensions.toPatchSelection
 import app.morphe.manager.patcher.split.SplitApkInspector
 import app.morphe.manager.patcher.split.SplitApkPreparer
+import app.morphe.patcher.apk.SplitArchive
 import app.morphe.manager.ui.model.*
 import app.morphe.manager.ui.model.navigation.Patcher
 import app.morphe.manager.util.*
@@ -1068,7 +1069,7 @@ class PatchFlow(
         if (selectedApp is SelectedApp.Local && !skipSplitCheck) {
             val requiredApkFileType = bundleAppMetadataFlow.value[selectedApp.packageName]?.apkFileType
 
-            val isSplitFile = SplitApkPreparer.isSplitArchive(selectedApp.file)
+            val isSplitFile = SplitArchive.isSplitArchive(selectedApp.file)
 
             if (isSplitFile && requiredApkFileType?.isApk == true && requiredApkFileType.isRequired) {
                 pendingSelectedApp = selectedApp

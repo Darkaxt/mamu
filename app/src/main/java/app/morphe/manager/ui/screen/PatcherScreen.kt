@@ -41,6 +41,7 @@ import app.morphe.manager.util.APK_MIMETYPE
 import app.morphe.manager.util.EventEffect
 import app.morphe.manager.util.rememberDocumentSaver
 import app.morphe.manager.util.shareApks
+import app.morphe.patcher.patch.FormFactor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -241,8 +242,11 @@ private fun PatcherScreenContent(
 
     // Post-patch prompts follow a successful install
     val installState = installViewModel.installState
-    // Conflict is expected when patching from installed (non-root): handled via dialog instead of UI state
-    val autoHandleConflict = patcherViewModel.patchedFromInstalledDevice && !usingMountInstall
+    // Conflict is expected when patching from installed (non-root): handled via dialog instead of UI state.
+    // Only one with the installed app itself that an uninstall here clears, as the dialog speaks of it
+    val autoHandleConflict = patcherViewModel.patchedFromInstalledDevice && !usingMountInstall &&
+            (installState as? InstallViewModel.InstallState.Conflict)
+                ?.let { it.canUninstall && it.permissionHolders.isEmpty() } != false
     // The installer reports the app it installed even after the state has moved on
     val installedPackageName by remember { derivedStateOf { installViewModel.installedPackageName } }
     val targetInstalledPackage = installedPackageName ?: patcherViewModel.packageName
@@ -565,7 +569,6 @@ private fun PatcherScreenContent(
                             progress = { displayProgress.value },
                             patchesProgress = patchesProgress,
                             patchProgress = patcherViewModel.patchRun,
-                            packageName = patcherViewModel.packageName,
                             showLongStepWarning = showLongStepWarning,
                             onCancelClick = { state.showCancelDialog = true },
                             onGamesClick = onOpenGames

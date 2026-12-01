@@ -61,6 +61,7 @@ import app.morphe.manager.patcher.worker.PatcherWorker.Companion.LOG_WORKER_PREF
 import app.morphe.manager.patcher.worker.PatcherWorker.Companion.LOG_WORKER_PREFIX_DEVICE
 import app.morphe.manager.patcher.worker.PatcherWorker.Companion.LOG_WORKER_PREFIX_SOURCE
 import app.morphe.manager.ui.screen.shared.*
+import app.morphe.manager.ui.screen.home.mark
 import app.morphe.manager.ui.viewmodel.InstallViewModel.InstallState
 import app.morphe.manager.ui.viewmodel.PatcherViewModel
 import app.morphe.manager.ui.viewmodel.labelRes
@@ -201,7 +202,11 @@ private fun installStatus(
         tone = SemanticTone.Error,
         icon = Icons.Default.PriorityHigh,
         label = R.string.patcher_conflict_title,
-        subtitle = R.string.patcher_conflict_subtitle
+        subtitle = when {
+            installState.permissionHolders.isNotEmpty() -> R.string.patcher_conflict_permissions_subtitle
+            !installState.canUninstall -> R.string.patcher_conflict_unremovable_subtitle
+            else -> R.string.patcher_conflict_subtitle
+        }
     )
     installState is InstallState.Error -> ResultStatus(
         tone = SemanticTone.Error,
@@ -278,6 +283,9 @@ class InstallResultActions(
 
 /**
  * Patching success screen.
+ *
+ * @param foreignFormFactor The device the patched APK is built for when it is not this one. Saving
+ *   then leads the actions, as the APK is meant to be carried over, while installing stays offered.
  */
 @Composable
 fun PatchingSuccess(
@@ -287,6 +295,7 @@ fun PatchingSuccess(
     usingMountInstall: Boolean,
     installActions: InstallResultActions,
     excludedPatches: List<String> = emptyList(),
+    foreignFormFactor: FormFactor? = null,
     isExpertMode: Boolean = false,
     onConfigureAppLinks: (() -> Unit)? = null,
     onHomeClick: () -> Unit,
@@ -311,7 +320,9 @@ fun PatchingSuccess(
                 overflowAction = NoticeAction(stringResource(R.string.patcher_error_details), installActions.onShowInstallError)
             )
             ResultNotice(
-                text = stringResource(R.string.patcher_conflict_hint).takeIf { installState is InstallState.Conflict },
+                text = (installState as? InstallState.Conflict)?.let {
+                    it.hint(R.string.patcher_conflict_hint).let { hint -> stringResource(hint.res, *hint.args.toTypedArray()) }
+                },
                 tone = SemanticTone.Error,
                 icon = Icons.Outlined.Warning
             )
@@ -746,7 +757,10 @@ private fun InstallActions(
     val isInstalling = installState is InstallState.Installing
     val isInstalled = installState is InstallState.Installed
     val isError = installState is InstallState.Error
-    val conflictPackageName = (installState as? InstallState.Conflict)?.packageName
+    // A conflict no uninstall here clears offers none
+    val conflictPackageName = (installState as? InstallState.Conflict)
+        ?.takeIf { it.canUninstall }
+        ?.packageName
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

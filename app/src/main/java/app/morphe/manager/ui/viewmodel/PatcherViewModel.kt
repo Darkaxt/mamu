@@ -48,6 +48,7 @@ import app.morphe.manager.patcher.patch.PatchBundleInfo
 import app.morphe.manager.patcher.patch.PatchLockState
 import app.morphe.manager.patcher.patch.PatchSourceRef
 import app.morphe.manager.patcher.split.SplitApkPreparer
+import app.morphe.patcher.apk.SplitArchive
 import app.morphe.manager.patcher.worker.PatcherWorker
 import app.morphe.manager.patcher.runtime.AppliedPatchRecipe
 import app.morphe.manager.patcher.runtime.readAppliedPatchRecipe
@@ -709,7 +710,7 @@ class PatcherViewModel(
 
             // The retained original must keep its own identity; patches can rewrite the output version.
             val apkPackageInfo = pm.getPackageInfo(fileToSave)
-            val splitArchive = SplitApkPreparer.isSplitArchive(fileToSave)
+            val splitArchive = SplitArchive.isSplitArchive(fileToSave)
             if (apkPackageInfo == null && !splitArchive) {
                 Log.w(PATCHER_LOG_TAG, "Cannot get package info from original APK, skipping save")
                 return@withLock
@@ -1135,7 +1136,7 @@ class PatcherViewModel(
 
     private fun initialSplitRequirement(selectedApp: SelectedApp): Boolean =
         when (selectedApp) {
-            is SelectedApp.Local -> SplitApkPreparer.isSplitArchive(selectedApp.file)
+            is SelectedApp.Local -> SplitArchive.isSplitArchive(selectedApp.file)
             else -> false
         }
 

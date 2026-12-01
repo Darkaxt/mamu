@@ -35,7 +35,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.morphe.manager.ManagerApplication
-import app.morphe.manager.patcher.util.Abi
+import app.morphe.patcher.apk.Abi
 import app.morphe.patcher.patch.ApkArchitecture
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow

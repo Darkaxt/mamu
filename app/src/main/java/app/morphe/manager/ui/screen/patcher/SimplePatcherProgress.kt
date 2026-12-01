@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -44,7 +43,6 @@ fun SimplePatchingInProgress(
     progress: () -> Float,
     patchesProgress: Pair<Int, Int>,
     patchProgress: PatchProgressSource,
-    packageName: String? = null,
     showLongStepWarning: Boolean = false,
     queueHeader: (@Composable () -> Unit)? = null,
     onCancelClick: () -> Unit,
@@ -52,7 +50,6 @@ fun SimplePatchingInProgress(
 ) {
     val windowSize = rememberWindowSize()
     val (completed, total) = patchesProgress
-    val accentColor = packageName?.let { rememberAppColor(it) }
     val context = LocalContext.current
 
     val currentMessage = remember {
@@ -88,7 +85,6 @@ fun SimplePatchingInProgress(
                 progress = progress,
                 completed = completed,
                 total = total,
-                accentColor = accentColor,
                 showLongStepWarning = showLongStepWarning,
                 patchProgress = patchProgress,
                 queueHeader = queueHeader,
@@ -118,7 +114,6 @@ private fun AdaptiveProgressContent(
     progress: () -> Float,
     completed: Int,
     total: Int,
-    accentColor: Color?,
     showLongStepWarning: Boolean,
     patchProgress: PatchProgressSource,
     queueHeader: (@Composable () -> Unit)? = null,
@@ -181,7 +176,6 @@ private fun AdaptiveProgressContent(
                     progress = progress,
                     completed = completed,
                     total = total,
-                    accentColor = accentColor,
                     modifier = Modifier.size(280.dp)
                 )
             }
@@ -203,7 +197,6 @@ private fun AdaptiveProgressContent(
                 progress = progress,
                 completed = completed,
                 total = total,
-                accentColor = accentColor,
                 modifier = Modifier.size(280.dp)
             )
 
@@ -314,7 +307,6 @@ private fun CircularProgressWithStats(
     progress: () -> Float,
     completed: Int,
     total: Int,
-    accentColor: Color?,
     modifier: Modifier = Modifier
 ) {
     // Only the whole percent is read while composing, which changes less often than the progress
@@ -326,7 +318,6 @@ private fun CircularProgressWithStats(
     ) {
         PatchingProgressRing(
             progress = progress,
-            accentColor = accentColor,
             modifier = Modifier.fillMaxSize(),
             trackColor = MaterialTheme.colorScheme.surfaceVariant
         )

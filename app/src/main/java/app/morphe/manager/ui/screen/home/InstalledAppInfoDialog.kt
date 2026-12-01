@@ -107,7 +107,6 @@ fun resolveAppliedBundleAttribution(
     sourceTitle: String?,
     bundleName: String?,
     bundleVersion: String?,
-    storedVersion: String?,
     recorded: SelectionPayload.BundleSelection?,
     fallbackTitle: String
 ): AppliedBundleAttribution = AppliedBundleAttribution(
@@ -115,8 +114,7 @@ fun resolveAppliedBundleAttribution(
         ?: bundleName?.takeUnless { it.isBlank() }
         ?: recorded?.bundleName?.takeUnless { it.isBlank() }
         ?: fallbackTitle,
-    version = storedVersion?.takeUnless { it.isBlank() }
-        ?: recorded?.bundleVersion?.takeUnless { it.isBlank() }
+    version = recorded?.bundleVersion?.takeUnless { it.isBlank() }
         ?: bundleVersion?.takeUnless { it.isBlank() }
 )
 
@@ -160,6 +158,7 @@ fun InstalledAppInfoDialog(
     // package the sources know it as, which is the original one for a build that was renamed.
     val catalogPackageName = installedApp?.originalPackageName ?: packageName
     val supportedVersion by viewModel.supportedVersion.collectAsStateWithLifecycle()
+    val installedFormFactor by viewModel.installedFormFactor.collectAsStateWithLifecycle()
     val ignoredVersions by homeViewModel.apps.ignoredAppVersions.collectAsStateWithLifecycle()
     val ignoredVersion = ignoredVersions[catalogPackageName]
     val installedVersionStatus = remember(supportedVersion, ignoredVersion, appInfo, installedApp) {
@@ -443,10 +442,14 @@ fun InstalledAppInfoDialog(
         signatureConflict.value?.let { conflict ->
             SignatureConflictDialog(
                 title = stringResource(R.string.patcher_conflict_title),
-                message = stringResource(R.string.patcher_conflict_subtitle),
-                onUninstall = {
-                    signatureConflict.value = null
-                    installViewModel.requestUninstall(conflict.packageName, installAfterUninstall = true)
+                message = conflict.hint(R.string.patcher_conflict_subtitle).let { stringResource(it.res, *it.args.toTypedArray()) },
+                onUninstall = if (conflict.canUninstall) {
+                    {
+                        signatureConflict.value = null
+                        installViewModel.requestUninstall(conflict.packageName, installAfterUninstall = true)
+                    }
+                } else {
+                    null
                 },
                 onDismiss = {
                     signatureConflict.value = null
@@ -858,7 +861,6 @@ private fun InstalledAppBanners(
     versionAhead: AppVersionStatus?,
     entered: Boolean,
     staggerIndex: Int,
-    accentColor: Color,
     mountRestore: MountRestore?,
     onPatch: () -> Unit,
     onShowUpdateChangelog: (() -> Unit)?,
@@ -886,7 +888,6 @@ private fun InstalledAppBanners(
                 title = stringResource(R.string.home_app_info_app_deleted_warning),
                 description = stringResource(R.string.home_app_info_app_deleted_description),
                 action = patchAction,
-                accentColor = accentColor,
                 isError = true
             )
         }
@@ -914,7 +915,6 @@ private fun InstalledAppBanners(
                         isLoading = it.isRunning
                     )
                 } ?: patchAction,
-                accentColor = accentColor,
                 // Back to the patched version for a restore, else the version patching again reaches
                 versions = mountRestore?.versions ?: versionAhead?.versions,
                 versionsReadOutRes = if (mountRestore != null) R.string.home_app_info_version_restore
@@ -965,7 +965,6 @@ private fun InstalledAppBanners(
                 ),
                 versions = versionBehind?.versions,
                 action = patchAction,
-                accentColor = accentColor,
                 isError = false,
                 secondaryActions = listOfNotNull(
                     onShowUpdateChangelog?.let {
@@ -1000,7 +999,6 @@ private fun InstalledAppBanners(
                     icon = Icons.Outlined.Link,
                     onClick = onOpenAppLinks
                 ),
-                accentColor = accentColor,
                 secondaryActions = listOf(
                     ActionItem(
                         text = stringResource(R.string.ignore),
@@ -1099,13 +1097,13 @@ private fun WarningBanner(
     title: String,
     description: String,
     action: ActionItem,
-    accentColor: Color,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
     versions: Pair<String, String>? = null,
     @StringRes versionsReadOutRes: Int = R.string.home_app_info_version_move,
     secondaryActions: List<ActionItem> = emptyList()
 ) {
+    val accentColor = LocalAccent.current
     val fill = cardFill()
     val contentColor = MaterialTheme.colorScheme.onSurface
     // The warning is carried by the heading rather than the fill, which would only muddy the red
@@ -1266,7 +1264,6 @@ private fun InfoSection(
     appLinksStatus: AppLinksStatus?,
     onShowPatches: () -> Unit,
     onOpenAppLinks: () -> Unit,
-    accentColor: Color,
     modifier: Modifier = Modifier
 ) {
     val totalPatches = appliedPatches?.values?.sumOf { it.size } ?: 0
@@ -1290,7 +1287,7 @@ private fun InfoSection(
         val apk = installedApk ?: return@produceState
         value = withContext(Dispatchers.IO) {
             try {
-                NativeLibs.extractAbisFromApk(apk)
+                NativeLibs.abisOf(apk)
             } catch (_: Exception) { emptyList() }
         }
     }
@@ -1299,7 +1296,7 @@ private fun InfoSection(
     SurfaceCard(
         cornerRadius = Defaults.CardCornerRadius,
         showBorder = true,
-        borderColor = appAccentBorder(accentColor),
+        borderColor = appAccentBorder(LocalAccent.current),
         color = cardFill(),
         modifier = modifier
     ) {

@@ -38,7 +38,7 @@ import app.morphe.manager.patcher.patch.PatchInfo
 import app.morphe.manager.patcher.patch.appSpecificPatches
 import app.morphe.manager.patcher.patch.customPatchCount
 import app.morphe.manager.patcher.patch.patchSourceDisplayOrder
-import app.morphe.manager.util.compareVersions
+import app.morphe.patcher.patch.compareVersions
 import app.morphe.manager.patcher.patch.appColorFor
 import app.morphe.manager.ui.model.HomeAppItem
 import app.morphe.manager.ui.screen.shared.*

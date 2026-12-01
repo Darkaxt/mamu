@@ -5,15 +5,19 @@
 
 package app.morphe.manager.domain.repository
 
+import app.morphe.manager.data.platform.Filesystem
 import app.morphe.manager.network.api.ReleaseAPI
 import app.morphe.manager.network.dto.AppUpdateCheck
 import app.morphe.manager.network.dto.ReleaseAsset
+import app.morphe.manager.network.service.AssetDownloader
+import app.morphe.manager.util.requireCompleteZip
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.File
 
 /**
  * Single source of truth for the available Morphe Manager update.
@@ -23,9 +27,18 @@ import kotlinx.coroutines.sync.withLock
  */
 class ManagerUpdateRepository internal constructor(
     private val checkAppUpdate: suspend () -> AppUpdateCheck,
-    private val now: () -> Long = System::currentTimeMillis
+    private val now: () -> Long = System::currentTimeMillis,
+    private val assetDownloader: AssetDownloader? = null,
+    private val tempDir: File? = null
 ) {
-    constructor(releaseAPI: ReleaseAPI) : this(releaseAPI::checkAppUpdate)
+    constructor(releaseAPI: ReleaseAPI, assetDownloader: AssetDownloader, fs: Filesystem) :
+        this(releaseAPI::checkAppUpdate, System::currentTimeMillis, assetDownloader, fs.tempDir)
+
+    /**
+     * Where [download] stages the update for the installer. The directory is wiped on every
+     * process start, so the file does not outlive the process that downloaded it.
+     */
+    val downloadedApk: File by lazy { requireNotNull(tempDir).resolve("updater.apk") }
 
     private val _availableUpdate = MutableStateFlow<ReleaseAsset?>(null)
 
@@ -101,6 +114,21 @@ class ManagerUpdateRepository internal constructor(
         lastResolvedAt = now()
         return update
     }
+
+    /**
+     * Downloads [release] to [downloadedApk], which the installer is never handed as an error
+     * page or a cut short APK.
+     */
+    suspend fun download(release: ReleaseAsset, onProgress: (bytesRead: Long, contentLength: Long?) -> Unit) =
+        withContext(Dispatchers.IO) {
+            // Routed through AssetDownloader so the manager update survives a blocked GitHub the
+            // same way patch bundles do
+            requireNotNull(assetDownloader).downloadToFile(release.downloadUrl, downloadedApk, onProgress)
+            downloadedApk.requireCompleteZip("Downloading manager update")
+        }
+
+    /** Whether [downloadedApk] is still on disk and holds anything worth installing. */
+    fun hasDownloadedApk() = downloadedApk.exists() && downloadedApk.length() > 0
 
     private companion object {
         // Long enough to cover the checks a single app launch fans out, short enough that a

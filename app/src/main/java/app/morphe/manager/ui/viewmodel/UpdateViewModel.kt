@@ -20,7 +20,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.morphe.manager.BuildConfig
 import app.morphe.manager.R
-import app.morphe.manager.data.platform.Filesystem
 import app.morphe.manager.data.platform.NetworkInfo
 import app.morphe.manager.domain.installer.InstallCancelledException
 import app.morphe.manager.domain.installer.InstallResult
@@ -40,8 +39,6 @@ import org.koin.core.component.inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
-import java.io.File
-import java.io.IOException
 
 /**
  * Drives the manager self-update, from the release lookup down to handing the APK to an
@@ -124,7 +121,7 @@ class UpdateViewModel : ViewModel(), KoinComponent {
     // and the older-entries expander to avoid duplicate fetches inside one VM lifetime
     private val managerEntriesCache = mutableMapOf<Boolean, List<ChangelogEntry>>()
 
-    private val location = fs.tempDir.resolve("updater.apk")
+    private val location = managerUpdateRepository.downloadedApk
     private var job = resolveUpdate()
 
     /**
@@ -187,38 +184,16 @@ class UpdateViewModel : ViewModel(), KoinComponent {
             state = State.DOWNLOADING
 
             try {
-                withContext(Dispatchers.IO) {
-                    // Routed through AssetDownloader so the manager update survives a blocked
-                    // GitHub the same way patch bundles do
-                    assetDownloader.downloadToFile(
-                        downloadUrl = release.downloadUrl,
-                        saveLocation = location,
-                        onProgress = { bytesRead, contentLength ->
-                            downloadedSize = bytesRead
-                            totalSize = contentLength ?: totalSize
-                        }
-                    )
+                managerUpdateRepository.download(release) { bytesRead, contentLength ->
+                    downloadedSize = bytesRead
+                    totalSize = contentLength ?: totalSize
                 }
-                requireApkArchive(location)
                 installUpdate().join()
             } catch (error: Exception) {
                 resetToDownload()
                 throw error
             }
         }
-    }
-
-    /**
-     * Rejects a download that transferred cleanly but is not an APK, so the installer is never
-     * handed an error page or an API response that arrived in the file's place. The file is
-     * dropped as well, so nothing is left staged that a later install could pick up.
-     */
-    private suspend fun requireApkArchive(location: File) = withContext(Dispatchers.IO) {
-        if (location.hasZipHeader()) return@withContext
-
-        val size = runCatching { location.length() }.getOrDefault(0L)
-        runCatching { location.delete() }
-        throw IOException("The downloaded update is not an APK (size=$size)")
     }
 
     fun installUpdate() = viewModelScope.launch {
@@ -229,7 +204,7 @@ class UpdateViewModel : ViewModel(), KoinComponent {
 
         // The download is staged in a directory that is wiped on every process start, so an
         // install started from a dialog that outlived it has nothing left to hand over
-        if (!hasDownloadedApk()) {
+        if (!managerUpdateRepository.hasDownloadedApk()) {
             resetToDownload()
             app.toast(app.getString(R.string.update_download_missing))
             return@launch
@@ -358,9 +333,6 @@ class UpdateViewModel : ViewModel(), KoinComponent {
         state = State.CAN_DOWNLOAD
     }
 
-    /** Whether the staged update is still on disk and holds anything worth installing. */
-    private fun hasDownloadedApk() = location.exists() && location.length() > 0
-
     private fun handleInstallResult(result: InstallResult) {
         when (result) {
             InstallResult.Success -> {
@@ -451,7 +423,7 @@ class UpdateViewModel : ViewModel(), KoinComponent {
         // reset to CAN_INSTALL so user can try again
         if (state == State.INSTALLING && installHandedOff && pendingExternalInstall == null) {
             installHandedOff = false
-            if (hasDownloadedApk()) state = State.CAN_INSTALL else resetToDownload()
+            if (managerUpdateRepository.hasDownloadedApk()) state = State.CAN_INSTALL else resetToDownload()
         }
     }
 

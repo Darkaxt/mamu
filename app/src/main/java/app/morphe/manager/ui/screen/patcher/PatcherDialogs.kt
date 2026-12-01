@@ -48,6 +48,7 @@ import app.morphe.manager.util.PathValidationResult
 import app.morphe.manager.util.deviceStats
 import app.morphe.manager.util.htmlAnnotatedString
 import app.morphe.manager.util.requestIgnoreBatteryOptimizations
+import app.morphe.patcher.currentPatcherVersion
 
 /**
  * Ceiling for the label column, past which a translation that runs long would leave its value
@@ -614,7 +615,7 @@ private fun diagnosticSections(errorInfo: PatcherErrorInfo?): List<List<Pair<Str
         val stats = context.deviceStats()
         val environment = buildList {
             add(managerLabel to BuildConfig.VERSION_NAME)
-            add(patcherLabel to BuildConfig.PATCHER_VERSION)
+            add(patcherLabel to currentPatcherVersion.orEmpty())
             // Stripping silently changes what ends up in the output APK, so a report that
             // leaves it out cannot explain a library that went missing
             errorInfo?.stripsNativeLibs?.let { strips ->

@@ -12,6 +12,7 @@ package app.morphe.manager.ui.viewmodel
 
 import android.app.Application
 import android.content.pm.PackageInfo
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,6 +25,9 @@ import app.morphe.manager.domain.apk.InstalledPatchState
 import app.morphe.manager.domain.bundles.supportedFor
 import app.morphe.manager.domain.apk.LocalApkSources
 import app.morphe.manager.domain.apk.canRemoveTrackedRecord
+import app.morphe.manager.domain.bundles.AppVersionCatalog
+import app.morphe.manager.domain.bundles.forBuild
+import app.morphe.manager.domain.bundles.supportedFor
 import app.morphe.manager.domain.installer.InstallerManager
 import app.morphe.manager.domain.installer.RootInstaller
 import app.morphe.manager.domain.installer.UninstallCancelledException
@@ -33,11 +37,16 @@ import app.morphe.manager.domain.manager.PreferencesManager
 import app.morphe.manager.domain.repository.InstalledAppRepository
 import app.morphe.manager.domain.repository.OriginalApkRepository
 import app.morphe.manager.domain.repository.PatchBundleRepository
+import app.morphe.manager.patcher.patch.ApkFormFactorResolver
+import app.morphe.manager.patcher.util.NativeLibs
 import app.morphe.manager.ui.model.displayedPackageInfo
 import app.morphe.manager.ui.model.trackedInstallPresentation
 import app.morphe.manager.ui.screen.home.AppliedPatchBundleUi
 import app.morphe.manager.ui.screen.home.resolveAppliedBundleAttribution
 import app.morphe.manager.util.*
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.FormFactor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -73,6 +82,11 @@ class InstalledAppInfoViewModel(
     var appInfo: PackageInfo? by mutableStateOf(null)
         private set
     private var usableSavedApk: File? = null
+
+    private val _installedFormFactor = MutableStateFlow<FormFactor?>(null)
+
+    /** Build of the install where its sources declare more than one, see [ApkFormFactorResolver.installedBuild]. */
+    val installedFormFactor: StateFlow<FormFactor?> = _installedFormFactor.asStateFlow()
 
     private val _appliedPatches = MutableStateFlow<PatchSelection?>(null)
     var appliedPatches: PatchSelection?
@@ -128,51 +142,30 @@ class InstalledAppInfoViewModel(
             installedAppRepository.getAsFlow(packageName).collect { app ->
                 installedApp = app
 
-                // Scoped to this emission, so a failed check cancels its siblings rather than the collection
-                if (app != null) coroutineScope {
-                    // Run all checks in parallel
-                    val deferredOriginalApk = async { originalApkRepository.get(app.originalPackageName) != null }
-                    val deferredSiblings = async { installedAppRepository.hasSiblingRecords(app) }
-                    val deferredAppState = async { refreshAppState(app) }
-                    val deferredPatches = async { resolveAppliedSelection(app) }
+                // Scoped to this emission and caught, so a failed check cancels its siblings and
+                // leaves the next emission to try again instead of ending the collection
+                if (app != null) try {
+                    coroutineScope {
+                        // Run all checks in parallel
+                        val deferredOriginalApk = async { originalApkRepository.get(app.originalPackageName) != null }
+                        val deferredSiblings = async { installedAppRepository.hasSiblingRecords(app) }
+                        val deferredAppState = async { refreshAppState(app) }
 
-                    // Wait for all to complete
-                    hasOriginalApk = deferredOriginalApk.await()
-                    deletesOriginalApk = hasOriginalApk && !deferredSiblings.await()
-                    deferredAppState.await()
-                    appliedPatches = deferredPatches.await()
+                        // Wait for all to complete
+                        hasOriginalApk = deferredOriginalApk.await()
+                        deletesOriginalApk = hasOriginalApk && !deferredSiblings.await()
+                        deferredAppState.await()
+                        appliedPatches = app.appliedPatches
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.e(LOG_TAG, "Failed to read the state of ${app.currentPackageName}", e)
                 }
 
                 // Mark as loaded
                 isLoading = false
             }
         }
-    }
-
-    private suspend fun resolveAppliedSelection(app: InstalledApp) = withContext(Dispatchers.IO) {
-        val selection = installedAppRepository.getAppliedPatches(app.currentPackageName)
-        if (selection.isNotEmpty()) return@withContext selection
-        val payload = app.selectionPayload ?: return@withContext emptyMap()
-        val sources = patchBundleRepository.sources.first()
-        val sourceIds = sources.map { it.uid }.toSet()
-        val (remappedPayload, remappedSelection) = payload.remapAndExtractSelection(sources)
-        val persistableSelection = remappedSelection.filterKeys { it in sourceIds }
-        if (persistableSelection.isNotEmpty()) {
-            installedAppRepository.addOrUpdate(
-                app.currentPackageName,
-                app.originalPackageName,
-                app.isClone,
-                app.version,
-                app.installType,
-                persistableSelection,
-                remappedPayload,
-                app.patchedAt
-            )
-        }
-        if (remappedSelection.isNotEmpty()) return@withContext remappedSelection
-
-        // Fallback: convert payload directly to selection
-        payload.toPatchSelection()
     }
 
     fun launch() {
@@ -288,16 +281,7 @@ class InstalledAppInfoViewModel(
         val app = installedApp ?: return
         // Update in database
         withContext(Dispatchers.IO) {
-            installedAppRepository.addOrUpdate(
-                packageName,
-                app.originalPackageName,
-                app.isClone,
-                app.version,
-                newInstallType,
-                appliedPatches ?: emptyMap(),
-                app.selectionPayload,
-                app.patchedAt
-            )
+            installedAppRepository.recordReinstall(app, packageName, newInstallType)
         }
         // Refresh app state to update UI
         refreshAppState(app.copy(installType = newInstallType, currentPackageName = packageName))
@@ -308,7 +292,12 @@ class InstalledAppInfoViewModel(
     private suspend fun refreshAppState(app: InstalledApp) {
         val snapshot = localApkSources.trackedAppSnapshot(app)
         val installedInfo = snapshot.installedPackageInfo
+        val installedApk = installedInfo?.applicationInfo?.sourceDir?.let(::File)
         usableSavedApk = snapshot.savedPatchedApk
+        _installedFormFactor.value = (installedApk ?: usableSavedApk)?.let { apk ->
+            val declared = patchBundleRepository.appMetadata.value[app.originalPackageName]?.formFactors.orEmpty()
+            ApkFormFactorResolver.installedBuild(declared, apk)
+        }
         hasSavedCopy = usableSavedApk != null
         val trackedPatchState = snapshot.patchState
         val trackedPresentation = trackedInstallPresentation(app.installType, trackedPatchState)
@@ -371,10 +360,11 @@ class InstalledAppInfoViewModel(
      * Recomputed reactively when any input changes.
      */
     val supportedVersion = combine(
-        installedAppRepository.getAsFlow(packageName), versionCatalog.compatibleVersions, _appliedPatches
-    ) { app, versions, patches ->
+        installedAppRepository.getAsFlow(packageName), versionCatalog.compatibleVersions, _appliedPatches,
+        _installedFormFactor
+    ) { app, versions, patches, build ->
         patches ?: return@combine null
-        versions[app?.originalPackageName ?: packageName].orEmpty().supportedFor(patches.keys)
+        versions[app?.originalPackageName ?: packageName].orEmpty().forBuild(build).supportedFor(patches.keys)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val appliedBundles: StateFlow<List<AppliedPatchBundleUi>> =
@@ -385,10 +375,6 @@ class InstalledAppInfoViewModel(
             _appliedPatches
         ) { app, bundleInfo, sources, patches ->
             if (patches.isNullOrEmpty()) return@combine emptyList()
-
-            val storedVersions = withContext(Dispatchers.IO) {
-                installedAppRepository.getBundleVersionsForApp(app.currentPackageName)
-            }
 
             patches.entries.mapNotNull { (bundleUid, bundlePatches) ->
                 if (bundlePatches.isEmpty()) return@mapNotNull null
@@ -403,7 +389,6 @@ class InstalledAppInfoViewModel(
                     sourceTitle = source?.displayTitle,
                     bundleName = info?.name,
                     bundleVersion = info?.version,
-                    storedVersion = storedVersions[bundleUid],
                     recorded = app.selectionPayload?.bundles?.firstOrNull { it.bundleUid == bundleUid },
                     fallbackTitle = fallbackName
                 )

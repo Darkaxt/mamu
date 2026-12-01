@@ -15,6 +15,7 @@ import app.morphe.manager.ui.screen.shared.UserMessages
 import app.morphe.manager.downloaders.OriginalDownloadQueue
 
 import app.morphe.manager.domain.apk.ApkSignatureCache
+import app.morphe.manager.domain.apk.DownloadedApkFinder
 import app.morphe.manager.domain.apk.LocalApkSources
 import app.morphe.manager.domain.backup.AutoBackup
 import app.morphe.manager.domain.backup.SettingsExporter
@@ -27,6 +28,8 @@ import app.morphe.manager.domain.installer.RootInstaller
 import app.morphe.manager.domain.installer.SessionInstaller
 import app.morphe.manager.domain.links.AppLinksManager
 import app.morphe.manager.domain.manager.*
+import app.morphe.manager.domain.selection.RunPlanner
+import app.morphe.manager.domain.selection.SavedPatchConfiguration
 import app.morphe.manager.notification.UpdateNotifications
 import app.morphe.manager.patcher.runtime.PatcherProcesses
 import app.morphe.manager.patcher.runtime.jvm.JvmInstallation
@@ -58,6 +61,9 @@ val managerModule = module {
     singleOf(::OriginalDownloadQueue)
     singleOf(::AppVersionCatalog)
     singleOf(::LocalApkSources)
+    singleOf(::DownloadedApkFinder)
+    singleOf(::SavedPatchConfiguration)
+    singleOf(::RunPlanner)
     singleOf(::HomeAppButtonPreferences)
     singleOf(::AppCoroutineScope)
     singleOf(::UserMessages)

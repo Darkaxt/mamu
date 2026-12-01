@@ -271,7 +271,7 @@ private fun PatchedApksContent(
                             file = savedFile,
                             installType = app.installType,
                             isInstalledOnDevice = snapshot.patchState == InstalledPatchState.Patched,
-                            abis = savedFile?.let(NativeLibs::extractAbisFromApk).orEmpty(),
+                            abis = savedFile?.let(NativeLibs::abisOf).orEmpty(),
                             packageInfo = snapshot.savedPatchedApkInfo ?: resolvedData.packageInfo
                         )
                     }
@@ -312,7 +312,7 @@ private fun PatchedApksContent(
             originalPackageName = installedApp.originalPackageName,
             mountPackageName = installedApp.currentPackageName.takeIf { installedApp.supportsMount },
             onPersistApp = { packageName, installType ->
-                val appliedPatches = repository.getAppliedPatches(installedApp.currentPackageName)
+                val appliedPatches = installedApp.appliedPatches
                 repository.addOrUpdate(
                     currentPackageName = packageName,
                     originalPackageName = installedApp.originalPackageName,
@@ -544,7 +544,7 @@ private fun OriginalApksContent(
                                 fileSize = apk.fileSize,
                                 file = apkFile,
                                 isInstalledOnDevice = pm.getPackageInfo(apk.packageName) != null,
-                                abis = apkFile?.let(NativeLibs::extractAbisFromApk).orEmpty(),
+                                abis = apkFile?.let(NativeLibs::abisOf).orEmpty(),
                                 packageInfo = resolvedData.packageInfo
                             ),
                             apk = apk

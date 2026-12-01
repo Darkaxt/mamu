@@ -2,7 +2,7 @@ package app.morphe.manager.downloaders
 
 import app.morphe.manager.domain.bundles.BundledAppTarget
 import android.os.Build
-import app.morphe.manager.util.compareVersions
+import app.morphe.patcher.patch.compareVersions
 import app.morphe.manager.util.versionSupportsAbis
 
 data class OriginalDownloadTarget(val packageName: String, val version: String, val buildCodes: Set<Int>?) {
