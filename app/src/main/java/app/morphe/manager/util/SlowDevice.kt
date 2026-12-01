@@ -15,7 +15,9 @@ private const val FAST_DEVICE_CORES = 8
  * time: every device that runs no 64-bit code, and those with fewer than 8 cores.
  */
 val isSlowPatchingDevice: Boolean by lazy {
-    isSlowPatchingDevice(Build.SUPPORTED_64_BIT_ABIS, Runtime.getRuntime().availableProcessors())
+    // Null only off-device (the host unit tests' Android stubs); unknown counts as not slow.
+    val abis: Array<String>? = Build.SUPPORTED_64_BIT_ABIS
+    abis != null && isSlowPatchingDevice(abis, Runtime.getRuntime().availableProcessors())
 }
 
 internal fun isSlowPatchingDevice(supported64BitAbis: Array<String>, cores: Int) =
