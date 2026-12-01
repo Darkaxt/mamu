@@ -2,6 +2,7 @@ package app.morphe.manager.downloaders
 
 import app.morphe.manager.domain.bundles.BundledAppTarget
 import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.SupportedAbi
 import kotlin.test.*
 
 class OriginalDownloadTargetTest {
@@ -14,7 +15,7 @@ class OriginalDownloadTargetTest {
     }
     private fun target(version: String?, codes: Set<Int>? = null, minSdk: Int? = null,
                        experimental: Boolean = false, enabled: Boolean = false) =
-        BundledAppTarget(AppTarget(version=version, minSdk=minSdk, isExperimental=experimental), 1, "source", codes, experimentalEnabled = enabled)
+        BundledAppTarget(AppTarget(version=version, minSdk=minSdk, isExperimental=experimental, versionCodes = codes?.let { SupportedAbi.entries.zip(it).toMap() }), 1, "source", experimentalEnabled = enabled)
     @Test fun `updates require newer explicit supported installable targets`() {
         assertNull(supportedDownloadTarget("app", "1", listOf(target(null)), 35))
         assertNull(supportedDownloadTarget("app", null, listOf(target("2")), 35))

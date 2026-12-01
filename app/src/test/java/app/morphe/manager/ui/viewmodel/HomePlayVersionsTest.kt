@@ -4,6 +4,7 @@ import app.morphe.manager.network.PlayStoreListing
 import kotlin.test.*
 import app.morphe.manager.domain.bundles.BundledAppTarget
 import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.SupportedAbi
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -48,7 +49,7 @@ class HomePlayVersionsTest {
     @Test fun `projection uses original packages and eligible targets with build independent version name feedback`() {
         val pkg = "com.example.app"
         fun target(v: String?, sdk: Int? = null, experimental: Boolean = false, codes: Set<Int>? = null) =
-            BundledAppTarget(AppTarget(version = v, minSdk = sdk, isExperimental = experimental), 1, "Source", codes)
+            BundledAppTarget(AppTarget(version = v, minSdk = sdk, isExperimental = experimental, versionCodes = codes?.let { SupportedAbi.entries.zip(it).toMap() }), 1, "Source")
         val targets = mapOf(pkg to listOf(target("1.9.0"), target("1.10.0", experimental = true), target("1.11.0", sdk = 999)))
         val result = projectHomePlayVersions(targets, mapOf(pkg to listing("1.10.0")))
         assertEquals("1.9.0", result[pkg]?.supported)

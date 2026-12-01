@@ -30,9 +30,9 @@ class DownloadTargetMetadataTest {
             val resolver = DownloadUrlResolver(ReleaseAPI(HttpService(Json, client, okhttp3.OkHttpClient(), app.morphe.manager.network.service.AlwaysOnline),
                 PreferencesManager(RuntimeEnvironment.getApplication())))
             val factor = FormFactor.entries.first { it != FormFactor.MOBILE }
-            val target = BundledAppTarget(AppTarget(version = "3.0"), 7, "Selected source",
-                abiBuildCodes = mapOf(SupportedAbi.ARM64_V8A to 300, SupportedAbi.ARMEABI_V7A to 200),
-                formFactor = factor)
+            val target = BundledAppTarget(AppTarget(version = "3.0",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 300, SupportedAbi.ARMEABI_V7A to 200)),
+                7, "Selected source", formFactor = factor)
             val exact = URLDecoder.decode(resolver.apiSearchUrl("example.original", "3.0", target), "UTF-8")
             assertTrue(exact.endsWith("example.original~3.0~arm64-v8a~300~${factor.name.lowercase()}"))
             val other = URLDecoder.decode(resolver.apiSearchUrl("example.original", "2.0", target), "UTF-8")
@@ -51,8 +51,8 @@ class DownloadTargetMetadataTest {
         try {
             val resolver = DownloadUrlResolver(ReleaseAPI(HttpService(Json, client, okhttp3.OkHttpClient(), app.morphe.manager.network.service.AlwaysOnline),
                 PreferencesManager(RuntimeEnvironment.getApplication())))
-            val target = BundledAppTarget(AppTarget(version = "9.46.51"), 7, "Selected source",
-                abiBuildCodes = mapOf(SupportedAbi.ARM64_V8A to 94651230))
+            val target = BundledAppTarget(AppTarget(version = "9.46.51",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 94651230)), 7, "Selected source")
             val api = "https://api.morphe.software/v2"
             val full = "https://www.apkmirror.com/apk/google-inc/youtube-music/youtube-music-9-46-51-release/youtube-music-9-46-51-4-android-apk-download/"
             val answers = mapOf(

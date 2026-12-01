@@ -31,7 +31,7 @@ class PreparedBatchQueueIntegrationTest {
     private fun coordinator(koin: Koin, scope: AppCoroutineScope) = BatchPatchCoordinator(
         app = RuntimeEnvironment.getApplication(), fs = koin.get(), pm = koin.get(), prefs = koin.get(),
         resolver = koin.get(), workerRepository = koin.get(), patchBundleRepository = koin.get(),
-        patchSelectionRepository = koin.get(), patchOptionsRepository = koin.get(),
+        savedConfiguration = koin.get(),
         installedAppRepository = koin.get(), originalApkRepository = koin.get(),
         installerManager = koin.get(), sessionInstaller = koin.get(),
         scope = scope, knownPatchFailures = koin.get(), foregroundWork = koin.get(), json = koin.get())

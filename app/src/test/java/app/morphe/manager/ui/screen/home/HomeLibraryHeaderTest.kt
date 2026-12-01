@@ -286,7 +286,8 @@ class HomeLibraryHeaderTest {
             "2.0.3-rc0" to "2.2.1-rc0", "21.20.405" to null)
         val targets = samples.mapIndexed { index, (version, _) -> "com.example.app$index" to listOf(
             app.morphe.manager.domain.bundles.BundledAppTarget(
-                app.morphe.patcher.patch.AppTarget(version = version), 1, "Source", setOf(42))) }.toMap()
+                app.morphe.patcher.patch.AppTarget(version = version,
+                    versionCodes = mapOf(app.morphe.patcher.patch.SupportedAbi.entries.first() to 42)), 1, "Source")) }.toMap()
         val observed = samples.mapIndexed { index, (_, official) -> "com.example.app$index" to
             PlayStoreListing("com.example.app$index", null, null, version = official,
                 versionSource = "ds5.application.version", versionObservedAt = 123L, versionVerified = true) }.toMap()
