@@ -59,7 +59,11 @@ class KoinGraphTest {
                 OkHttpClient.Builder::class,
                 JsonConfiguration::class,
                 SerializersModule::class,
-                ForegroundHost::class
+                ForegroundHost::class,
+                // Handed in by the definitions that build them, such as PlayStoreIcons' cache
+                // directory and listing fetcher (a suspend (String) -> String is a Function2)
+                java.io.File::class,
+                Function2::class
             ),
             // What the places creating these hand in with parametersOf
             injections = injectedParameters(
