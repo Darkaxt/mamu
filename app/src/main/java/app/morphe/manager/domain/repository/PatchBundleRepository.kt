@@ -1629,12 +1629,24 @@ class PatchBundleRepository(
     /**
      * Retains diagnostics and limits per-bundle feedback to explicit manual requests.
      */
-    private suspend fun handleBundleDownloadError(e: Exception, bundle: RemotePatchBundle, showToast: Boolean) {
+    /**
+     * Logs a failed source update. A toast names it only when it was asked for by itself, or when its
+     * signing key changed (which the user can act on); among several sources an upstream failure stays
+     * quiet, see [updateFailureReport].
+     */
+    private suspend fun handleBundleDownloadError(
+        e: Exception,
+        bundle: RemotePatchBundle,
+        showToast: Boolean,
+        alone: Boolean
+    ) {
         val code = e.httpCodeOrNull()
         Log.e(tag, "Failed to update bundle ${bundle.name} (HTTP $code)", e)
         if (!showToast) return
         if (e is PatchBundleSignerChangedException) {
             toast(R.string.sources_signing_key_changed_named, bundle.displayTitle)
+        } else if (!alone) {
+            return
         } else if (code != null && code in 400..499
             && bundle is JsonPatchBundle && bundle.supportsPrerelease
         ) {
@@ -2095,7 +2107,7 @@ class PatchBundleRepository(
                 val available = availableUpdates(targets) { source, failure ->
                     failures[source.uid] = failure
                     metadataFetchErrorsFlow.update { it + (source.uid to failure) }
-                    handleBundleDownloadError(failure, source, showToast)
+                    handleBundleDownloadError(failure, source, showToast, alone = targets.size == 1)
                 }.associate { it.bundleUid to it.version }
                 val checked = targets.uids() - failures.keys
                 metadataFetchErrorsFlow.update { it - checked }
@@ -2185,7 +2197,7 @@ class PatchBundleRepository(
                                 bundleBytes.remove(bundle.uid)
                                 metadataFetchErrorsFlow.update { it + (bundle.uid to e) }
                                 failedUpdates[bundle.uid] = e
-                                handleBundleDownloadError(e, bundle, showToast)
+                                handleBundleDownloadError(e, bundle, showToast, alone = targets.size == 1)
                                 null
                             }
 

@@ -5,8 +5,14 @@ import kotlin.test.assertEquals
 
 class UpdateFailureReportTest {
     @Test fun a_source_is_reported_only_when_it_starts_failing() {
-        val report = updateFailureReport(failed = setOf(1, 2), checked = setOf(3), knownFailing = setOf(2), existing = setOf(1, 2, 3))
+        val report = updateFailureReport(failed = setOf(1, 2), checked = emptySet(), knownFailing = setOf(2), existing = setOf(1, 2, 3))
         assertEquals(setOf(1), report.reported)
+        assertEquals(setOf(1, 2), report.stillFailing)
+    }
+
+    @Test fun failures_stay_quiet_while_another_source_succeeds() {
+        val report = updateFailureReport(failed = setOf(1, 2), checked = setOf(3), knownFailing = emptySet(), existing = setOf(1, 2, 3))
+        assertEquals(emptySet(), report.reported)
         assertEquals(setOf(1, 2), report.stillFailing)
     }
 
