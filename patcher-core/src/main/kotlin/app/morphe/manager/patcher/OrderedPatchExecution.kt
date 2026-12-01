@@ -1,7 +1,7 @@
 /*
  * Copyright 2026 Morphe and Morphe Extended contributors.
- * Ordered integration of the pinned GPL Morphe patcher2.4.0 execution contract:
- * https://github.com/MorpheApp/morphe-patcher/blob/v2.4.0/src/main/kotlin/app/morphe/patcher/Patcher.kt
+ * Ordered integration of the pinned GPL Morphe patcher 2.7.0 execution contract:
+ * https://github.com/MorpheApp/morphe-patcher/blob/v2.7.0/src/main/kotlin/app/morphe/patcher/Patcher.kt
  * Upstream's public invoke sorts by name. Keep its initialization, dependency
  * execution and reverse finalization while honoring the manager's pack order.
  */
@@ -10,7 +10,6 @@ package app.morphe.manager.patcher
 
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
-import app.morphe.patcher.dex.BytecodeMode
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.resource.ResourceMode
 import java.util.IdentityHashMap
@@ -22,9 +21,8 @@ internal suspend fun Patcher.executeInPackOrder(config: PatcherConfig, roots: Li
     config.initializeTemporaryFilesDirectories()
     if (config.resourceMode != ResourceMode.NONE) {
         context.resourceContext.decodeResources(config.resourceMode)
-        context.resourceContext.finishDecoding()
     } else context.resourceContext.decodeOnFirstUse = true
-    if (config.bytecodeMode != BytecodeMode.NONE) context.bytecodeContext.decodeDexFiles()
+    if (config.bytecodeEnabled) context.bytecodeContext.decodeDexFiles()
     else context.bytecodeContext.decodeOnFirstUse = true
 
     val executed = IdentityHashMap<Patch, Boolean>()
