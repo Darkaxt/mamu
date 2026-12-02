@@ -132,16 +132,15 @@ class PatcherProcesses(
     }
 
     private suspend fun start(vm: PatcherVm, scratch: File): PatcherProcess {
-        val tuning = if (vm == PatcherVm.JVM) jvmTuning() else emptyList()
         return try {
             try {
-                startAndAwait(vm, tuning, scratch, jvmHeapLimitMb)
+                startAndAwait(vm, scratch, jvmHeapLimitMb)
             } catch (e: HostNotStartedException) {
                 // The address space of a 32-bit process may have no room for the heap in one piece.
                 // The smallest one still patches large apps, which ART, the next resort, does not
                 if (vm != PatcherVm.JVM || !e.heapNotReserved || jvmHeapLimitMb <= jvmMinimumHeapLimitMb) throw e
                 Log.w(tag, "No room for a ${jvmHeapLimitMb}MB heap, starting the patcher JVM with ${jvmMinimumHeapLimitMb}MB")
-                startAndAwait(vm, tuning, scratch, jvmMinimumHeapLimitMb)
+                startAndAwait(vm, scratch, jvmMinimumHeapLimitMb)
             }
         } catch (e: Exception) {
             // What the run falls back to ART on, which a canceled start is not
@@ -152,7 +151,9 @@ class PatcherProcesses(
     }
 
     /** Starts a host on [vm], with a heap of [heapLimitMb] in the JVM, and waits for it to run. */
-    private suspend fun startAndAwait(vm: PatcherVm, tuning: List<String>, scratch: File, heapLimitMb: Int): PatcherProcess {
+    private suspend fun startAndAwait(vm: PatcherVm, scratch: File, heapLimitMb: Int): PatcherProcess {
+        // Tuned to the heap, which picks the collector of a 32-bit JVM
+        val tuning = if (vm == PatcherVm.JVM) jvmTuning(heapLimitMb) else emptyList()
         val process = startHost(vm, tuning, scratch, heapLimitMb)
         try {
             process.awaitStarted()
@@ -213,20 +214,34 @@ class PatcherProcesses(
     )
 
     /**
-     * The options that tune the JVM to the process, and last those of a debug build, so a debug
-     * build can override any flag by giving it again. Every process runs the Liberica JDK 25 on
-     * glibc, as a process of its own, see embeddedJvms of the app.
+     * The options that tune the JVM to the process and its heap of [heapLimitMb], and last those of
+     * a debug build, so a debug build can override any flag by giving it again. Every process runs
+     * JDK 25 on bionic, as a process of its own, see embeddedJvms of the app.
      */
-    private suspend fun jvmTuning() = (if (Process.is64Bit()) listOf(
+    private suspend fun jvmTuning(heapLimitMb: Int) = (if (Process.is64Bit()) listOf(
         // C1 only. A run is too short for C2 to pay off, and its compiles take cores the run needs
         "-XX:TieredStopAtLevel=1",
         // 8 byte object headers instead of 12. A run keeps millions of small objects alive, and
         // smaller ones leave the heap and the collector less to do
         "-XX:+UseCompactObjectHeaders"
     ) else listOf(
-        // The JVM picks SerialGC on a device with little RAM or a single core. A large app fills most of the
-        // heap a 32-bit process gets, and collectors with generations of a fixed size then collect all of
-        // it over and over. C2 stays on, as the runs that take long on 32-bit phones gain the most from it
+        // Off by default on 32-bit ARM, which leaves C2 alone to compile. With C1 as well, code runs
+        // compiled much sooner and C2 compiles less of it, which patched TikTok about 10% faster
+        "-XX:+TieredCompilation"
+    ) + collector32Bit(heapLimitMb)) + compilerThreads() + debugOptions()
+
+    /**
+     * The collector of a 32-bit process with a heap of [heapLimitMb]. Left to itself, the JVM would
+     * pick G1, or SerialGC on a device with little RAM or a single core.
+     */
+    private fun collector32Bit(heapLimitMb: Int) = if (heapLimitMb >= PARALLEL_GC_MINIMUM_HEAP_MB) listOf(
+        // On a 4 core phone with a 1410MB heap, the parallel collector patched TikTok about 7% faster
+        // than G1 and 10% faster than SerialGC. It paused as long as G1 in all, while the run itself
+        // went faster and took less memory
+        "-XX:+UseParallelGC"
+    ) else listOf(
+        // The generations of the parallel collector have a fixed share of the heap, which leaves a
+        // large app too little in a small one: TikTok ran out of memory in 1024MB, and patched on G1
         "-XX:+UseG1GC",
         // What patching keeps alive soon takes more than the default threshold of 45%, and from then on
         // marking would keep a core busy to find little to free, as it would with an adaptive threshold
@@ -234,20 +249,18 @@ class PatcherProcesses(
         "-XX:-G1UseAdaptiveIHOP",
         // Nothing waits on a pause, and fewer but longer ones copy less of what stays alive
         "-XX:MaxGCPauseMillis=2000"
-    )) + compilerThreads() + debugOptions()
+    )
 
     /**
      * A fixed number of compiler threads, all started with the JVM. On its own the JVM starts with
      * one and adds more only as compiles queue up, which comes too late for a run that lasts
-     * seconds to minutes. The 32-bit JVM has no C1, so code runs interpreted until C2 compiles it,
-     * and it never added a second C2 thread: three on a 4 core phone patched TikTok about 9% faster
-     * and YouTube about 6%. On an 8 core 64-bit phone three patched TikTok about 11% faster than
-     * the default of four started as needed, and YouTube about as fast. A 64-bit JVM compiles with
-     * both C1 and C2, which takes at least two threads.
+     * seconds to minutes. On an 8 core 64-bit phone three patched TikTok about 11% faster than
+     * the default of four started as needed, and YouTube about as fast. On a 4 core 32-bit phone
+     * three patched TikTok about 10% faster than the default. The JVM compiles with both C1 and
+     * C2, which takes at least two threads.
      */
     private fun compilerThreads(): List<String> {
-        val minimum = if (Process.is64Bit()) 2 else 1
-        val threads = (java.lang.Runtime.getRuntime().availableProcessors() - 1).coerceIn(minimum, 3)
+        val threads = (java.lang.Runtime.getRuntime().availableProcessors() - 1).coerceIn(2, 3)
         return listOf("-XX:CICompilerCount=$threads", "-XX:-UseDynamicNumberOfCompilerThreads")
     }
 
@@ -332,7 +345,7 @@ class PatcherProcesses(
             val details = logged + jvmEnded?.output.orEmpty()
             throw HostNotStartedException(
                 "The patcher $vm $cause" + if (details.isNotEmpty()) ":\n${details.joinToString("\n")}" else "",
-                heapNotReserved = details.any { line -> HEAP_NOT_RESERVED.any { it in line } }
+                heapNotReserved = details.any { HEAP_NOT_RESERVED in it }
             )
         }
 
@@ -627,15 +640,18 @@ class PatcherProcesses(
         const val HEAP_LIMIT_32_BIT_MINIMUM_MB = 1024
         const val HEAP_LIMIT_32_BIT_MAXIMUM_MB = 1536
 
+        // The smallest heap of a 32-bit process that gets the parallel collector, see collector32Bit.
+        // A device with 3 GB of RAM gets about 1400MB, one with 2 GB the minimum
+        const val PARALLEL_GC_MINIMUM_HEAP_MB = 1280
+
         // A JVM starts in well under a second on a recent phone, and in a few on a slow one
         val HOST_START_TIMEOUT = 1.minutes
 
         // HotSpot prints the stacks within a second, unless no thread reaches a safepoint
         val THREAD_DUMP_WAIT = 2.seconds
 
-        // What HotSpot reports for a heap it found no room for, such as "Could not reserve enough space for 1433600KB object heap".
-        // A heap at the edge of a 32-bit address space may instead leave glibc malloc no room and abort the JVM with its own message
-        val HEAP_NOT_RESERVED = listOf("Could not reserve enough space", "corrupted size vs. prev_size")
+        // What HotSpot reports for a heap it found no room for, such as "Could not reserve enough space for 1433600KB object heap"
+        const val HEAP_NOT_RESERVED = "Could not reserve enough space"
 
         val EXIT_RECORD_TIMEOUT = 2.seconds
         val EXIT_RECORD_POLL = 200.milliseconds

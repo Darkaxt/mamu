@@ -37,11 +37,15 @@ private val DefaultScrollThresholdDp: Dp = 600.dp
 /**
  * Floating "scroll to top" button for a LazyColumn.
  * Auto-hides when the list is near the top; place inside a Box that overlays the list.
+ *
+ * @param enabled False while the rows' trailing edge holds drag handles, which the button would
+ *   cover, turning a grab of the last handle into a jump to the top.
  */
 @Composable
 fun BoxScope.ScrollToTopButton(
     listState: LazyListState,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     firstVisibleItemThreshold: Int = 3,
     extraBottomPadding: Dp = 0.dp
 ) {
@@ -50,7 +54,7 @@ fun BoxScope.ScrollToTopButton(
         derivedStateOf { listState.firstVisibleItemIndex >= firstVisibleItemThreshold }
     }
     ScrollToTopButtonImpl(
-        visible = visible,
+        visible = enabled && visible,
         onClick = { scope.launch { listState.animateScrollToTop() } },
         modifier = modifier.align(Alignment.BottomEnd),
         extraBottomPadding = extraBottomPadding

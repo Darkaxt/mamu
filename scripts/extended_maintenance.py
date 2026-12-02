@@ -280,8 +280,9 @@ def verify_embedded_runtime(apk: pathlib.Path) -> dict:
                 raise ValueError(f"Packaged embedded JVM asset differs: {name}")
             hashes[name] = hashlib.sha256(content).hexdigest()
         for abi in ("arm64-v8a", "armeabi-v7a", "x86_64"):
-            # The JVM runs as a process of its own through the bundled glibc loader (upstream #1474)
-            for library in ("libjvm_launcher.so", "libglibc_loader.so"):
+            # The JVM runs as a process of its own: bin/java of the Termux OpenJDK ships as a native
+            # library, started by the process spawner (upstream #1565)
+            for library in ("libprocess_spawner.so", "libjava_exec.so"):
                 launcher = f"lib/{abi}/{library}"
                 native = ROOT / "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out" / launcher
                 launcher_bytes = archive.read(launcher)
@@ -296,7 +297,8 @@ def verify_embedded_runtime(apk: pathlib.Path) -> dict:
                 release = runtime.read("release").decode("utf-8")
                 if not re.search(r'JAVA_VERSION="25(?:[.\-+"]|$)', release):
                     raise ValueError(f"Unexpected embedded Java feature version: {abi}")
-                for path in ("bin/java", "lib/libjli.so", "lib/server/libjvm.so", "lib/jvm.cfg"):
+                for path in ("lib/libjli.so", "lib/server/libjvm.so", "lib/jvm.cfg",
+                             "lib/libandroid-spawn.so", "lib/libc++_shared.so", "lib/libz.so.1"):
                     runtime.getinfo(path)
                 for library in ("libjava", "libjimage", "libzip", "libnet", "libnio",
                                 "libverify", "libsyslookup", "libmanagement"):
