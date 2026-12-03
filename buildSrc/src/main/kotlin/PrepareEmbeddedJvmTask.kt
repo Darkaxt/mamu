@@ -178,11 +178,7 @@ abstract class PrepareEmbeddedJvmTask : DefaultTask() {
             ?: throw GradleException("$release lists no modules")
 
     private fun run(vararg command: String) {
-        // Bounds the heap of the JDK tools; the NDK strip tool is not a JVM and takes no -J option
-        if (command.first() == stripTool.get().asFile.path) {
-            exec.exec { commandLine(*command) }
-            return
-        }
+        // Bounds the heap of the JDK tools, jlink being the only one run
         logger.lifecycle("EXTENDED_JDK_TOOL_PROFILE: ${File(command.first()).name} heap=512m")
         exec.exec { commandLine(command.first(), "-J-Xmx512m", *command.drop(1).toTypedArray()) }
     }
