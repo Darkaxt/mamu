@@ -20,6 +20,7 @@ import app.morphe.manager.util.MORPHE_GITHUB_ORG
 import app.morphe.manager.util.MPP_EXTENSION
 import app.morphe.manager.util.SourceUrl
 import app.morphe.manager.util.requireCompleteZip
+import app.morphe.patcher.patch.PatchBundleManifest
 import app.morphe.patcher.patch.PatchBundleSignature
 import java.io.File
 import java.io.IOException
@@ -137,11 +138,15 @@ sealed class PatchBundleSource(
      * writable dex container outright.
      *
      * [write] receives the staging file and is responsible for filling it. [publishedKey] is the
-     * key the source declares, see [requireTrustedSigner].
+     * key the source declares, see [requireTrustedSigner]. With [rejectNewerPatcher] a bundle
+     * built for a newer patcher than this app ships is refused, and the installed one stays.
+     *
+     * @throws PatchBundleNeedsNewerPatcherException If [rejectNewerPatcher] refused the bundle.
      */
     protected suspend fun installPatchBundle(
         context: String,
         publishedKey: String? = null,
+        rejectNewerPatcher: Boolean = false,
         write: suspend (staging: File) -> Unit
     ) {
         val staging = directory.resolve(STAGING_FILE_NAME)
@@ -151,6 +156,9 @@ sealed class PatchBundleSource(
             runCatching { staging.delete() }
             write(staging)
             val signer = requireTrustedSigner(staging, context, publishedKey)
+            if (rejectNewerPatcher && PatchBundleManifest.of(staging)?.requiresNewerPatcher() == true) {
+                throw PatchBundleNeedsNewerPatcherException()
+            }
             staging.setReadOnly()
             // Replaces the installed bundle in a single step, so readers see either the old
             // file or the new one
@@ -333,6 +341,10 @@ enum class BundleSourceType {
     Remote,
     Local
 }
+
+/** A bundle built for a newer patcher than this app ships, refused so the installed one stays. */
+class PatchBundleNeedsNewerPatcherException :
+    Exception("The patch bundle needs a newer patcher than this app ships")
 
 /**
  * A bundle that is not signed by the key its source trusts. [signer] is the key it is signed

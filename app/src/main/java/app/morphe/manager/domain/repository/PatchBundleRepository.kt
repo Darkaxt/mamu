@@ -1856,10 +1856,12 @@ class PatchBundleRepository(
                     .map { bundle ->
                         async {
                             try {
-                                val latest = bundle.fetchLatestReleaseInfo().version.normalizeVersion()
+                                val info = bundle.fetchLatestReleaseInfo()
+                                val latest = info.version.normalizeVersion()
                                 // The installed signature keeps the tag's prefix, so both sides are normalized
                                 val installed = bundle.installedVersionSignature?.normalizeVersion()
-                                if (latest.isNotEmpty() && installed != latest)
+                                // A release that needs a newer Mamu is no update: updating keeps the source
+                                if (latest.isNotEmpty() && installed != latest && !bundle.needsNewerManager(info))
                                     AvailableBundleUpdate(bundle.uid, latest)
                                 else
                                     null
@@ -1980,7 +1982,8 @@ class PatchBundleRepository(
                         val info = bundle.fetchLatestReleaseInfo()
                         val latestSignature = info.version.takeUnless { it.isBlank() }
                         val installedSignature = bundle.installedVersionSignature
-                        val hasUpdate = latestSignature == null || installedSignature != latestSignature
+                        val hasUpdate = (latestSignature == null || installedSignature != latestSignature) &&
+                                !bundle.needsNewerManager(info)
                         if (!hasUpdate) return@async bundle.uid to null
                         bundle.uid to ManualBundleUpdateInfo(
                             latestVersion = latestSignature ?: bundle.version,
@@ -2180,7 +2183,7 @@ class PatchBundleRepository(
                                         )
                                     }
                                 }
-                                val r = if (forceThis) bundle.downloadLatest(onProgress) else bundle.update(onProgress)
+                                val r = bundle.update(onProgress, force = forceThis)
                                 // Clear any previous metadata error on success
                                 metadataFetchErrorsFlow.update { it - bundle.uid }
                                 checkedUpdates += bundle.uid

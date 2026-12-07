@@ -17,6 +17,7 @@ import app.morphe.manager.network.service.AssetDownloader
 import app.morphe.manager.network.service.HttpService
 import app.morphe.manager.network.utils.getOrThrow
 import app.morphe.manager.util.*
+import app.morphe.patcher.currentPatcherVersion
 import app.morphe.patcher.patch.compareVersions
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.timeout
@@ -107,10 +108,17 @@ sealed class RemotePatchBundle(
     protected val http = services.http
     protected val api = services.api
     private val refusedReleaseFile = directory.resolve("refused-release")
+    private val tooNewReleasesFile = directory.resolve("too-new-releases")
 
     override val patchSourceEntry: String get() = patchSourceEntryForEndpoint(endpoint)
 
     protected abstract suspend fun getLatestInfo(): ReleaseAsset
+
+    /**
+     * The release [update] falls back on when the latest one needs a newer patcher than this app
+     * ships: the stable release of a source on its prerelease channel. Null when there is none.
+     */
+    protected open suspend fun getFallbackInfo(): ReleaseAsset? = null
     abstract fun copy(
         error: Throwable? = this.error,
         name: String = this.name,
@@ -130,9 +138,17 @@ sealed class RemotePatchBundle(
         enabled: Boolean
     ): RemotePatchBundle = copy(error, name, displayName, createdAt, updatedAt, this.autoUpdate, enabled)
 
-    protected open suspend fun download(info: ReleaseAsset, onProgress: PatchBundleDownloadProgress? = null) =
+    protected open suspend fun download(
+        info: ReleaseAsset,
+        onProgress: PatchBundleDownloadProgress? = null,
+        rejectNewerPatcher: Boolean = false
+    ) =
         withContext(Dispatchers.IO) {
-            installPatchBundle("Downloading patch bundle", publishedKey = info.publicKey) { staging ->
+            installPatchBundle(
+                "Downloading patch bundle",
+                publishedKey = info.publicKey,
+                rejectNewerPatcher = rejectNewerPatcher
+            ) { staging ->
                 services.assetDownloader.downloadToFile(
                     downloadUrl = info.downloadUrl,
                     saveLocation = staging,
@@ -161,22 +177,90 @@ sealed class RemotePatchBundle(
     suspend fun downloadLatest(onProgress: PatchBundleDownloadProgress? = null): PatchBundleDownloadResult =
         download(latestInfo(), onProgress)
 
-    suspend fun update(onProgress: PatchBundleDownloadProgress? = null): PatchBundleDownloadResult? =
+    /**
+     * Moves the source to the newest release this app can run. A release built for a newer
+     * patcher than this app ships is skipped and remembered, so it is not downloaded again until
+     * the app itself is updated: the [getFallbackInfo] release is taken in its place, or the
+     * installed one stays. Only a source with nothing installed takes such a release, as it has
+     * nothing better to offer.
+     *
+     * With [force] the release is downloaded even when it is the installed one, which repairs a
+     * bundle that failed to load, but a release that needs a newer patcher is still passed over.
+     *
+     * @return The installed release, or null when the source stays as it is.
+     */
+    suspend fun update(
+        onProgress: PatchBundleDownloadProgress? = null,
+        force: Boolean = false
+    ): PatchBundleDownloadResult? =
         withContext(Dispatchers.IO) {
-            val info = latestInfo()
-            val remoteCreatedAt = info.createdAtMillis
-
-            if (hasInstalled()
-                && info.version == installedVersionSignatureInternal
-                && (remoteCreatedAt == null || remoteCreatedAt == createdAt)
-            ) {
-                // Backfill legacy installs from the same verified remote release, without a download.
-                rememberInstalledPublication(info)
-                return@withContext null
+            val latest = latestInfo()
+            var fallbackFetched = false
+            var candidate: ReleaseAsset? = latest
+            while (candidate != null) {
+                val info = candidate
+                if (!force && isInstalledRelease(info)) {
+                    if (!requiresManagerUpdate) {
+                        // Backfill legacy installs from the same verified remote release, without a download.
+                        rememberInstalledPublication(info)
+                        return@withContext null
+                    }
+                } else if (!needsNewerManager(info)) {
+                    try {
+                        return@withContext downloadUnlessRefused(info, onProgress, rejectNewerPatcher = true)
+                    } catch (_: PatchBundleNeedsNewerPatcherException) {
+                        rememberTooNew(info)
+                    }
+                }
+                candidate = if (fallbackFetched) null else {
+                    fallbackFetched = true
+                    fallbackInfoOrNull()?.takeUnless { it.version == info.version }
+                }
             }
 
-            downloadUnlessRefused(info, onProgress)
+            if (hasInstalled()) null else downloadUnlessRefused(latest, onProgress)
         }
+
+    private fun isInstalledRelease(info: ReleaseAsset): Boolean {
+        val remoteCreatedAt = info.createdAtMillis
+        return hasInstalled()
+                && info.version == installedVersionSignatureInternal
+                && (remoteCreatedAt == null || remoteCreatedAt == createdAt)
+    }
+
+    private suspend fun fallbackInfoOrNull(): ReleaseAsset? = try {
+        getFallbackInfo()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        android.util.Log.w("Morphe PatchBundle", "Fallback release of source $uid unavailable", e)
+        null
+    }
+
+    /** Key of [info] in [tooNewReleasesFile], which an app with another patcher reads afresh. */
+    private fun tooNewKey(info: ReleaseAsset) =
+        listOf(info.version, info.createdAt, currentPatcherVersion.orEmpty()).joinToString("|")
+
+    /**
+     * True when [info] is a release [update] found to need a newer patcher than this app ships.
+     * Such a release is no update to offer, as [update] keeps the source where it is.
+     */
+    fun needsNewerManager(info: ReleaseAsset): Boolean = runCatching {
+        tooNewReleasesFile.takeIf { it.exists() }?.readLines()?.contains(tooNewKey(info)) == true
+    }.getOrDefault(false)
+
+    private fun rememberTooNew(info: ReleaseAsset) {
+        runCatching {
+            // Only the latest of each channel matters, and none from an app with another patcher
+            val suffix = "|" + currentPatcherVersion.orEmpty()
+            val kept = tooNewReleasesFile.takeIf { it.exists() }?.readLines().orEmpty()
+                .filter { it.endsWith(suffix) }
+                .takeLast(MAX_TOO_NEW_RELEASES - 1)
+            tooNewReleasesFile.writeText((kept + tooNewKey(info)).joinToString("\n"))
+        }.onFailure {
+            android.util.Log.w("Morphe PatchBundle", "Could not remember a too new release of source $uid", it)
+        }
+    }
 
     /**
      * [download], unless an earlier download refused the same release for its signer while the
@@ -184,7 +268,8 @@ sealed class RemotePatchBundle(
      */
     private suspend fun downloadUnlessRefused(
         info: ReleaseAsset,
-        onProgress: PatchBundleDownloadProgress?
+        onProgress: PatchBundleDownloadProgress?,
+        rejectNewerPatcher: Boolean = false
     ): PatchBundleDownloadResult {
         val release = listOf(info.version, info.createdAt, readSigningKey().orEmpty()).joinToString("|")
         val refused = refusedReleaseFile.takeIf { it.exists() }?.readLines()
@@ -193,7 +278,7 @@ sealed class RemotePatchBundle(
         }
 
         return try {
-            download(info, onProgress).also { refusedReleaseFile.delete() }
+            download(info, onProgress, rejectNewerPatcher).also { refusedReleaseFile.delete() }
         } catch (e: PatchBundleSignerChangedException) {
             refusedReleaseFile.writeText(listOf(release, e.signer.orEmpty()).joinToString("\n"))
             throw e
@@ -301,6 +386,7 @@ sealed class RemotePatchBundle(
 
     companion object {
         internal const val CHANGELOG_CACHE_TTL = 10 * 60 * 1000L
+        private const val MAX_TOO_NEW_RELEASES = 4
         private val releaseInfoCache = TimedCache<String, ReleaseAsset>(CHANGELOG_CACHE_TTL)
         private val entriesCache = TimedCache<String, List<ChangelogEntry>>(CHANGELOG_CACHE_TTL)
 
@@ -456,6 +542,11 @@ class JsonPatchBundle(
 
     private suspend fun fetchManifest(url: String) = api.rawFileRequest<ReleaseAsset>(url).getOrThrow()
 
+    override suspend fun getFallbackInfo(): ReleaseAsset? =
+        if (usePrerelease && supportsPrerelease) {
+            withContext(Dispatchers.IO) { fetchManifest(endpointOn(BRANCH_STABLE)) }
+        } else null
+
     override suspend fun fetchChangelogEntries(): List<ChangelogEntry> {
         val changelogUrl = api.changelogUrlFromBundleEndpoint(activeEndpoint) ?: return emptyList()
         return fetchAndCacheEntries("$uid|$changelogUrl") {
@@ -515,6 +606,12 @@ class APIPatchBundle(
 ) : RemotePatchBundle(name, uid, displayName, createdAt, updatedAt, installedVersionSignature, error, directory, endpoint, autoUpdate, enabled, services) {
     override suspend fun getLatestInfo() = api.getPatchesUpdate(usePrerelease).getOrThrow()
         .let { it.copy(publicKey = it.publicKey ?: SOURCE_SIGNING_KEY) }
+
+    override suspend fun getFallbackInfo(): ReleaseAsset? =
+        if (usePrerelease) {
+            api.getPatchesUpdate(false).getOrThrow()
+                .let { it.copy(publicKey = it.publicKey ?: SOURCE_SIGNING_KEY) }
+        } else null
 
     // The endpoint is the API identifier rather than a browsable URL
     override val browsePageUrl: String get() = SOURCE_REPO_URL
@@ -580,7 +677,12 @@ class GitHubPullRequestBundle(
         api.getAssetFromPullRequest(owner, repo, prNumber)
     }
 
-    override suspend fun download(info: ReleaseAsset, onProgress: PatchBundleDownloadProgress?) = withContext(Dispatchers.IO) {
+    // A pull request is picked on purpose, so its bundle is taken whatever patcher it needs
+    override suspend fun download(
+        info: ReleaseAsset,
+        onProgress: PatchBundleDownloadProgress?,
+        rejectNewerPatcher: Boolean
+    ) = withContext(Dispatchers.IO) {
         val gitHubPat = services.prefs.gitHubPat.get().also {
             if (it.isBlank()) throw RuntimeException("PAT is required")
         }
