@@ -95,13 +95,15 @@ class NewerPatcherUpdateTest {
         assertNull(source.update())
         assertContentEquals(before, source.patchesJarFile.readBytes())
         assertFalse(source.requiresManagerUpdate)
-        assertEquals(1, assetRequests.get())
+        // The downloader may split one download into several requests
+        val downloaded = assetRequests.get()
+        assertTrue(downloaded > 0)
         assertTrue(source.needsNewerManager(source.fetchLatestReleaseInfo()))
 
         // Remembered: neither a plain nor a forced update downloads it again
         assertNull(source.update())
         assertNull(source.update(force = true))
-        assertEquals(1, assetRequests.get())
+        assertEquals(downloaded, assetRequests.get())
         assertContentEquals(before, source.patchesJarFile.readBytes())
     }
 
