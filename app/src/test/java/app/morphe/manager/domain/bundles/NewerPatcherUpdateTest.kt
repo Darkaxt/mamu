@@ -4,6 +4,7 @@ import android.app.Application
 import app.morphe.manager.data.room.AppDatabase
 import app.morphe.manager.di.*
 import app.morphe.patcher.currentPatcherVersion
+import app.morphe.patcher.patch.PatchBundleManifest
 import com.sun.net.httpserver.HttpServer
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.runBlocking
@@ -112,7 +113,8 @@ class NewerPatcherUpdateTest {
         val source = source(installed = true)
 
         assertEquals("v3", source.update()?.versionSignature)
-        assertContentEquals(bundle("v3", remotePatcher), source.patchesJarFile.readBytes())
+        // Jar entries carry their write time, so the manifest is compared rather than the bytes
+        assertEquals("v3", PatchBundleManifest.of(source.patchesJarFile)?.version)
         assertFalse(source.needsNewerManager(source.fetchLatestReleaseInfo()))
     }
 
@@ -120,6 +122,6 @@ class NewerPatcherUpdateTest {
         val source = source(installed = false)
 
         assertEquals("v3", source.update()?.versionSignature)
-        assertTrue(source.patchesJarFile.exists())
+        assertEquals("v3", PatchBundleManifest.of(source.patchesJarFile)?.version)
     }
 }
