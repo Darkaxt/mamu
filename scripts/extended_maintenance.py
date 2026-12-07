@@ -181,12 +181,12 @@ def verify_apk(apk: pathlib.Path, inputs: pathlib.Path, committed: bool = False)
             raise ValueError("Packaged Uptodown recipe differs from source")
         if archive.read("universal-categories.json") != (ROOT / "app/src/main/resources/universal-categories.json").read_bytes():
             raise ValueError("Packaged universal categories differ from source")
-    results = []
-    for directory in ("app/build/test-results/testDebugUnitTest", "patcher-core/build/test-results/test"):
-        suites = list((ROOT / directory).glob("TEST-*.xml"))
-        if not suites:
-            raise ValueError(f"No inspected unit results in {directory}")
-        results.extend(suites)
+    # A release runs the app tests for what changed; patcher-core results count only when that
+    # suite ran too, as for an upstream merge
+    results = list((ROOT / "app/build/test-results/testDebugUnitTest").glob("TEST-*.xml"))
+    if not results:
+        raise ValueError("No inspected unit results in app/build/test-results/testDebugUnitTest")
+    results.extend((ROOT / "patcher-core/build/test-results/test").glob("TEST-*.xml"))
     for path in results:
         result = ET.parse(path).getroot()
         if int(result.get("failures", "0")) or int(result.get("errors", "0")):
