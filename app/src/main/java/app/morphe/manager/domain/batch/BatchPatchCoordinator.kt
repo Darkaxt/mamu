@@ -874,13 +874,8 @@ class BatchPatchCoordinator(
             configurationKey = configurationKey,
             selection = item.selection,
             // Scoped to every source the plan considered, so a source the user ended up taking
-            // nothing from has its stale selection cleared rather than left behind. A chosen
-            // source turned every other one down, which the next plan would otherwise merge back
-            scope = if (item.chosenBundleUid != null) {
-                patchBundleRepository.awaitSnapshot().enabledInfo.keys
-            } else {
-                item.bundles.mapTo(mutableSetOf()) { it.uid }.ifEmpty { item.selection.keys }
-            },
+            // nothing from has its stale selection cleared rather than left behind
+            scope = item.bundles.mapTo(mutableSetOf()) { it.uid }.ifEmpty { item.selection.keys },
             // Options simple mode keeps on its preference screen stay there, rather than replacing
             // the ones saved for the sources they name
             options = item.options.takeIf { item.selectedByHand },

@@ -27,6 +27,7 @@ import app.morphe.manager.data.room.bundles.PatchBundleEntity
 import app.morphe.manager.data.room.bundles.PatchBundleProperties
 import app.morphe.manager.data.room.bundles.Source
 import app.morphe.manager.domain.bundles.*
+import app.morphe.manager.domain.bundles.PatchBundleSource.Extensions.isHeldBack
 import app.morphe.manager.domain.manager.PreferencesManager
 import app.morphe.manager.network.utils.APIError
 import app.morphe.manager.network.api.ReleaseAPI
@@ -114,6 +115,19 @@ class PatchBundleRepository(
             uid to (src.patchBundle ?: return@mapNotNull null)
         }?.toMap() ?: emptyMap()
     }
+
+    /**
+     * Sources built for a newer patcher than this manager ships. Answered here rather than on
+     * screen, as reading what a source requires opens its patches.jar.
+     */
+    val outdatedManagerSources = sourceUidsWhere { it.requiresManagerUpdate }
+
+    /** Sources skipped for having taken the process down while being read. */
+    val heldBackSources = sourceUidsWhere { it.isHeldBack }
+
+    private fun sourceUidsWhere(predicate: (PatchBundleSource) -> Boolean): StateFlow<Set<Int>> = sources
+        .map { list -> list.filter(predicate).mapTo(mutableSetOf()) { it.uid } }
+        .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     /**
      * Everything worked out from one read of the sources, so no reader pairs parts of it from

@@ -46,6 +46,8 @@ data class InstalledApkInfo(
     val splitPaths: List<String> = emptyList(),
     val patchStateUnknown: Boolean = false
 ) {
+    val isSplit: Boolean get() = splitPaths.isNotEmpty()
+
     companion object {
         /** The archive behind the installed [packageInfo], null where it is gone or has no version. */
         fun of(packageInfo: PackageInfo, pm: PM, patchStateUnknown: Boolean = false): InstalledApkInfo? {

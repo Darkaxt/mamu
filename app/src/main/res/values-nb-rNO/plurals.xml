@@ -210,4 +210,8 @@
         <item quantity="one">%s matchende patch</item>
         <item quantity="other">%s matchende patcher</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Fjernet %s utdatert patch fra lagret valg</item>
+        <item quantity="other">Fjernet %s utdaterte patcher fra lagret valg</item>
+    </plurals>
 </resources>

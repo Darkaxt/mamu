@@ -5,6 +5,7 @@
 
 package app.morphe.manager.ui.screen.home
 
+import app.morphe.manager.ui.model.BundleChangelogRequest
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -743,16 +744,6 @@ private fun patchesByApp(patches: List<PatchInfo>, universalTitle: String): List
 }
 
 /**
- * What a changelog dialog shows: the source it reads, the version "new" is measured from,
- * and the app the entries are narrowed to.
- */
-data class BundleChangelogRequest(
-    val bundleUid: Int,
-    val sinceVersion: String? = null,
-    val subject: ChangelogSubject? = null
-)
-
-/**
  * Hosts [BundleChangelogDialog] for the source a [request] names, so every entry point opens
  * it the same way. A missing source, deleted under an open dialog included, shows nothing.
  */
@@ -1093,7 +1084,7 @@ fun SourceAppsDialog(
     val keptFrom by sourceMuteRepository.mutedSources.collectAsStateWithLifecycle(emptyMap())
 
     val apps = remember(bundleInfo, appMetadata, src.uid) {
-        bundleInfo[src.uid]?.listedApps().orEmpty()
+        bundleInfo[src.uid]?.listedApps.orEmpty()
             .map { packageName -> packageName to (appMetadata[packageName]?.displayName ?: packageName) }
             .sortedBy { (_, label) -> label.lowercase(Locale.ROOT) }
     }

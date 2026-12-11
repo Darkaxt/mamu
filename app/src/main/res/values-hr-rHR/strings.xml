@@ -1683,4 +1683,5 @@ Detalji: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Prikaži aktivne izvore prije onemogućenih izvora</string>
     <string name="home_apk_availability_installed_version">Instalirano na ovom uređaju: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Format pohrane ključeva</string>
+    <string name="patched_app_save_failed_toast">Spremanje patchane aplikacije nije uspjelo</string>
 </resources>

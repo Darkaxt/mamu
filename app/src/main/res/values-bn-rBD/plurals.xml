@@ -210,4 +210,8 @@
         <item quantity="one">%sটি ম্যাচিং প্যাচ</item>
         <item quantity="other">%sটি ম্যাচিং প্যাচ</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">সেভ করা নির্বাচনের থেকে %s টি পুরানো প্যাচ সরিয়ে দেওয়া হয়েছে</item>
+        <item quantity="other">সেভ করা নির্বাচনের থেকে %s টি পুরানো প্যাচ সরিয়ে দেওয়া হয়েছে</item>
+    </plurals>
 </resources>

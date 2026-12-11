@@ -5,6 +5,7 @@
 
 package app.morphe.manager.ui.screen.sources
 
+import app.morphe.manager.ui.model.BundleChangelogRequest
 import androidx.compose.ui.layout.boundsInWindow
 
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -202,7 +203,7 @@ private fun SourcesPageContent(
     val bundleInfo by patchBundleRepository.allBundlesInfoFlow.collectAsStateWithLifecycle(emptyMap())
     val appMetadata by patchBundleRepository.allAppMetadata.collectAsStateWithLifecycle()
     // Walked by the app counts and by every keystroke of a search, so read off the patches once
-    val listedAppsBySource = remember(bundleInfo) { bundleInfo.mapValues { (_, info) -> info.listedApps() } }
+    val listedAppsBySource = remember(bundleInfo) { bundleInfo.mapValues { (_, info) -> info.listedApps } }
     val withExperimentalVersions = remember(bundleInfo) {
         bundleInfo.filterValues { it.hasExperimentalVersions() }.keys
     }

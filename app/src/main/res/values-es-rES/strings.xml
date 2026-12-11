@@ -1682,4 +1682,5 @@ Detalles: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Muestra las fuentes activas antes que las desactivadas</string>
     <string name="home_apk_availability_installed_version">Instalado en este dispositivo: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Formato de almacén de claves</string>
+    <string name="patched_app_save_failed_toast">Error al guardar la aplicación parcheada</string>
 </resources>

@@ -5,6 +5,7 @@
 
 package app.morphe.manager.ui.screen.home
 
+import app.morphe.manager.ui.model.BundleChangelogRequest
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -130,7 +131,7 @@ fun BundleManagementSheet(
     val keptFrom by sourceMuteRepository.mutedSources.collectAsStateWithLifecycle(emptyMap())
     // How many of its apps each source still brings, out of all it names
     val appCounts = remember(bundleInfo, keptFrom) {
-        bundleInfo.mapValues { (_, info) -> info.appsBrought(keptFrom).size to info.listedApps().size }
+        bundleInfo.mapValues { (_, info) -> info.appsBrought(keptFrom).size to info.listedApps.size }
     }
 
     val showSheetOnboarding = globalOnboardingState?.sheetOnboardingActive == true

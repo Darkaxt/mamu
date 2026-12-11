@@ -1680,4 +1680,5 @@ Sonraí: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Taispeáin foinsí gníomhacha roimh fhoinsí díchumasaithe</string>
     <string name="home_apk_availability_installed_version">Suiteáilte ar an ngléas seo: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Formáid stórais eochrach</string>
+    <string name="patched_app_save_failed_toast">Theip ar aip chomhfhiosach a shábháil</string>
 </resources>

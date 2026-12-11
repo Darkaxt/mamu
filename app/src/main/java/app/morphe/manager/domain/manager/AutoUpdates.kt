@@ -24,6 +24,9 @@ enum class AutoUpdates(@param:StringRes val titleRes: Int, @param:StringRes val 
      */
     val sparesMobileData get() = this == WIFI_ONLY
 
+    /** Whether a download nobody confirmed may use mobile data. */
+    val downloadsOnMobileData get() = this == DOWNLOAD
+
     /** Whether opening Morphe checks for updates at all. */
     val checksOnLaunch get() = this != OFF
 

@@ -1681,4 +1681,5 @@ Mga Detalye: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Ipakita ang mga aktibong mapagkukunan bago ang mga hindi naka-enable</string>
     <string name="home_apk_availability_installed_version">Naka-install sa device na ito: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Format ng Keystore</string>
+    <string name="patched_app_save_failed_toast">Nabigong ma-save ang na-patch na aplikasyon</string>
 </resources>

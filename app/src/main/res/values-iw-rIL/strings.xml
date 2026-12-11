@@ -1550,4 +1550,5 @@ drawable-xxhdpi: 387x144 פיקסלים
     <string name="sources_sort_enabled_first_description">הצג מקורות פעילים לפני מקורות מושבתים</string>
     <string name="home_apk_availability_installed_version">מותקן במכשיר זה: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">פורמט מאגר מפתחות</string>
+    <string name="patched_app_save_failed_toast">נכשל לשמור אפליקציה מתוקנת</string>
 </resources>

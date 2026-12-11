@@ -1681,4 +1681,5 @@ Detaljer: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Vis aktive kilder før deaktiverede kilder</string>
     <string name="home_apk_availability_installed_version">Installeret på denne enhed: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Keystore format</string>
+    <string name="patched_app_save_failed_toast">Kunne ikke gemme patchet app</string>
 </resources>

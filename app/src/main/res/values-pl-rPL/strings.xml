@@ -1683,4 +1683,5 @@ Wymagane są następujące wymiary obrazów:
     <string name="sources_sort_enabled_first_description">Pokaż aktywne źródła przed wyłączonymi źródłami</string>
     <string name="home_apk_availability_installed_version">Zainstalowano na tym urządzeniu: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Format magazynu kluczy</string>
+    <string name="patched_app_save_failed_toast">Nie udało się zapisać zmodyfikowanej aplikacji</string>
 </resources>

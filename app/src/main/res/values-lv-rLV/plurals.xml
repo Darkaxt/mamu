@@ -260,4 +260,9 @@
         <item quantity="one">%s atbilstošs ATLērums</item>
         <item quantity="other">%s atbilstoši ATLērumi</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="zero">No saglabātās atlases izremoved %s novecojuši patchi</item>
+        <item quantity="one">No saglabātās atlases izremoved %s novecojušu patchu</item>
+        <item quantity="other">No saglabātās atlases izremoved %s novecojušu patchu</item>
+    </plurals>
 </resources>

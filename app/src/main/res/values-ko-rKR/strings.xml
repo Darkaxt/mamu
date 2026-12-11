@@ -1681,4 +1681,5 @@ morphe_header_custom_dark.png
     <string name="sources_sort_enabled_first_description">비활성화된 소스보다 활성화된 소스를 먼저 표시</string>
     <string name="home_apk_availability_installed_version">이 기기에 설치된 버전: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">키스토어 형식</string>
+    <string name="patched_app_save_failed_toast">패치된 앱을 저장할 수 없습니다</string>
 </resources>

@@ -410,4 +410,12 @@
         <item quantity="many">%s تعديلًا مطابقًا</item>
         <item quantity="other">%s تعديل مطابق</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="zero">تمت إزالة %s تعديل قديم من التحديد المحفوظ</item>
+        <item quantity="one">تمت إزالة %s تعديل قديم من التحديد المحفوظ</item>
+        <item quantity="two">تمت إزالة %s تعديل قديم من التحديد المحفوظ</item>
+        <item quantity="few">تمت إزالة %s تعديل قديم من التحديد المحفوظ</item>
+        <item quantity="many">تمت إزالة %s تعديل قديم من التحديد المحفوظ</item>
+        <item quantity="other">تمت إزالة %s تعديل قديم من التحديد المحفوظ</item>
+    </plurals>
 </resources>

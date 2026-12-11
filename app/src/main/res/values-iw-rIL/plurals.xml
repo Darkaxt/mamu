@@ -260,4 +260,9 @@
         <item quantity="two">%s תיקונים תואמים</item>
         <item quantity="other">%s תיקונים תואמים</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">הוסר תיקון מיושן אחד מהמבחר השמור</item>
+        <item quantity="two">הוסרו שני תיקונים מיושנים מהמבחר השמור</item>
+        <item quantity="other">הוסרו %s תיקונים מיושנים מהמבחר השמור</item>
+    </plurals>
 </resources>

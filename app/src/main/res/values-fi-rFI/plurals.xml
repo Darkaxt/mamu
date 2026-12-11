@@ -210,4 +210,8 @@
         <item quantity="one">%s vastaava korjaus</item>
         <item quantity="other">%s vastaavaa korjausta</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Poistettiin %s vanhentunut lisäosa tallennetusta valinnasta</item>
+        <item quantity="other">Poistettiin %s vanhentunutta lisäosaa tallennetusta valinnasta</item>
+    </plurals>
 </resources>

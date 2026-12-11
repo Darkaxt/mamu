@@ -5,6 +5,7 @@
 
 package app.morphe.manager.ui.screen.sources
 
+import app.morphe.manager.ui.model.BundleChangelogRequest
 import app.morphe.manager.ui.screen.shared.BundleIcon
 
 import androidx.compose.animation.Crossfade
@@ -339,16 +340,6 @@ private fun patchesByApp(patches: List<PatchInfo>, universalTitle: String): List
         }
     }
 }
-
-/**
- * What a changelog dialog shows: the source it reads, the version "new" is measured from,
- * and the app the entries are narrowed to.
- */
-data class BundleChangelogRequest(
-    val bundleUid: Int,
-    val sinceVersion: String? = null,
-    val subject: ChangelogSubject? = null
-)
 
 /**
  * Hosts [BundleChangelogDialog] for the source a [request] names, so every entry point opens
@@ -689,7 +680,7 @@ fun DialogHostScope.SourceAppsDialog(
     val patchedApps = remember(installedApps) { installedApps.mapTo(mutableSetOf()) { it.originalPackageName } }
 
     val sourceInfo = bundleInfo[src.uid]
-    val listedApps = remember(sourceInfo) { sourceInfo?.listedApps().orEmpty() }
+    val listedApps = remember(sourceInfo) { sourceInfo?.listedApps.orEmpty() }
     // By the rule the home screen applies, so a tick here is a card there
     val broughtApps = remember(sourceInfo, keptFrom) {
         keptFrom?.let { sourceInfo?.appsBrought(it) }.orEmpty()

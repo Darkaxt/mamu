@@ -1679,4 +1679,5 @@ Piltide mõõtmed peavad olema järgmised:
     <string name="sources_sort_enabled_first_description">Kuva aktiivsed allikad enne deaktivitud allikaid</string>
     <string name="home_apk_availability_installed_version">Sellele seadmel on installitud: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Keystore\'i vormaat</string>
+    <string name="patched_app_save_failed_toast">Paiatud rakenduse salvestamine ebaõnnestus</string>
 </resources>

@@ -1682,4 +1682,5 @@ Rincian: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Tampilkan sumber aktif sebelum sumber yang dinonaktifkan</string>
     <string name="home_apk_availability_installed_version">Terpasang di perangkat ini: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Format Keystore</string>
+    <string name="patched_app_save_failed_toast">Gagal menyimpan aplikasi yang ditambal</string>
 </resources>

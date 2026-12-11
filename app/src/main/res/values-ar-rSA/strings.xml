@@ -1686,4 +1686,5 @@ morphe_adaptive_monochrome_custom.xml
     <string name="sources_sort_enabled_first_description">عرض المصادر النشطة قبل المصادر المعطلة</string>
     <string name="home_apk_availability_installed_version">المثبَّت على هذا الجهاز: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">تنسيق Keystore</string>
+    <string name="patched_app_save_failed_toast">فشل حفظ التطبيق المعدل</string>
 </resources>

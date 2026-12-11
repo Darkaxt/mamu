@@ -243,11 +243,10 @@ data class BatchPatchItem(
     val patchCount get() = selection.values.sumOf { it.size }
 
     /**
-     * The sources the app is patched from: those [selection] takes patches from, or while nothing
-     * is picked the one simple mode was told to use. Read from [selection], so everything measured
-     * against them follows the patches the user picks by hand.
+     * The sources the app is patched from: those [selection] takes patches from. Read from
+     * [selection], so everything measured against them follows the patches the user picks by hand.
      */
-    val patchSourceUids: Set<Int> get() = selection.keys.ifEmpty { setOfNotNull(chosenBundleUid) }
+    val patchSourceUids: Set<Int> get() = selection.keys
 
     /**
      * The versions out of [all] this app is measured against and fetched at, see [targetsFor]. A

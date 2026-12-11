@@ -210,4 +210,8 @@
         <item quantity="one">%s modifica corrispondente</item>
         <item quantity="other">%s modifiche corrispondenti</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Rimossa %s modifica obsoleta dalla selezione salvata</item>
+        <item quantity="other">Rimosse %s modifiche obsolete dalla selezione salvata</item>
+    </plurals>
 </resources>

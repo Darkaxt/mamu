@@ -1681,4 +1681,5 @@ Išsami informacija: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Rodyti aktyvius šaltinius prieš išjungtus</string>
     <string name="home_apk_availability_installed_version">Įdiegta šiame įrenginyje: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Rakto saugyklos formatas</string>
+    <string name="patched_app_save_failed_toast">Nepavyko išsaugoti pataisytos programos</string>
 </resources>

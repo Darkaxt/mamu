@@ -1681,4 +1681,5 @@ Xehetasunak: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Iturri aktiboak erakutsi iturri desaktibatuen aurretik</string>
     <string name="home_apk_availability_installed_version">Gailu honetan instalatuta: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Gorde-gakoen formatua</string>
+    <string name="patched_app_save_failed_toast">Patch-atutako aplikazioa gordetzeak huts egin du</string>
 </resources>

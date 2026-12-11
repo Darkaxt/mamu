@@ -1681,4 +1681,5 @@ morphe_header_custom_dark.png
     <string name="sources_sort_enabled_first_description">აჩვენეთ აქტიური წყაროები გათიშულ წყაროებამდე</string>
     <string name="home_apk_availability_installed_version">ინსტალირებულია ამ მოწყობილობაზე: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Keystore-ის ფორმატი</string>
+    <string name="patched_app_save_failed_toast">ვერ მოხერხდა პატჩირებული აპლიკაციის შენახვა</string>
 </resources>

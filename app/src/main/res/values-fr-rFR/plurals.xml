@@ -210,4 +210,8 @@
         <item quantity="one">%s patch correspondant</item>
         <item quantity="other">%s patchs correspondants</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">​%s patch obsolète a été supprimé de la sélection enregistrée</item>
+        <item quantity="other">​%s patchs obsolètes ont été supprimés de la sélection enregistrée</item>
+    </plurals>
 </resources>

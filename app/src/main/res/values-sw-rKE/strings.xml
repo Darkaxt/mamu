@@ -1681,4 +1681,5 @@ Maelezo: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Onyesha vyanzo vinavyofanya kazi kabla ya vyanzo vilivyozimwa</string>
     <string name="home_apk_availability_installed_version">Imesakinishwa kwenye kifaa hiki: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Mfumo wa keystore</string>
+    <string name="patched_app_save_failed_toast">Imeshindwa kuhifadhi programu iliyorekebishwa</string>
 </resources>

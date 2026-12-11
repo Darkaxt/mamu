@@ -1681,4 +1681,5 @@ Detalls: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Mostra les fonts actives abans que les deshabilitades</string>
     <string name="home_apk_availability_installed_version">Instal·lada en aquest dispositiu: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Format del magatzem de claus</string>
+    <string name="patched_app_save_failed_toast">Error en desar l\'aplicació amb el pegat</string>
 </resources>

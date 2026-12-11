@@ -1681,4 +1681,5 @@ Dettagli: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Mostra fonti attive prima di quelle disabilitate</string>
     <string name="home_apk_availability_installed_version">Installato su questo dispositivo: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Formato Keystore</string>
+    <string name="patched_app_save_failed_toast">Impossibile salvare l\'app modificata</string>
 </resources>

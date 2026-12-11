@@ -1682,4 +1682,5 @@ morphe_header_custom_dark.png
     <string name="sources_sort_enabled_first_description">پیشاندانی سەرچاوە چالاکەکان پێش سەرچاوە ناچالاکەکان</string>
     <string name="home_apk_availability_installed_version">لەسەر ئەم ئامێرە دامەزراوە: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">فۆرماتی keystore</string>
+    <string name="patched_app_save_failed_toast">شکستی هێنا لە پاشەکەوت کردنی ئەپی پینەکراو</string>
 </resources>

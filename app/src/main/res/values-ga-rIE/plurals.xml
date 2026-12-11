@@ -360,4 +360,11 @@
         <item quantity="many">%s bpaiste meaitseála</item>
         <item quantity="other">%s paiste meaitseála</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Baineadh %s paiste atá as dáta ón rogha sábháilte</item>
+        <item quantity="two">Baineadh %s paistí atá as dáta ón rogha sábháilte</item>
+        <item quantity="few">Baineadh %s paistí atá as dáta ón rogha sábháilte</item>
+        <item quantity="many">Baineadh %s paistí atá as dáta ón rogha sábháilte</item>
+        <item quantity="other">Baineadh %s paistí atá as dáta ón rogha sábháilte</item>
+    </plurals>
 </resources>

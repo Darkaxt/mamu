@@ -27,8 +27,7 @@ class DownloadTargetMetadataTest {
         ReflectionHelpers.setStaticField(Build::class.java, "SUPPORTED_ABIS", arrayOf("arm64-v8a"))
         val client = HttpClient()
         try {
-            val resolver = DownloadUrlResolver(ReleaseAPI(HttpService(Json, client, okhttp3.OkHttpClient(), app.morphe.manager.network.service.AlwaysOnline),
-                PreferencesManager(RuntimeEnvironment.getApplication())))
+            val resolver = DownloadUrlResolver(releaseApi(client))
             val factor = FormFactor.entries.first { it != FormFactor.MOBILE }
             val target = BundledAppTarget(AppTarget(version = "3.0",
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 300, SupportedAbi.ARMEABI_V7A to 200)),
@@ -49,8 +48,7 @@ class DownloadTargetMetadataTest {
         ReflectionHelpers.setStaticField(Build::class.java, "SUPPORTED_ABIS", arrayOf("arm64-v8a"))
         val client = HttpClient()
         try {
-            val resolver = DownloadUrlResolver(ReleaseAPI(HttpService(Json, client, okhttp3.OkHttpClient(), app.morphe.manager.network.service.AlwaysOnline),
-                PreferencesManager(RuntimeEnvironment.getApplication())))
+            val resolver = DownloadUrlResolver(releaseApi(client))
             val target = BundledAppTarget(AppTarget(version = "9.46.51",
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 94651230)), 7, "Selected source")
             val api = "https://api.morphe.software/v2"
@@ -80,5 +78,11 @@ class DownloadTargetMetadataTest {
             assertEquals(resolver.webSearchUrl("com.google.android.apps.youtube.music", "9.46.51"),
                 resolver.follow("com.google.android.apps.youtube.music", "9.46.51", target) { null })
         } finally { client.close() }
+    }
+
+    private fun releaseApi(client: HttpClient): ReleaseAPI {
+        val http = HttpService(Json, client, okhttp3.OkHttpClient(), app.morphe.manager.network.service.AlwaysOnline)
+        val prefs = PreferencesManager(RuntimeEnvironment.getApplication())
+        return ReleaseAPI(http, prefs, app.morphe.manager.network.api.AccessTokens(http, prefs))
     }
 }

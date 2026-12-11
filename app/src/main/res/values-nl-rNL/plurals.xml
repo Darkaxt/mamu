@@ -210,4 +210,8 @@
         <item quantity="one">%s overeenkomende patch</item>
         <item quantity="other">%s overeenkomende patches</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">%s verouderde patch uit opgeslagen selectie verwijderd</item>
+        <item quantity="other">%s verouderde patches uit opgeslagen selectie verwijderd</item>
+    </plurals>
 </resources>

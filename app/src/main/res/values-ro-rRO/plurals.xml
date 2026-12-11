@@ -260,4 +260,9 @@
         <item quantity="few">%s patch-uri potrivite</item>
         <item quantity="other">%s de patch-uri potrivite</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">A fost eliminat %s patch vechi din selecție salvată</item>
+        <item quantity="few">Eliminat %s patch-uri vechi din selecție salvată</item>
+        <item quantity="other">Au fost eliminate %s de patch-uri vechi din selecție salvată</item>
+    </plurals>
 </resources>

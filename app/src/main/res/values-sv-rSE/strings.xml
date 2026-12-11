@@ -1681,4 +1681,5 @@ Information: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Visa aktiva källor före inaktiverade källor</string>
     <string name="home_apk_availability_installed_version">Installerad på den här enheten: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Nyckellagerformat</string>
+    <string name="patched_app_save_failed_toast">Det gick inte att spara den modifierade appen</string>
 </resources>

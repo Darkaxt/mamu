@@ -285,7 +285,7 @@ private fun PatcherScreenContent(
             accentColor = LocalAccent.current,
             packageName = targetInstalledPackage,
             status = shownAppLinksStatus,
-            onRefresh = { appLinksStatus = appLinksManager.getStatus(targetInstalledPackage) },
+            onRefresh = { scope.launch { appLinksStatus = appLinksManager.getStatus(targetInstalledPackage) } },
             onDismiss = { showAppLinksDialog = false }
         )
     }

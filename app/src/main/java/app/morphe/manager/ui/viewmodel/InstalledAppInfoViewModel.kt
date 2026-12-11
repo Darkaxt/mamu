@@ -330,7 +330,8 @@ class InstalledAppInfoViewModel(
     /** Reads the link selection again, which only the system screen changes. */
     fun refreshAppLinks() {
         val app = installedApp ?: return
-        if (appLinksStatus != null) appLinksStatus = appLinksManager.getStatus(app.currentPackageName)
+        if (appLinksStatus == null) return
+        viewModelScope.launch { appLinksStatus = appLinksManager.getStatus(app.currentPackageName) }
     }
 
     /** Hides the unverified links banner of this app for good. The info row still reports them. */

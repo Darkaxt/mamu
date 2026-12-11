@@ -1540,4 +1540,5 @@ Detay: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Nîşana çavkaniyên çalak berê, paşê çavkaniyên neçalak</string>
     <string name="home_apk_availability_installed_version">Li ser vê cîhazê sazkirî: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Formata kilîdparêzê</string>
+    <string name="patched_app_save_failed_toast">Tomarkirina sepana patchkirî têk çû</string>
 </resources>

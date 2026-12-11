@@ -1683,4 +1683,5 @@ adb shell appops set %1$s MANAGE_EXTERNAL_STORAGE allow</string>
     <string name="sources_sort_enabled_first_description">منابع فعال را پیش از منابع غیرفعال نشان می‌دهد</string>
     <string name="home_apk_availability_installed_version">نصب شده روی این دستگاه: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">قالب مخزن کلید</string>
+    <string name="patched_app_save_failed_toast">ذخیرهٔ برنامهٔ پچ‌شده ناموفق بود</string>
 </resources>

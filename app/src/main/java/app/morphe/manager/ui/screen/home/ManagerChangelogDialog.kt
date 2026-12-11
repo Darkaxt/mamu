@@ -52,12 +52,6 @@ private val SuccessIconContainerSize = 80.dp
 private val SuccessIconSize = 40.dp
 
 /**
- * How long the app must hold the foreground before an install left in
- * [UpdateViewModel.State.INSTALLING] counts as abandoned rather than merely still opening.
- */
-private val AbandonedInstallGrace = 1500.milliseconds
-
-/**
  * The distinct bodies the update dialog can show. States that share a body map to the same
  * entry so switching between them does not restart the crossfade.
  */
@@ -126,16 +120,6 @@ fun ManagerChangelogDialog(
         isFailed = updateViewModel.olderEntriesFailed,
         onLoad = updateViewModel::loadOlderManagerEntries
     )
-
-    // An installer activity reports nothing when it is dismissed, so an abandoned install shows
-    // up only as the app holding the foreground while the state is still INSTALLING
-    val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(lifecycleOwner, updateViewModel) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            delay(AbandonedInstallGrace)
-            updateViewModel.resetIfInstallCancelled()
-        }
-    }
 
     LaunchedEffect(Unit) {
         if (checkForUpdatesOnOpen) updateViewModel.retryUpdateCheck(forceRefresh = true)

@@ -210,4 +210,8 @@
         <item quantity="one">%s ühteskoku sobiv plaaster</item>
         <item quantity="other">%s ühteskoku sobivat plaastrit</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Eemaldati %s aegunud paik salvestatud valikust</item>
+        <item quantity="other">Eemaldati %s aegunud paika salvestatud valikust</item>
+    </plurals>
 </resources>

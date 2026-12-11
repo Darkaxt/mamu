@@ -210,4 +210,8 @@
         <item quantity="one">%s համապատասխան կարկատան</item>
         <item quantity="other">%s համապատասխան կարկատաններ</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Պահված ընտրությունից հեռացվեց %s հնացած կարկատան</item>
+        <item quantity="other">Պահված ընտրությունից հեռացվեցին %s հնացած կարկատաններ</item>
+    </plurals>
 </resources>

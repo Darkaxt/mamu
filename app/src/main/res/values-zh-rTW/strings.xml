@@ -1681,4 +1681,5 @@ morphe_header_custom_dark.png
     <string name="sources_sort_enabled_first_description">在已停用的來源之前顯示已啟用來源</string>
     <string name="home_apk_availability_installed_version">已安裝於此裝置：%s</string>
     <string name="settings_system_import_keystore_dialog_format_field">金鑰儲存庫格式</string>
+    <string name="patched_app_save_failed_toast">無法儲存修補後的應用程式</string>
 </resources>

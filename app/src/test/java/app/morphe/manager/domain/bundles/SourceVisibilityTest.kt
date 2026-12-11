@@ -14,9 +14,10 @@ class SourceVisibilityTest {
     private val client = io.ktor.client.HttpClient(io.ktor.client.engine.okhttp.OkHttp)
     private val prefs = app.morphe.manager.domain.manager.PreferencesManager(org.robolectric.RuntimeEnvironment.getApplication())
     private val http = app.morphe.manager.network.service.HttpService(kotlinx.serialization.json.Json, client, okhttp3.OkHttpClient(), app.morphe.manager.network.service.AlwaysOnline)
-    private val api = app.morphe.manager.network.api.ReleaseAPI(http, prefs)
+    private val tokens = app.morphe.manager.network.api.AccessTokens(http, prefs)
+    private val api = app.morphe.manager.network.api.ReleaseAPI(http, prefs, tokens)
     private val services = RemoteBundleServices(http, api,
-        app.morphe.manager.network.service.AssetDownloader(http, api, prefs), prefs)
+        app.morphe.manager.network.service.AssetDownloader(http, api, tokens), prefs)
     @org.junit.After fun closeClient() { client.close() }
 
     private fun failedRemote(directory: File, uid: Int = 123) = JsonPatchBundle(

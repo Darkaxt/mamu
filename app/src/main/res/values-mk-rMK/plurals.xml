@@ -210,4 +210,8 @@
         <item quantity="one">%s одговарачка поправка</item>
         <item quantity="other">%s одговарачки поправки</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Отстранета %s застарена поправка од зачуваниот избор</item>
+        <item quantity="other">Отстранети се %s застарени поправки од чуваната селекција</item>
+    </plurals>
 </resources>

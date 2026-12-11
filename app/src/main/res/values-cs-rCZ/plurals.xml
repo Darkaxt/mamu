@@ -310,4 +310,10 @@
         <item quantity="many">%s odpovídajících záplat</item>
         <item quantity="other">%s odpovídající záplaty</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Odstranil %s zastaralou záplatu ze seznamu uložených</item>
+        <item quantity="few">Odstranil %s zastaralé záplaty ze seznamu uložených</item>
+        <item quantity="many">Odstranil %s zastaralých záplat ze seznamu uložených</item>
+        <item quantity="other">Odstranil %s zastaralých záplat ze seznamu uložených</item>
+    </plurals>
 </resources>

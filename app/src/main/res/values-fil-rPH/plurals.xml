@@ -210,4 +210,8 @@
         <item quantity="one">%s katugmang patch</item>
         <item quantity="other">%s katugmang patch</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Inalis ang %s na outdated patch mula sa nakaimbak na seleksyon</item>
+        <item quantity="other">Inalis ang %s na mga outdated patch mula sa nakaimbak na seleksyon</item>
+    </plurals>
 </resources>

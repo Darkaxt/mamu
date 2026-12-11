@@ -1681,4 +1681,5 @@ Podrobnosti: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Prikaži aktivne vire pred onemogočenimi viri</string>
     <string name="home_apk_availability_installed_version">Nameščeno na tej napravi: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Format shrambe ključev</string>
+    <string name="patched_app_save_failed_toast">Ni uspelo shraniti popravljene aplikacije</string>
 </resources>

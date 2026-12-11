@@ -1681,4 +1681,5 @@ Yksityiskohdat: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Näytä aktiiviset lähteet ennen poistettuja lähteitä</string>
     <string name="home_apk_availability_installed_version">Asennettu tähän laitteeseen: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Avainsäilön muoto</string>
+    <string name="patched_app_save_failed_toast">Muokatun sovelluksen tallennus epäonnistui</string>
 </resources>

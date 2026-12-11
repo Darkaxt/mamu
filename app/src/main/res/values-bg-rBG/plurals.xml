@@ -210,4 +210,8 @@
         <item quantity="one">%s съвпадаща кръпка</item>
         <item quantity="other">%s съвпадащи кръпки</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Изтрит %s излишен пач от запазения избор</item>
+        <item quantity="other">Изтрит %s излишни пачове от запазения избор</item>
+    </plurals>
 </resources>

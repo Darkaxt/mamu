@@ -1682,4 +1682,5 @@ morphe_header_custom_dark.png
     <string name="sources_sort_enabled_first_description">Показывать активные источники перед отключенными источниками</string>
     <string name="home_apk_availability_installed_version">Установлено на этом устройстве: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Формат хранилища ключей</string>
+    <string name="patched_app_save_failed_toast">Не удалось сохранить пропатченное приложение</string>
 </resources>

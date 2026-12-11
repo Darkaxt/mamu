@@ -160,4 +160,7 @@
     <plurals name="sources_search_patch_matches">
         <item quantity="other">%s แพตช์ที่ตรงกัน</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="other">ลบ %s แพตช์เก่าไปจากตัวเลือกที่ถูกบันทึกไว้แล้ว</item>
+    </plurals>
 </resources>

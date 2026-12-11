@@ -210,4 +210,8 @@
         <item quantity="one">%s የሚዛመድ ፓች</item>
         <item quantity="other">%s የሚዛመዱ ፓቾች</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">%s ጊዜ ያለፈበት ፓች ከተቀመጠው ምርጫ ውስጥ ተሰርዟል</item>
+        <item quantity="other">%s ጊዜ ያለፈባቸው ፓቾች ከተቀመጠው ምርጫ ውስጥ ተሰርዘዋል</item>
+    </plurals>
 </resources>

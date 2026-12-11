@@ -1974,4 +1974,5 @@ Are you sure you want to proceed?"</string>
     <string name="credits">Credits</string>
     <string name="credits_description">The people behind Mamu</string>
     <string name="credits_current_development">Current development</string>
+    <string name="patched_app_save_failed_toast">Failed to save patched app</string>
 </resources>

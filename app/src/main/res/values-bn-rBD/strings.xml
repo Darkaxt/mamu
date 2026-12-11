@@ -1543,4 +1543,5 @@ morphe_header_custom_dark.png
     <string name="sources_sort_enabled_first_description">অক্ষম সোর্সের আগে সক্রিয় সোর্স দেখান</string>
     <string name="home_apk_availability_installed_version">এই ডিভাইসে ইনস্টল করা হয়েছে: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">কী-স্টোর ফর্ম্যাট</string>
+    <string name="patched_app_save_failed_toast">প্যাচ করা অ্যাপ সংরক্ষণ করতে ব্যর্থ</string>
 </resources>

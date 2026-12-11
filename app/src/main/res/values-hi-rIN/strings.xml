@@ -1681,4 +1681,5 @@ morphe_header_custom_dark.png
     <string name="sources_sort_enabled_first_description">अक्षम स्रोतों से पहले सक्रिय स्रोत दिखाएं</string>
     <string name="home_apk_availability_installed_version">इस डिवाइस पर स्थापित: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">कीस्टोर प्रारूप</string>
+    <string name="patched_app_save_failed_toast">पैच किया गया ऐप सहेजने में विफल</string>
 </resources>

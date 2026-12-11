@@ -1681,4 +1681,5 @@ morphe_header_custom_dark.png
     <string name="sources_sort_enabled_first_description">অসক্ৰিয় উৎসসমূহৰ আগতে সক্ৰিয় উৎসসমূহ দেখুৱাওক</string>
     <string name="home_apk_availability_installed_version">এই ডিভাইচত ইনষ্টল কৰা হৈছে: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">কিস্টোৰ ফৰ্মেট</string>
+    <string name="patched_app_save_failed_toast">প্যাচ কৰা এপটো সংৰক্ষণ কৰাত ব্যৰ্থ হৈছে</string>
 </resources>

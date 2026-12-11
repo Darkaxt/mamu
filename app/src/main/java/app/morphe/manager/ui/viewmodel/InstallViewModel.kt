@@ -927,12 +927,18 @@ class InstallViewModel(
     val installerOptions: StateFlow<List<InstallerManager.Entry>> = installerManager.preferredEntries
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Installer entries for the one-time selection dialog shown during install, read now. */
+    fun getInstallerOptions(): List<InstallerManager.Entry> =
+        installerManager.listEntries(getPrimaryInstallerToken())
+
     fun mountsByDefault(): Boolean = installerManager.mountsByDefault()
 
     fun openShizukuApp(): Boolean = installerManager.openShizukuApp()
 
     /** What stands between Shizuku and an install, followed while the dialog shows it. */
     val shizukuStatus: Flow<SessionInstaller.ShizukuStatus> = installerManager.shizukuStatusUpdates
+
+    fun getShizukuStatus(): SessionInstaller.ShizukuStatus = installerManager.shizukuStatus()
 
     fun requestShizukuPermission(): Boolean = installerManager.requestShizukuPermission()
 

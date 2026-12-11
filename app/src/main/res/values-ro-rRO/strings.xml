@@ -1681,4 +1681,5 @@ Detalii: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Afișează sursele active înainte de sursele dezactivate</string>
     <string name="home_apk_availability_installed_version">Instalat pe acest dispozitiv: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Format Keystore</string>
+    <string name="patched_app_save_failed_toast">Eroare la salvarea aplicației modificate</string>
 </resources>

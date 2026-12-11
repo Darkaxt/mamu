@@ -55,7 +55,7 @@ import app.morphe.manager.ui.screen.patcher.rememberDisplayedPatchProgress
 import app.morphe.manager.ui.screen.settings.system.InstallerFlowDialogs
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.screen.sources.BundleChangelogHost
-import app.morphe.manager.ui.screen.sources.BundleChangelogRequest
+import app.morphe.manager.ui.model.BundleChangelogRequest
 import app.morphe.manager.ui.viewmodel.BatchPatcherViewModel
 import app.morphe.manager.ui.viewmodel.HomeApps
 import app.morphe.manager.ui.viewmodel.InstallViewModel

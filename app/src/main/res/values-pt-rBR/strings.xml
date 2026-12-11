@@ -1681,4 +1681,5 @@ Detalhes: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Mostrar fontes ativas antes das desabilitadas</string>
     <string name="home_apk_availability_installed_version">Instalado neste dispositivo: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Formato do Keystore</string>
+    <string name="patched_app_save_failed_toast">Falha ao salvar o aplicaitvo patcheado</string>
 </resources>

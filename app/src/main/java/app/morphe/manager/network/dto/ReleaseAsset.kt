@@ -10,7 +10,6 @@
 
 package app.morphe.manager.network.dto
 
-import app.morphe.manager.network.api.parseTimestamp
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

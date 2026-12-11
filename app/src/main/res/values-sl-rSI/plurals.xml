@@ -310,4 +310,10 @@
         <item quantity="few">%s ustrezni popravki</item>
         <item quantity="other">%s ustreznih popravkov</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Odstranjena %s zastarela posodobitev iz shranjenega izbora</item>
+        <item quantity="two">Odstranjena %s zastarela popravka iz shranjenega izbora</item>
+        <item quantity="few">Odstranjenih %s zastarelih popravkov iz shranjene izbire</item>
+        <item quantity="other">Odstranjenih %s zastarelih popravkov iz shranjene izbire</item>
+    </plurals>
 </resources>

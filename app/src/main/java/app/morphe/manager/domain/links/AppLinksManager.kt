@@ -99,6 +99,10 @@ class AppLinksManager(
     /** Opens the Shizuku app, where its server is started. Returns false when none can be opened. */
     fun openShizuku(): Boolean = sessionInstaller.launchShizukuApp()
 
+    /** Calls [onAnswer] on every answer to a Shizuku prompt, see [SessionInstaller.observeShizukuPermission]. */
+    fun observeShizukuPermission(onAnswer: () -> Unit): AutoCloseable =
+        sessionInstaller.observeShizukuPermission(onAnswer)
+
     /** Emits on every answer to a Shizuku prompt, see [SessionInstaller.observeShizukuPermission]. */
     val shizukuPermissionAnswers: Flow<Unit> = callbackFlow {
         val observer = sessionInstaller.observeShizukuPermission { trySend(Unit) }

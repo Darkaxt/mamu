@@ -113,6 +113,12 @@ class SourceAppsViewModel(
     private val patchBundleRepository: PatchBundleRepository,
     private val installedAppRepository: InstalledAppRepository
 ) : ViewModel() {
+    /** The sources each app is kept from, keyed by app. */
+    val keptFrom: Flow<Map<String, Set<Int>>> = sourceMuteRepository.mutedSources
+
+    /** Apps left out on arrival and not looked at yet, see [SourceMuteRepository.unseenNewApps]. */
+    val unseenNewApps: Flow<Map<Int, Set<String>>> = sourceMuteRepository.unseenNewApps
+
     /**
      * The apps of the source [uid], every source counted so a disabled one still lists what it
      * would bring once switched back on.

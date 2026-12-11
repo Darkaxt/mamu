@@ -1682,4 +1682,5 @@ Ayrıntılar: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Etkin kaynakları devre dışı kaynaklardan önce göster</string>
     <string name="home_apk_availability_installed_version">Bu cihazda yüklü: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Anahtar deposu formatı</string>
+    <string name="patched_app_save_failed_toast">Yamalanmış uygulama kaydedilemedi</string>
 </resources>

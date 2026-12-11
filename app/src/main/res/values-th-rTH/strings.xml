@@ -1681,4 +1681,5 @@ morphe_header_custom_dark.png
     <string name="sources_sort_enabled_first_description">แสดงแหล่งที่มาที่ใช้งานอยู่ก่อนแหล่งที่มาที่ปิดใช้งาน</string>
     <string name="home_apk_availability_installed_version">ติดตั้งบนอุปกรณ์นี้แล้ว: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">รูปแบบคีย์สโตร์</string>
+    <string name="patched_app_save_failed_toast">ไม่สามารถบันทึกแอปที่แพตช์แล้วได้</string>
 </resources>

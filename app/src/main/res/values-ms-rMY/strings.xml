@@ -1682,4 +1682,5 @@ Butiran: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Paparkan sumber aktif sebelum sumber dilumpuhkan</string>
     <string name="home_apk_availability_installed_version">Dipasang pada peranti ini: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Format stor kunci</string>
+    <string name="patched_app_save_failed_toast">Gagal untuk menyimpan aplikasi yang telah ditampal</string>
 </resources>

@@ -210,4 +210,8 @@
         <item quantity="one">%s patch coincident</item>
         <item quantity="other">%s patches coincidents</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">S\'ha eliminat %s patch obsolet de la selecció desada</item>
+        <item quantity="other">S\'han eliminat %s patches obsolets de la selecció desada</item>
+    </plurals>
 </resources>

@@ -1681,4 +1681,5 @@ Podrobnosti: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Zobrazit aktivní zdroje před zakázanými</string>
     <string name="home_apk_availability_installed_version">Nainstalováno v tomto zařízení: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Formát úložiště klíčů</string>
+    <string name="patched_app_save_failed_toast">Chyba při ukládání záplatované aplikace</string>
 </resources>

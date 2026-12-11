@@ -49,6 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.*
 import java.util.Locale
 
 /**
@@ -342,6 +343,10 @@ class SettingsViewModel(
     /** What stands between Shizuku and an install, followed while something shows it. */
     val shizukuStatus: Flow<SessionInstaller.ShizukuStatus> = installerManager.shizukuStatusUpdates
 
+    /** The installers to pick from, the preferred [token] always among them. */
+    fun getInstallerEntries(token: InstallerManager.Token): List<InstallerManager.Entry> =
+        installerManager.listEntries(token)
+
     fun parseInstallerToken(preference: String): InstallerManager.Token =
         installerManager.parseToken(preference)
 
@@ -510,6 +515,60 @@ class SettingsViewModel(
         )
     }
 
+    /** Resolves display name and source for [packageName]. */
+    suspend fun resolveAppDisplayName(packageName: String): Pair<String, AppDataSource> =
+        withContext(Dispatchers.IO) {
+            val data = appDataResolver.resolveAppData(packageName)
+            data.displayName to data.source
+        }
+
+    data class PatchDetails(
+        val patchList: List<String>,
+        val optionsMap: Map<String, Map<String, Any?>>,
+        /** Stored key to the name its bundle declares, for keys the bundle still knows. */
+        val displayNames: Map<String, String>,
+    )
+
+    /** Loads patch selections and options for one package+bundle. */
+    suspend fun loadPatchDetails(packageName: String, bundleUid: Int): PatchDetails =
+        withContext(Dispatchers.IO) {
+            patchDetails(
+                packageName = packageName,
+                bundleUid = bundleUid,
+                patchList = selectionRepository.exportForPackageAndBundle(packageName, bundleUid),
+                rawOptions = optionsRepository.exportOptionsForBundle(packageName, bundleUid)
+            )
+        }
+
+    /** Loads what [set] holds, keyed by the source it holds it from. */
+    suspend fun loadSetDetails(set: SelectionSetSummary): Map<Int, PatchDetails> =
+        withContext(Dispatchers.IO) {
+            val stored = setRepository.stored(set.uid) ?: return@withContext emptyMap()
+            (stored.patches.keys + stored.options.keys).associateWith { bundleUid ->
+                patchDetails(
+                    packageName = stored.packageName,
+                    bundleUid = bundleUid,
+                    patchList = stored.patches[bundleUid].orEmpty(),
+                    rawOptions = stored.options[bundleUid].orEmpty()
+                )
+            }
+        }
+
+    /** [patchList] and [rawOptions] saved from [bundleUid], named as the bundle names them today. */
+    private suspend fun patchDetails(
+        packageName: String,
+        bundleUid: Int,
+        patchList: List<String>,
+        rawOptions: Map<String, Map<String, String>>
+    ): PatchDetails {
+        val optionsMap = rawOptions.mapValues { (_, patchOptions) ->
+            patchOptions.mapValues { (_, jsonString) -> parseJsonValue(jsonString) }
+        }
+        val displayNames = targetBundlePatchInfos(packageName, bundleUid)
+            .mapValues { (_, info) -> info.displayName }
+        return PatchDetails(patchList, optionsMap, displayNames)
+    }
+
     /** Opens the panel [target] is copied into from, with what it can copy loading. */
     fun openCopy(target: CopyTarget) = viewModelScope.launch {
         val targetPatchNames = withContext(Dispatchers.IO) {
@@ -556,5 +615,39 @@ class SettingsViewModel(
     private suspend fun targetBundlePatchInfos(packageName: String, bundleUid: Int): Map<String, PatchInfo> {
         val info = patchBundleRepository.allBundlesInfoFlow.first()[bundleUid] ?: return emptyMap()
         return info.forPackage(packageName, null).patches.associateBy { it.name }
+    }
+
+    companion object {
+        fun parseJsonValue(jsonString: String): Any? = try {
+            val json = Json { ignoreUnknownKeys = true }
+            when (val element = json.parseToJsonElement(jsonString)) {
+                is JsonNull -> null
+                is JsonPrimitive -> when {
+                    element.isString -> element.content
+                    element.booleanOrNull != null -> element.boolean
+                    element.intOrNull != null -> element.int
+                    element.longOrNull != null -> element.long
+                    element.floatOrNull != null -> element.float
+                    element.doubleOrNull != null -> element.double
+                    else -> element.content
+                }
+                is JsonArray -> element.map { item ->
+                    when (item) {
+                        is JsonPrimitive -> when {
+                            item.isString -> item.content
+                            item.booleanOrNull != null -> item.boolean
+                            item.intOrNull != null -> item.int
+                            item.longOrNull != null -> item.long
+                            item.floatOrNull != null -> item.float
+                            else -> item.content
+                        }
+                        else -> item.toString()
+                    }
+                }
+                else -> jsonString
+            }
+        } catch (_: Exception) {
+            jsonString
+        }
     }
 }

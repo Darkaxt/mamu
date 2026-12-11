@@ -160,4 +160,7 @@
     <plurals name="sources_search_patch_matches">
         <item quantity="other">%s個相符的修補程式</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="other">已從儲存的選取項目移除 %s 項過時修補程式</item>
+    </plurals>
 </resources>

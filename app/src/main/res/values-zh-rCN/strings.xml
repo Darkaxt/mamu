@@ -1681,4 +1681,5 @@ morphe_header_custom_dark.png
     <string name="sources_sort_enabled_first_description">在禁用源之前显示活动源</string>
     <string name="home_apk_availability_installed_version">此设备上已安装：%s</string>
     <string name="settings_system_import_keystore_dialog_format_field">密钥库格式</string>
+    <string name="patched_app_save_failed_toast">保存修补后的应用失败</string>
 </resources>

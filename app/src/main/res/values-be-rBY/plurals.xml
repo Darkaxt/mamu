@@ -310,4 +310,10 @@
         <item quantity="many">%s патчаў, якія адпавядаюць</item>
         <item quantity="other">%s патча, які адпавядае</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Выдалены %s састарэлы патч з захаванага выбару</item>
+        <item quantity="few">Выдалена %s састарэлых патча з захаванага выбару</item>
+        <item quantity="many">Выдалена %s састарэлых патчаў з захаванага выбару</item>
+        <item quantity="other">Выдалена %s састарэлых патчаў з захаванага выбару</item>
+    </plurals>
 </resources>

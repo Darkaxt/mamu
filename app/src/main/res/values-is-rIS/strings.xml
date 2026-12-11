@@ -1539,4 +1539,5 @@ Nánari upplýsingar: %2$s"</string>
     <string name="sources_sort_enabled_first_description">Sýna virka uppruna á undan óvirkuppruna</string>
     <string name="home_apk_availability_installed_version">Uppsett á þessu tæki: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Keystore snið</string>
+    <string name="patched_app_save_failed_toast">Ekki tókst að vista breytt app</string>
 </resources>

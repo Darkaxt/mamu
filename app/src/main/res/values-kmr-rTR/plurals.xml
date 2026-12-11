@@ -210,4 +210,8 @@
         <item quantity="one">%s pêçeka lihevhatî</item>
         <item quantity="other">%s pêçekên lihevhatî</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">%s çaresera qeyî ji hejmara dane yê parastî hate rakirin</item>
+        <item quantity="other">%s çareserên qeyî ji hejmara dane yê parastî hate rakirin</item>
+    </plurals>
 </resources>

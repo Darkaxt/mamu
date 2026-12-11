@@ -5,6 +5,7 @@
 
 package app.morphe.manager.ui.screen.home
 
+import app.morphe.manager.ui.model.BundleChangelogRequest
 import kotlinx.coroutines.launch
 
 import android.content.pm.PackageInfo

@@ -312,17 +312,8 @@ private fun PatchedApksContent(
             originalPackageName = installedApp.originalPackageName,
             mountPackageName = installedApp.currentPackageName.takeIf { installedApp.supportsMount },
             onPersistApp = { packageName, installType ->
-                val appliedPatches = installedApp.appliedPatches
-                repository.addOrUpdate(
-                    currentPackageName = packageName,
-                    originalPackageName = installedApp.originalPackageName,
-                    isClone = installedApp.isClone,
-                    version = installedApp.version,
-                    installType = installType,
-                    patchSelection = appliedPatches,
-                    selectionPayload = installedApp.selectionPayload,
-                    patchedAt = installedApp.patchedAt
-                )
+                // The saved APK is the same build, so it keeps its patches, sources and time
+                repository.recordReinstall(installedApp, packageName, installType)
                 true
             },
             onInstalled = { packageName ->

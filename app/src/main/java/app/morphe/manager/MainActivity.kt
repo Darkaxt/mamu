@@ -10,6 +10,7 @@
 
 package app.morphe.manager
 
+import app.morphe.manager.ui.model.BundleChangelogRequest
 import app.morphe.manager.ui.screen.shared.UserMessages
 
 import android.content.Context

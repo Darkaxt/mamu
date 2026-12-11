@@ -1681,4 +1681,5 @@ morphe_header_custom_dark.png
     <string name="sources_sort_enabled_first_description">Ցուցադրել ակտիվ աղբյուրները לפני անջատված աղբյուրները</string>
     <string name="home_apk_availability_installed_version">Տեղադրված է այս սարքի վրա՝ %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">Բանալիների պահոցի ձևաչափը</string>
+    <string name="patched_app_save_failed_toast">Չհաջողվեց պահպանել փոփոխված հավելվածը</string>
 </resources>

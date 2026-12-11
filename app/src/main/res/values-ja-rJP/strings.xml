@@ -1683,4 +1683,5 @@ morphe_header_custom_dark.png
     <string name="sources_sort_enabled_first_description">有効なソースを先に表示</string>
     <string name="home_apk_availability_installed_version">このデバイスにインストール済み: %s</string>
     <string name="settings_system_import_keystore_dialog_format_field">キーストア形式</string>
+    <string name="patched_app_save_failed_toast">パッチ適用済みアプリの保存に失敗しました</string>
 </resources>

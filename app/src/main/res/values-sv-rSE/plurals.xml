@@ -210,4 +210,8 @@
         <item quantity="one">%s matchande tillägg</item>
         <item quantity="other">%s matchande tillägg</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Tog bort %s inaktuellt tillägg från det sparade urvalet</item>
+        <item quantity="other">Tog bort %s inaktuella tillägg från det sparade urvalet</item>
+    </plurals>
 </resources>

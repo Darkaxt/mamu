@@ -210,4 +210,8 @@
         <item quantity="one">%s پینی گونجاو</item>
         <item quantity="other">%s پینی گونجاو</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">سڕینەوەی %s پینەی بەسەرچوو لە هەڵبژاردنی پاشەکەوتکراوەوە</item>
+        <item quantity="other">سڕینەوەی %s پینەکانی بەسەرچوو لە هەڵبژاردنی پاشەکەوتکراوەوە</item>
+    </plurals>
 </resources>

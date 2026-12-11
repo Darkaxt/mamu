@@ -210,4 +210,8 @@
         <item quantity="one">i-patch eyodwa efanayo u%s</item>
         <item quantity="other">ama-patch angu%s afanayo</item>
     </plurals>
+    <plurals name="home_app_info_repatch_cleaned_invalid_data">
+        <item quantity="one">Kususwe i-%s patch endala ekhethweni esigcinwe</item>
+        <item quantity="other">Kususwe ama-patch engu-%s adala ekhethweni esigcinwe</item>
+    </plurals>
 </resources>
