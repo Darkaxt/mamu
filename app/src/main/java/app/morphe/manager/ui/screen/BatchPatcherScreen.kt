@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.Launch
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +47,7 @@ import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.patcher.patch.PatchSourceRef
 import app.morphe.manager.ui.screen.home.*
 import app.morphe.manager.ui.screen.patcher.ExpertPatchingInProgress
+import app.morphe.manager.ui.screen.patcher.PatchRunReportDialog
 import app.morphe.manager.ui.screen.patcher.PatcherErrorDialog
 import app.morphe.manager.ui.screen.patcher.PatcherErrorInfo
 import app.morphe.manager.ui.screen.patcher.PatchingBackgroundSpeedEffect
@@ -479,6 +481,19 @@ fun BatchPatcherScreen(
     )
 
     // Cards clamp the failure text, so the full reason lives in the patcher's own error dialog
+    // What the run of one app logged, which the summary still has once the queue moved past it
+    var reportItem by remember { mutableStateOf<BatchPatchItem?>(null) }
+    DialogHost(target = reportItem) { item ->
+        item.report?.let { report ->
+            PatchRunReportDialog(
+                title = item.appName,
+                packageName = item.packageName,
+                report = report,
+                onDismiss = { reportItem = null }
+            )
+        }
+    }
+
     var errorItem by remember { mutableStateOf<BatchPatchItem?>(null) }
     errorItem?.let { item ->
         PatcherErrorDialog(
@@ -645,6 +660,23 @@ fun BatchPatcherScreen(
                 }
             }
 
+            // Counted as patched all the same, so the apps whose patches warned are pointed at
+            if (current.phase == BatchPhase.FINISHED && current.warned > 0) {
+                item(key = "warned") {
+                    Notice(
+                        text = pluralStringResource(
+                            R.plurals.batch_patch_warned_count,
+                            current.warned,
+                            current.warned.toString()
+                        ),
+                        icon = Icons.Outlined.Info,
+                        tone = SemanticTone.Neutral,
+                        density = NoticeDensity.Compact,
+                        modifier = Modifier.animateItem()
+                    )
+                }
+            }
+
             // Nothing was installed yet, so say where the APKs went
             if (current.phase == BatchPhase.FINISHED && current.patchedItems.isNotEmpty()) {
                 item(key = "saved_hint") {
@@ -700,7 +732,8 @@ fun BatchPatcherScreen(
                     onOpen = item.installedPackageName
                         ?.takeIf { item.installOutcome == BatchInstallOutcome.INSTALLED }
                         ?.let { { viewModel.openApp(it) } },
-                    onShowError = { errorItem = item }
+                    onShowError = { errorItem = item },
+                    onShowReport = item.report?.let { { reportItem = item } }
                 )
             }
         }
@@ -864,12 +897,14 @@ private fun BatchItemCard(
     onInstall: (() -> Unit)? = null,
     onExport: (() -> Unit)? = null,
     onOpen: (() -> Unit)? = null,
-    onShowError: () -> Unit = {}
+    onShowError: () -> Unit = {},
+    onShowReport: (() -> Unit)? = null
 ) {
     val excluded = item.state == BatchItemState.EXCLUDED
     val failed = !editable && item.state == BatchItemState.FAILED && !item.message.isNullOrBlank()
     val hasResultActions = !editable &&
-            (onInstall != null || onExport != null || onOpen != null || failed)
+            (onInstall != null || onExport != null || onOpen != null || onShowReport != null || failed)
+    val warningCount = item.warnings.size
 
     // Worn the way the home screen wears it, so the app reads as itself in the queue too. Looked
     // up by the app's own package, which a clone being rebuilt does not carry
@@ -925,6 +960,20 @@ private fun BatchItemCard(
                             )
 
                             null -> BatchStateBadge(item.state)
+                        }
+
+                        // A patch that cannot do its work on this app warns and still succeeds,
+                        // so the app reads as done with part of what was picked missing from it
+                        if (warningCount > 0) {
+                            StatusBadge(
+                                text = pluralStringResource(
+                                    R.plurals.patcher_warning_count,
+                                    warningCount,
+                                    warningCount.toString()
+                                ),
+                                icon = Icons.Outlined.Info,
+                                tone = SemanticTone.Neutral
+                            )
                         }
 
                         // The build is as old as the APK on hand, which the home card would go
@@ -1101,6 +1150,16 @@ private fun BatchItemCard(
                                 contentDescription = errorLabel,
                                 tooltip = errorLabel,
                                 destructive = true
+                            )
+                        }
+
+                        if (onShowReport != null) {
+                            val reportLabel = stringResource(R.string.patcher_report_title)
+                            ActionPillButton(
+                                onClick = onShowReport,
+                                icon = Icons.AutoMirrored.Outlined.Article,
+                                contentDescription = reportLabel,
+                                tooltip = reportLabel
                             )
                         }
 

@@ -59,6 +59,7 @@ import app.morphe.manager.domain.manager.HomeAppCategoryState
 import app.morphe.manager.domain.manager.HomeAppCategoryViewMode
 import app.morphe.manager.domain.manager.HomeAppSortMode
 import app.morphe.manager.ui.model.HomeAppItem
+import app.morphe.manager.ui.model.LeftOutApp
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.viewmodel.HomeAppSourceGroup
 import app.morphe.manager.ui.viewmodel.HomeLibraryProjection
@@ -95,6 +96,8 @@ data class HomeAppListUi(
     // Last, so positional callers keep their meaning
     /** What still loads behind cards already on screen, as a string resource, or null. */
     val backgroundLoading: Int? = null,
+    /** Apps of the enabled sources that none of them brings here, which only a search shows. */
+    val leftOut: List<LeftOutApp> = emptyList(),
 )
 
 /** Callbacks fired from an app card. */
@@ -123,7 +126,9 @@ class HomeAppActions(
     val onSaveCategoryOrder: (List<String>) -> Unit,
     val onToggleCategoryCollapsed: (String?) -> Unit,
     val onToggleSourceGroupCollapsed: (Int) -> Unit,
-    val onAssignAppsToCategory: (Set<String>, String?) -> Unit
+    val onAssignAppsToCategory: (Set<String>, String?) -> Unit,
+    /** Brings an app the sources left out to the home screen, from a search that found it. */
+    val onBringLeftOutApp: (LeftOutApp) -> Unit = {}
 )
 
 /** Callbacks for surrounding chrome elements. */
@@ -413,6 +418,16 @@ internal fun MainAppsSection(
         if (searchQuery.isBlank()) emptyList()
         else apps.library?.hidden ?: hiddenAppItems.filter { item ->
             filterMode.matches(item) && item.matchesSearch()
+        }
+    }
+
+    // Apps the sources left out surface only while searching, and only with no status filter on,
+    // as none of its statuses is theirs
+    val filteredLeftOutApps = remember(apps.leftOut, searchQuery, filterMode) {
+        if (searchQuery.isBlank() || filterMode.isActive) emptyList()
+        else apps.leftOut.filter {
+            it.displayName.contains(searchQuery, ignoreCase = true) ||
+                    it.packageName.contains(searchQuery, ignoreCase = true)
         }
     }
 
@@ -787,7 +802,7 @@ internal fun MainAppsSection(
     val isEmptyState = isNoSourcesState || isAllHiddenState
     // Nothing left to show: items exist but neither the filter nor the query matches any of them
     val isListEmpty = !state.isLoading && homeAppItems.isNotEmpty() &&
-            filteredItems.isEmpty() && filteredHiddenItems.isEmpty()
+            filteredItems.isEmpty() && filteredHiddenItems.isEmpty() && filteredLeftOutApps.isEmpty()
     // An active filter takes the empty state, since clearing it is the way out the user needs
     val isFilterEmpty = isListEmpty && isFilterActive
     val isSearchEmpty = isListEmpty && !isFilterActive && searchQuery.isNotBlank()
@@ -968,6 +983,7 @@ internal fun MainAppsSection(
                                     hiddenSearchAndShowHiddenItems(
                                         hiddenAppItems = hiddenAppItems,
                                         filteredHiddenItems = filteredHiddenItems,
+                                        filteredLeftOutApps = filteredLeftOutApps,
                                         searchQuery = searchQuery,
                                         isSearchEmpty = isSearchEmpty,
                                         appActions = appActions,
@@ -1001,6 +1017,7 @@ internal fun MainAppsSection(
                                     hiddenSearchAndShowHiddenItems(
                                         hiddenAppItems = hiddenAppItems,
                                         filteredHiddenItems = filteredHiddenItems,
+                                        filteredLeftOutApps = filteredLeftOutApps,
                                         searchQuery = searchQuery,
                                         isSearchEmpty = isSearchEmpty,
                                         appActions = appActions,

@@ -111,6 +111,7 @@ fun HomeScreen(
     val playVersions by homeViewModel.apps.playVersions.collectAsStateWithLifecycle()
     val homeAppItems = homeAppState?.visible ?: emptyList()
     val hiddenAppItems = homeAppState?.hidden ?: emptyList()
+    val leftOutApps by homeViewModel.apps.leftOutApps.collectAsStateWithLifecycle()
     val homeAppSortMode = homeAppState?.sortMode ?: HomeAppSortMode.MANUAL
     val homeAppCategoryState = homeAppState?.categoryState ?: HomeAppCategoryState(emptyList(), emptyMap())
     val homeAppCategoryViewMode = homeAppState?.categoryViewMode ?: HomeAppCategoryViewMode.ALL_APPS
@@ -292,9 +293,10 @@ fun HomeScreen(
             SectionsLayout(
                 notifications = HomeNotificationsUi(
                     managerUpdate = AlertState(hasManagerUpdate) { showUpdateDetailsDialog.value = true },
-                    outdatedManager = AlertState(hasOutdatedManagerSources) { homeViewModel.showBundleManagementSheet = true },
-                    heldBackSources = AlertState(hasHeldBackSources) { homeViewModel.showBundleManagementSheet = true },
-                    blockedSources = AlertState(hasBlockedSources) { homeViewModel.showBundleManagementSheet = true },
+                    // Blocking source problems open the sheet on the sources in trouble
+                    outdatedManager = AlertState(hasOutdatedManagerSources, onShow = homeViewModel::openSourceIssues),
+                    heldBackSources = AlertState(hasHeldBackSources, onShow = homeViewModel::openSourceIssues),
+                    blockedSources = AlertState(hasBlockedSources, onShow = homeViewModel::openSourceIssues),
                     meteredSkipped = AlertState(homeViewModel.updatesSkippedDueToMetered, homeViewModel::downloadPendingUpdates),
                     repatchAvailable = RepatchAlertState(
                         count = repatchableApps.size,
@@ -335,7 +337,8 @@ fun HomeScreen(
                     library = library,
                     librarySelection = librarySelection,
                     storeListings = storeListings,
-                    playVersions = playVersions
+                    playVersions = playVersions,
+                    leftOut = leftOutApps
                 ),
                 appActions = HomeAppActions(
                     onAppClick = { item ->
@@ -356,6 +359,7 @@ fun HomeScreen(
                     onReinstallMultiple = { items -> startBatchReinstall(items) },
                     onPatchMultiple = { items -> startBatchPatch(items) },
                     onUnhideApp = { packageName -> homeViewModel.apps.unhideApp(packageName) },
+                    onBringLeftOutApp = homeViewModel.apps::bringLeftOutApp,
                     onShowPatches = { item -> patchesSheetItem.value = item },
                     onGestureHintShown = {
                         homeViewModel.apps.markSwipeGestureHintShown()

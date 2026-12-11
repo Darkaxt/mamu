@@ -58,6 +58,12 @@ class ExpertModeSelection(
     var options by mutableStateOf<Options>(emptyMap())
     // Patches that are new in the current bundle version relative to the last saved selection
     var newPatches by mutableStateOf<Map<Int, Set<String>>>(emptyMap())
+    /**
+     * Saved patches each source stopped offering since the selection was saved, see
+     * [app.morphe.manager.domain.selection.PatchChanges.removed]. Shown read-only, as a run skips them.
+     */
+    var removedPatches by mutableStateOf<Map<Int, Set<String>>>(emptyMap())
+        private set
     // Bundle and selection left behind by the last "Enable all". Universal patches are applied
     // only while this still matches the live selection, so any other edit disarms them again
     private var universalArmedFor by mutableStateOf<Map<Pair<Int, Set<String>>, Set<String>>>(emptyMap())
@@ -374,7 +380,8 @@ class ExpertModeSelection(
     fun open(selectedApp: SelectedApp, sources: List<PatchBundleInfo.Scoped>,
         hidden: Set<Int>, globalHidden: Set<Int>, selected: PatchSelection, initialOptions: Options,
         added: Map<Int, Set<String>>, installerType: InstallerType, architecture: ApkArchitecture,
-        allowOtherVersions: Boolean, context: PatchFailureContext?) {
+        allowOtherVersions: Boolean, context: PatchFailureContext?,
+        removed: Map<Int, Set<String>> = emptyMap()) {
         clear()
         app = selectedApp
         allBundles = sources
@@ -389,6 +396,7 @@ class ExpertModeSelection(
         patches = selected
         options = initialOptions
         newPatches = added
+        removedPatches = removed
         applyMutes()
         patches = patches.oneSourcePerPatch().applyAvailability()
     }
@@ -405,6 +413,7 @@ class ExpertModeSelection(
         savedPatches = emptyMap()
         options = emptyMap()
         newPatches = emptyMap()
+        removedPatches = emptyMap()
         universalArmedFor = emptyMap()
         allowIncompatible = false
         defaultsReachOtherVersions = false

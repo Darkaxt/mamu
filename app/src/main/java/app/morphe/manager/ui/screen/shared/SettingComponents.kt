@@ -143,6 +143,9 @@ fun cardFill(): Color = ThemeTraitsDefaults.surfaceColor(MaterialTheme.colorSche
 /**
  * Elevated card with proper Material 3 theming.
  * Base card for all other card types.
+ *
+ * @param borderMarksState Whether the border is the only mark of a state, such as a picked card,
+ *   so it stays where the appearance settings take outlines off, see [CardBorder].
  */
 @Composable
 fun SurfaceCard(
@@ -154,6 +157,7 @@ fun SurfaceCard(
     cornerRadius: Dp = Defaults.CardCornerRadius,
     showBorder: Boolean = false,
     borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    borderMarksState: Boolean = false,
     color: Color = cardFill(),
     shape: CornerBasedShape? = null,
     content: @Composable () -> Unit
@@ -172,7 +176,11 @@ fun SurfaceCard(
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = ThemeTraitsDefaults.cardElevation(elevation),
         shadowElevation = 0.dp,
-        border = if (showBorder) CardBorder.of(borderColor) else null
+        border = when {
+            showBorder && borderMarksState -> CardBorder.state(borderColor)
+            showBorder -> CardBorder.of(borderColor)
+            else -> null
+        }
     ) {
         content()
     }
@@ -437,6 +445,7 @@ fun IconTextRow(
  * Private component used by settings item variants.
  *
  * @param foldsOnClick See [SurfaceCard].
+ * @param borderMarksState See [SurfaceCard].
  */
 @Composable
 fun SettingsItemCard(
@@ -446,6 +455,7 @@ fun SettingsItemCard(
     foldsOnClick: Boolean = false,
     showBorder: Boolean = false,
     borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    borderMarksState: Boolean = false,
     color: Color = cardFill(),
     shape: CornerBasedShape? = null,
     content: @Composable () -> Unit
@@ -458,6 +468,7 @@ fun SettingsItemCard(
         cornerRadius = Defaults.SettingsCornerRadius,
         showBorder = showBorder,
         borderColor = borderColor,
+        borderMarksState = borderMarksState,
         color = color,
         modifier = modifier
     ) {

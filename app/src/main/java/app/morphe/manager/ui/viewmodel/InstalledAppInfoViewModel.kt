@@ -49,6 +49,7 @@ import app.morphe.patcher.patch.FormFactor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -74,7 +75,10 @@ class InstalledAppInfoViewModel(
     private val prefs: PreferencesManager by inject()
 
     private val versionCatalog: app.morphe.manager.domain.bundles.AppVersionCatalog by inject()
-    lateinit var onBackClick: () -> Unit
+    private val closeRequestChannel = Channel<Unit>(Channel.CONFLATED)
+
+    /** Emits once the app is removed, record and all, which leaves its information nothing to show. */
+    val closeRequests: Flow<Unit> = closeRequestChannel.receiveAsFlow()
     var onAppStateChanged: ((packageName: String) -> Unit)? = null
 
     var installedApp: InstalledApp? by mutableStateOf(null)
@@ -220,14 +224,23 @@ class InstalledAppInfoViewModel(
             // No verification gate: unmounting only removes the bind mount and the module files,
             // so it never touches whichever package currently owns the name
             InstallType.MOUNT -> applicationScope.launch {
-                // Detached from viewModelScope: dialog dismissal must not abort the cleanup
-                rootInstaller.uninstall(app.currentPackageName)
+                // Detached from viewModelScope: dialog dismissal must not abort the cleanup. That
+                // scope has no handler, so a failed root command is reported rather than thrown
+                try {
+                    rootInstaller.uninstall(app.currentPackageName)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    withContext(Dispatchers.Main) {
+                        context.toast(context.getString(R.string.uninstall_app_fail, e.simpleMessage()))
+                    }
+                    return@launch
+                }
                 // Delete record and APK but preserve selection and options
                 deleteRecordAndApk(app)
                 withContext(Dispatchers.Main) {
                     onAppStateChanged?.invoke(app.currentPackageName)
-                    onBackClick()
                 }
+                closeRequestChannel.trySend(Unit)
             }
         }
     }
@@ -262,7 +275,7 @@ class InstalledAppInfoViewModel(
             if (app.originalPackageName != app.currentPackageName) {
                 onAppStateChanged?.invoke(app.originalPackageName)
             }
-            onBackClick()
+            closeRequestChannel.trySend(Unit)
         }
     }
 

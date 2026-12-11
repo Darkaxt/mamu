@@ -30,9 +30,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -770,7 +772,7 @@ private fun ExpertLogPanel(
  * Dispatches a [LogItem] to the appropriate composable.
  */
 @Composable
-private fun LogItemContent(item: LogItem) {
+internal fun LogItemContent(item: LogItem) {
     when (item) {
         is LogItem.StartBanner -> StartBannerCard(item)
         is LogItem.SuccessSummary -> SuccessSummaryCard(item)
@@ -1125,6 +1127,64 @@ internal fun LogEntryRow(level: LogLevel, message: String, subdued: Boolean = fa
         )
         if (trailing != null) CompositionLocalProvider(LocalContentColor provides textColor) { trailing() }
     }
+}
+
+/**
+ * A line of a log listed on its own under the mark heading it, such as its place among the
+ * warnings of a patching report.
+ *
+ * @param widestBadge The widest mark of the list the line belongs to, which every mark of it is
+ *   as wide as, so the messages start on one line under marks of different lengths.
+ */
+@Composable
+internal fun LogLine(
+    badge: String,
+    message: String,
+    widestBadge: String = badge,
+    textColor: Color = MaterialTheme.colorScheme.onSurface
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PatcherCardPadding, vertical = PatcherCardMargin),
+        horizontalArrangement = Arrangement.spacedBy(Defaults.SpaceSmall),
+        verticalAlignment = Alignment.Top
+    ) {
+        Surface(shape = RoundedCornerShape(4.dp), color = neutralVeil()) {
+            Box(
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                // Neither drawn nor read out, only there to hold the mark as wide as the widest
+                if (widestBadge != badge) {
+                    LogBadgeText(widestBadge, textColor, Modifier.alpha(0f).clearAndSetSemantics { })
+                }
+                LogBadgeText(badge, textColor)
+            }
+        }
+
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            color = textColor.copy(alpha = 0.85f),
+            lineHeight = 17.sp,
+            fontSize = 12.sp
+        )
+    }
+}
+
+@Composable
+private fun LogBadgeText(text: String, color: Color, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = MaterialTheme.typography.labelSmall,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Bold,
+        color = color,
+        fontSize = 10.sp
+    )
 }
 
 private data class LogEntryColors(val rowBg: Color, val badgeBg: Color, val text: Color)

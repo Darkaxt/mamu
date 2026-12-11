@@ -38,7 +38,8 @@ import kotlin.time.Duration.Companion.seconds
  * two insets do not stack and the buttons keep the edges of the content above them.
  *
  * A non-null [resultButton] leads back to the result screen in place of Cancel, and a non-null
- * [onGamesClick] adds a way to the mini-games.
+ * [onGamesClick] adds a way to the mini-games. A non-null [onReopenInstallerClick] brings back the
+ * system install dialog an install waits on, see [awaitsHiddenConfirmation].
  */
 @Composable
 fun PatcherBottomActionBar(
@@ -61,6 +62,7 @@ fun PatcherBottomActionBar(
     onLogsClick: () -> Unit = {},
     onResultClick: () -> Unit = {},
     onGamesClick: (() -> Unit)? = null,
+    onReopenInstallerClick: (() -> Unit)? = null,
 
     // State
     isSaving: Boolean = false
@@ -80,13 +82,14 @@ fun PatcherBottomActionBar(
     val homeLabel = if (showHomeButton) stringResource(R.string.home) else ""
     val copyLabel = if (showCopyLogsButton) stringResource(android.R.string.copy) else ""
     val gamesLabel = if (onGamesClick != null) stringResource(R.string.mini_games_short) else ""
+    val reopenLabel = if (onReopenInstallerClick != null) stringResource(R.string.installer_reopen) else ""
     val trailingLabel = when {
         showCopyLogsButton -> stringResource(android.R.string.copy)
         showSaveButton -> stringResource(R.string.save)
         else -> ""
     }
-    val labels = remember(leadingLabel, homeLabel, gamesLabel, trailingLabel) {
-        listOf(leadingLabel, homeLabel, gamesLabel, trailingLabel).filter { it.isNotEmpty() }
+    val labels = remember(leadingLabel, homeLabel, gamesLabel, reopenLabel, trailingLabel) {
+        listOf(leadingLabel, homeLabel, gamesLabel, reopenLabel, trailingLabel).filter { it.isNotEmpty() }
     }
 
     BottomActionBar(modifier = modifier, labels = labels, horizontalPadding = horizontalPadding) {
@@ -134,6 +137,17 @@ fun PatcherBottomActionBar(
                 icon = Icons.Outlined.SportsEsports,
                 text = gamesLabel,
                 showLabel = showLabels
+            )
+        }
+
+        // Right: Reopen the system installer an install waits on
+        if (onReopenInstallerClick != null) {
+            BottomActionButton(
+                onClick = onReopenInstallerClick,
+                icon = Icons.Outlined.InstallMobile,
+                text = reopenLabel,
+                showLabel = showLabels,
+                tone = BottomActionTone.Accent
             )
         }
 

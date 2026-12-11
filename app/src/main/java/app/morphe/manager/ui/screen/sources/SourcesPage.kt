@@ -233,11 +233,11 @@ private fun SourcesPageContent(
     // Search, sorting and filtering are offered from two sources up
     val isSearchable = sources.size >= 2
     val search = rememberSearchFieldState(searchable = isSearchable)
-    var sourceFilter by rememberSaveable { mutableStateOf(SourceFilterMode.ALL) }
+    var pickedFilter by rememberSaveable { mutableStateOf(SourceFilterMode.ALL) }
     LaunchedEffect(isSearchable) {
         if (!isSearchable) {
             state.isListOptionsOpen = false
-            sourceFilter = SourceFilterMode.ALL
+            pickedFilter = SourceFilterMode.ALL
         }
     }
     // Expanded state lifted out of LazyColumn so it survives scroll-off-screen recomposition
@@ -272,11 +272,13 @@ private fun SourcesPageContent(
     val sourceSortMode = SourceBundleSortMode.fromPreference(sortModePreference)
     val isManualSort = sourceSortMode == SourceBundleSortMode.MANUAL
     // The list otherwise holds on to whichever source led it, which a new order leaves somewhere
-    // in the middle, so a new order starts the list over from its top. Requested in the pass that
-    // brings the order, so the list is laid out from the top at once rather than a frame later
-    val listedSortMode = remember { mutableListOf(sourceSortMode) }
-    if (listedSortMode[0] != sourceSortMode) {
-        listedSortMode[0] = sourceSortMode
+    // in the middle, so a new order starts the list over from its top. A search ranks its results,
+    // so every new query is a new order too. Requested in the pass that brings the order, so the
+    // list is laid out from the top at once rather than a frame later
+    val listedOrder = remember { mutableListOf(sourceSortMode to search.terms) }
+    val order = sourceSortMode to search.terms
+    if (listedOrder[0] != order) {
+        listedOrder[0] = order
         listState.requestScrollToItem(0)
     }
     val orderedSources = remember(localOrder, sources, sourceSortMode) {
@@ -286,9 +288,9 @@ private fun SourcesPageContent(
     // carries them. Apps kept from a source still count, as this is how they are found again.
     // Blocked sources stay out, since nothing they hold is reachable anyway
     val searchMatches: Map<Int, SourceSearchMatches> = remember(
-        bundleInfo, listedAppsBySource, appMetadata, blockedSources, search.query
+        bundleInfo, listedAppsBySource, appMetadata, blockedSources, search.terms
     ) {
-        val query = search.query.takeIf { it.isNotBlank() } ?: return@remember emptyMap()
+        val query = search.terms.takeIf { it.isNotEmpty() } ?: return@remember emptyMap()
         buildMap {
             bundleInfo.forEach { (uid, info) ->
                 if (uid in blockedSources) return@forEach
@@ -302,6 +304,17 @@ private fun SourcesPageContent(
             }
         }
     }
+    // A home alert opens the page on the sources that need attention, while any still does
+    val hasIssues = remember(orderedSources, blockedSources, metadataFetchErrors) {
+        orderedSources.any { source ->
+            SourceFilterMode.ISSUES.matches(
+                source = source,
+                blocked = source.uid in blockedSources,
+                unreachable = source.uid in metadataFetchErrors
+            )
+        }
+    }
+    val sourceFilter = if (state.isShowingIssues && hasIssues) SourceFilterMode.ISSUES else pickedFilter
     val filteredSources = remember(orderedSources, sourceFilter, blockedSources, metadataFetchErrors) {
         orderedSources.filter { source ->
             sourceFilter.matches(
@@ -311,9 +324,9 @@ private fun SourcesPageContent(
             )
         }
     }
-    val visibleSources = remember(filteredSources, searchMatches, search.query) {
-        val query = search.query
-        if (query.isBlank()) return@remember filteredSources
+    val visibleSources = remember(filteredSources, searchMatches, search.terms) {
+        val query = search.terms
+        if (query.isEmpty()) return@remember filteredSources
         filteredSources
             .filter { source -> source.matchesQuery(query) || source.uid in searchMatches }
             // A source the query names comes first, then the ones patching an app it names, then
@@ -417,7 +430,10 @@ private fun SourcesPageContent(
         },
         listOptionSection(
             R.string.filter, MaterialSymbols.Rounded.Filter_list, sourceFilter, SourceFilterMode.ALL
-        ) { sourceFilter = it }
+        ) {
+            state.stopShowingIssues()
+            pickedFilter = it
+        }
     )
 
     val reorder = if (state.isReordering) {

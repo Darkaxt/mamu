@@ -22,10 +22,17 @@ class SearchFieldState internal constructor(initialQuery: String = "") {
     var visible by mutableStateOf(initialQuery.isNotBlank())
         private set
 
+    /** What the field shows, exactly as typed. */
     var query by mutableStateOf(initialQuery)
 
+    /**
+     * The [query] lists are matched against, without the surrounding spaces that a keyboard leaves
+     * after a picked suggestion.
+     */
+    val terms: String get() = query.trim()
+
     /** Whether the query currently narrows the list. */
-    val isFiltering: Boolean get() = query.isNotBlank()
+    val isFiltering: Boolean get() = terms.isNotEmpty()
 
     fun toggle() {
         if (visible) collapse() else visible = true

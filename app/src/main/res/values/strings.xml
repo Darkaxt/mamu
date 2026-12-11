@@ -1941,6 +1941,7 @@ Are you sure you want to proceed?"</string>
     <string name="home_app_filter_patched_description">Apps you have patched or saved with Mamu</string>
     <string name="home_app_filter_not_patched_description">Apps you have not patched in Mamu yet</string>
     <string name="home_app_filter_installed_description">Apps currently installed on this device</string>
+    <string name="home_app_filter_installed_not_patched_description">Apps on this device that you have not patched with Mamu</string>
     <string name="home_app_filter_uninstalled_description">Apps patched with Mamu that are no longer on this device</string>
     <string name="home_app_filter_clones_description">Apps built under a package name of their own, installed alongside the original</string>
     <string name="home_app_sort_name_asc_description">Alphabetical, A to Z</string>

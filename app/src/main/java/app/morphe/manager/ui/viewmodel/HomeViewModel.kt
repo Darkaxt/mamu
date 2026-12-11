@@ -128,6 +128,24 @@ class HomeViewModel(
     // Dialog visibility states
     var showAndroid11Dialog by mutableStateOf(false)
     var showBundleManagementSheet by mutableStateOf(false)
+
+    /**
+     * Whether the source sheet was opened by a home alert about a blocking source problem, so it
+     * lists only the sources in trouble for that visit. Routine update failures raise no alert.
+     */
+    var showSourceIssues by mutableStateOf(false)
+        private set
+
+    /** Opens the source sheet on the sources a blocking alert is about. */
+    fun openSourceIssues() {
+        showSourceIssues = true
+        showBundleManagementSheet = true
+    }
+
+    /** Ends the visit [openSourceIssues] started, leaving the sheet's list as the user keeps it. */
+    fun stopShowingSourceIssues() {
+        showSourceIssues = false
+    }
     var showAddSourceDialog by mutableStateOf(false)
     var bundleToRename by mutableStateOf<PatchBundleSource?>(null)
     var showRenameBundleDialog by mutableStateOf(false)
@@ -829,9 +847,13 @@ class HomeViewModel(
             return // Caller will handle navigation
         }
 
-        // Check if patches are being fetched
-        if (availablePatches <= 0 || bundleUpdateInProgress) {
-            app.toast(app.getString(R.string.home_sources_are_loading))
+        // Check if patches are being fetched, or none of the sources has any to fetch
+        patchStartBlocker(
+            availablePatches = availablePatches,
+            bundleUpdateInProgress = bundleUpdateInProgress,
+            loadedPatchCount = patchBundleRepository.snapshot.value?.patchCount
+        )?.let { reason ->
+            app.toast(app.getString(reason))
             return
         }
 
@@ -855,4 +877,22 @@ class HomeViewModel(
      */
     override fun onCleared() { patchFlow.close(); apps.close() }
 
+}
+
+/**
+ * What stands in the way of patching from the home screen, as a message, or null when nothing
+ * does. Sources that are read and hold no patches say so, instead of reading as loading for good.
+ *
+ * @param loadedPatchCount How many patches the enabled sources hold once read, null until then.
+ */
+@androidx.annotation.StringRes
+internal fun patchStartBlocker(
+    availablePatches: Int,
+    bundleUpdateInProgress: Boolean,
+    loadedPatchCount: Int?
+): Int? = when {
+    bundleUpdateInProgress -> R.string.home_sources_are_loading
+    availablePatches > 0 -> null
+    loadedPatchCount == 0 -> R.string.home_sources_no_patches
+    else -> R.string.home_sources_are_loading
 }

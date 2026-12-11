@@ -452,7 +452,8 @@ fun HomeDialogs(
                     newPatches = homeViewModel.patchFlow.selection.newPatches,
                     savedPatches = homeViewModel.patchFlow.selection.savedPatches,
                     lockStateOf = homeViewModel.patchFlow.selection::lockState,
-                    holdsUniversalPatches = homeViewModel.patchFlow.selection::selectAllHoldsUniversal
+                    holdsUniversalPatches = homeViewModel.patchFlow.selection::selectAllHoldsUniversal,
+                    removedPatches = homeViewModel.patchFlow.selection.removedPatches
                 ),
                 hasMultipleBundles = homeViewModel.patchFlow.selection.hasMultipleBundles,
                 patchActions = ExpertPatchActions(
@@ -513,6 +514,11 @@ fun HomeDialogs(
         }
     )
 
+    // The list an alert opened the sheet on lasts the one visit
+    LaunchedEffect(homeViewModel.showBundleManagementSheet) {
+        if (!homeViewModel.showBundleManagementSheet) homeViewModel.stopShowingSourceIssues()
+    }
+
     // Bundle management sheet
     if (homeViewModel.showBundleManagementSheet) {
         androidx.compose.ui.window.Dialog(
@@ -525,9 +531,15 @@ fun HomeDialogs(
                     TextButton(onClick = { homeViewModel.showBundleManagementSheet = false }) {
                         Text(stringResource(android.R.string.cancel))
                     }
+                    val sourcesPageState = app.morphe.manager.ui.screen.sources.rememberSourcesPageState()
+                    // A blocking home alert opens the sheet on the sources needing attention
+                    LaunchedEffect(homeViewModel.showSourceIssues) {
+                        if (homeViewModel.showSourceIssues) sourcesPageState.showIssues()
+                        else sourcesPageState.stopShowingIssues()
+                    }
                     app.morphe.manager.ui.screen.sources.SourcesPage(
                         homeViewModel = homeViewModel, bottomBarHeight = 0.dp,
-                        state = app.morphe.manager.ui.screen.sources.rememberSourcesPageState(),
+                        state = sourcesPageState,
                         onboardingState = globalOnboardingState
                     )
                 }

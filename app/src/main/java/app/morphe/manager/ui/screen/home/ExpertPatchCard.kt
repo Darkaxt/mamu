@@ -17,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -145,20 +144,33 @@ internal fun BundlePatchControls(
 }
 
 /**
- * Tonal button colors for this screen: only the tint carries meaning, the disabled pair is the
- * same washed-out surface everywhere.
+ * A patch its source no longer offers, in the place a [PatchCard] would hold. Its name is all that
+ * is left of it, so there is nothing to toggle or to set up: a run skips it.
  */
 @Composable
-private fun tonalIconColors(
-    container: Color,
-    content: Color,
-    disabledContent: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-) = IconButtonDefaults.filledTonalIconButtonColors(
-    containerColor = container,
-    contentColor = content,
-    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-    disabledContentColor = disabledContent
-)
+internal fun RemovedPatchCard(
+    name: String,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+
+    SettingsItemCard(
+        onClick = null,
+        color = colors.surfaceColorAtElevation(1.dp).copy(alpha = 0.5f),
+        showBorder = true,
+        borderColor = colors.outlineVariant.copy(alpha = 0.5f),
+        modifier = modifier
+    ) {
+        PatchCardText(
+            name = name,
+            description = null,
+            dimmed = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Defaults.ContentPadding)
+        )
+    }
+}
 
 /**
  * Individual patch card with toggle and options button.
@@ -205,11 +217,15 @@ internal fun PatchCard(
     } else onToggle
 
     val colors = MaterialTheme.colorScheme
-    val customizedAccent = LocalAccent.current
     val showMissingRequired = hasRequiredOptionsMissing && isEnabled
     // A missing required option blocks the run, so it outranks the tint that only reports
     // that the defaults were changed
     val showCustomOptions = hasCustomOptions && isEnabled && !showMissingRequired
+    val optionsContainer = when {
+        showMissingRequired -> colors.errorContainer.copy(alpha = 0.8f)
+        showCustomOptions -> HeaderControlDefaults.leadContainer()
+        else -> HeaderControlDefaults.container()
+    }
     val optionsDesc = remember(patch.displayName, settings, customizedLabel, showCustomOptions) {
         listOfNotNull(patch.displayName, settings, customizedLabel.takeIf { showCustomOptions })
             .joinToString(", ")
@@ -295,25 +311,20 @@ internal fun PatchCard(
                                 contentDescription = optionsDesc
                             },
                         enabled = isEnabled,
-                        colors = tonalIconColors(
-                            // Changed options take the app's color where the list has one, as its
-                            // other controls do, while missing ones stay in the error palette
-                            container = when {
-                                showMissingRequired -> colors.errorContainer.copy(alpha = 0.8f)
-                                showCustomOptions -> customizedAccent?.copy(alpha = AccentAlpha.LEAD)
-                                    ?: colors.primaryContainer.copy(alpha = 0.7f)
-                                else -> colors.secondaryContainer.copy(alpha = 0.6f)
+                        // Changed options take the fill of a control that leads, in the app's
+                        // color where the list has one, while missing ones stay in the error palette
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = optionsContainer,
+                            contentColor = if (showMissingRequired) {
+                                colors.error
+                            } else {
+                                HeaderControlDefaults.content(optionsContainer)
                             },
-                            content = when {
-                                showMissingRequired -> colors.error
-                                showCustomOptions -> if (customizedAccent != null) {
-                                    colors.onBackground
-                                } else {
-                                    colors.onPrimaryContainer
-                                }
-                                else -> colors.onSecondaryContainer
-                            },
-                            disabledContent = colors.onSurfaceVariant.copy(alpha = 0.3f)
+                            // Scaled rather than set, so a fill that is already see-through fades further
+                            disabledContainerColor = optionsContainer.copy(
+                                alpha = optionsContainer.alpha * Defaults.DISABLED_ALPHA
+                            ),
+                            disabledContentColor = colors.onBackground.copy(alpha = Defaults.DISABLED_ALPHA)
                         )
                     ) {
                         Icon(

@@ -449,15 +449,28 @@ fun AppPatchSourcesDialog(
         }
     }
 
-    // Read the other way round for the list, and named the way the source list names them
-    val rows = remember(coveredBy, keptFrom, sourcesByUid, packages) {
+    // Read the other way round for the list, and named the way the source list names them.
+    // Sources with patches of the apps' own lead those with universal patches alone
+    val rows = remember(bundleInfo, coveredBy, keptFrom, sourcesByUid, packages) {
         coveredBy.values.flatten().distinct()
             .map { uid ->
                 val reaches = packages.filter { uid in coveredBy[it].orEmpty() }
                 val held = reaches.count { uid in keptFrom[it].orEmpty() }
-                Triple(uid, sourcesByUid[uid]?.displayTitle ?: uid.toString(), held to reaches.size)
+                // One patch for several of the apps is counted once
+                val patches = bundleInfo[uid]?.patches.orEmpty().filter { patch ->
+                    patch.isUniversal ||
+                            patch.compatiblePackages?.any { it.packageName in packages } == true
+                }
+                AppPatchSourceRow(
+                    uid = uid,
+                    title = sourcesByUid[uid]?.displayTitle ?: uid.toString(),
+                    held = held,
+                    reaches = reaches.size,
+                    patchCount = patches.size,
+                    universalOnly = patches.all { it.isUniversal }
+                )
             }
-            .sortedBy { (_, title, _) -> title.lowercase(Locale.ROOT) }
+            .sortedWith(compareBy({ it.universalOnly }, { it.title.lowercase(Locale.ROOT) }))
     }
 
     AppDialog(
@@ -482,9 +495,9 @@ fun AppPatchSourcesDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
         ) {
-            itemsIndexed(items = rows, key = { _, (uid, _, _) -> uid }) { index, (uid, title, counts) ->
+            itemsIndexed(items = rows, key = { _, row -> row.uid }) { index, row ->
                 val segment = ListSegment.of(index, rows.size)
-                val (held, reaches) = counts
+                val (uid, title, held, reaches) = row
                 // Worn the way the source list wears it, so a source reads as the same one there
                 val accentColor = sourcesByUid[uid]?.let { rememberBundleAccent(it) }
                 val state = when (held) {
@@ -492,6 +505,7 @@ fun AppPatchSourcesDialog(
                     reaches -> ToggleableState.Off
                     else -> ToggleableState.Indeterminate
                 }
+                val isKept = state == ToggleableState.Off
 
                 RadioSelectionCard(
                     selected = state == ToggleableState.On,
@@ -525,12 +539,18 @@ fun AppPatchSourcesDialog(
                         modifier = Modifier.weight(1f),
                         // Drawn the way the source list draws it, so a source is recognized at a glance
                         leadingContent = sourcesByUid[uid]?.let { source ->
-                            { BundleIcon(bundle = source, modifier = Modifier.size(40.dp)) }
+                            // Drained the way a source switched off is, as for these apps it is one
+                            { BundleIcon(bundle = source, modifier = Modifier.size(40.dp), enabled = !isKept) }
                         },
                         title = title,
-                        // Two things the box alone cannot say: that the selected apps disagree, and
-                        // that a source only has patches for some of them, which is what decides how
-                        // far a tap on it reaches
+                        titleColor = if (isKept) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        // What the box alone cannot say: that the selected apps disagree, or that a
+                        // source only has patches for some of them, which is what decides how far a
+                        // tap on it reaches. Otherwise how much the source has for them
                         description = when {
                             state == ToggleableState.Indeterminate -> stringResource(
                                 R.string.home_app_patch_sources_mixed,
@@ -544,7 +564,11 @@ fun AppPatchSourcesDialog(
                                 packages.size.toString()
                             )
 
-                            else -> null
+                            else -> pluralStringResource(
+                                if (row.universalOnly) R.plurals.universal_patch_count else R.plurals.patch_count,
+                                row.patchCount,
+                                row.patchCount.toString()
+                            )
                         }
                     )
                 }
@@ -552,3 +576,17 @@ fun AppPatchSourcesDialog(
         }
     }
 }
+
+/** One source in [AppPatchSourcesDialog], and how far it reaches the apps asked about. */
+private data class AppPatchSourceRow(
+    val uid: Int,
+    val title: String,
+    /** How many of the apps the source is kept from. */
+    val held: Int,
+    /** How many of the apps the source has patches for. */
+    val reaches: Int,
+    /** How many patches the source has for the apps. */
+    val patchCount: Int,
+    /** Whether universal patches are all the source has for the apps. */
+    val universalOnly: Boolean
+)

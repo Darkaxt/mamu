@@ -5,6 +5,7 @@
 
 package app.morphe.manager.ui.screen.home
 
+import app.morphe.manager.ui.model.AppChangelogRequest
 import app.morphe.manager.ui.model.BundleChangelogRequest
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
@@ -64,7 +65,10 @@ import compose.icons.FontAwesomeIcons
 import compose.icons.fontawesomeicons.Brands
 import compose.icons.fontawesomeicons.brands.Github
 import compose.icons.fontawesomeicons.brands.Gitlab
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
@@ -789,75 +793,290 @@ fun BundleChangelogDialog(
     sinceVersion: String? = null,
     subject: ChangelogSubject? = null
 ) {
-    val generalChangesHeading = stringResource(R.string.changelog_general_changes)
-    var state: BundleChangelogState by remember { mutableStateOf(BundleChangelogState.Loading) }
-    var olderState: OlderBundleState by remember { mutableStateOf(OlderBundleState.Idle) }
-    val scope = rememberCoroutineScope()
-    // 0 = waiting for dialog enter; incremented to trigger fetch, again on retry
-    var fetchTrigger by remember { mutableIntStateOf(0) }
+    val changelog = rememberBundleChangelogLoader(src, sinceVersion, subject)
 
-    LaunchedEffect(fetchTrigger) {
-        if (fetchTrigger == 0) return@LaunchedEffect
-        state = BundleChangelogState.Loading
-        state = withContext(Dispatchers.Default) {
-            try {
-                val shownEntries = if (sinceVersion != null) {
-                    // A caller's baseline asks what changed since it, not including it
-                    src.fetchChangelogSince(sinceVersion)
-                } else {
-                    val allEntries = src.fetchChannelChangelogEntries()
-                    if (src.usesPrerelease) {
-                        // Prerelease: from the last stable release onwards
-                        val lastStable = allEntries.firstOrNull { !it.isPrerelease }
-                        if (lastStable != null)
-                            ChangelogParser.entriesNewerThan(allEntries, lastStable.version) + lastStable
-                        else allEntries.take(30)
-                    } else {
-                        // Stable: from the installed version onwards
-                        val installed = src.installedVersionSignature
-                        ChangelogParser.entriesNewerThan(allEntries, installed) +
-                                listOfNotNull(installed?.let { ChangelogParser.findVersion(allEntries, it) })
-                    }
-                }
-                val entries = ChangelogParser.entriesFor(shownEntries, subject, generalChangesHeading)
+    AppDialog(
+        onDismissRequest = onDismissRequest,
+        accentColor = rememberSourceHeaderColor(src),
+        // Start fetch only after the dialog enter animation completes so the shimmer
+        // is always visible first, even when data is cached and would resolve instantly
+        onEntered = changelog::start,
+        scrollable = false,
+        // The timeline gives up its leading edge to the rail, so the list takes the wider layout.
+        // The header holds the top, and an error sits centered in the room below it
+        padding = DialogPadding.Compact,
+        contentArrangement = Arrangement.Top,
+        fillContentHeight = true,
+        footer = { BundleChangelogFooter(changelog, onDismissRequest) }
+    ) {
+        // Releases show only their versions, so the header names whose they are, and which app
+        // they were narrowed to. It stays the same through loading, so nothing shifts once the
+        // entries arrive
+        ListDialogHeader(
+            icon = { modifier -> BundleIcon(bundle = src, modifier = modifier) },
+            title = src.displayTitle,
+            subtitle = subject?.appNames?.firstOrNull()?.let { stringResource(R.string.changelog_for_app, it) }
+                ?: src.installedVersionSignature?.withVersionPrefix()?.isolateLtr().orEmpty()
+        )
 
-                // APIPatchBundle has endpoint="api" - use SOURCE_REPO_URL directly
-                val repoUrl = when (src) {
-                    is APIPatchBundle -> SOURCE_REPO_URL
-                    else -> RemotePatchBundle.inferPageUrlFromEndpoint(src.endpoint)
-                }
-                val latestPageUrl = entries.firstOrNull()?.version?.let { version ->
-                    repoUrl?.let { releasePageUrl(it, version) }
-                }
+        BundleChangelogContent(
+            state = changelog.state,
+            installedVersion = src.installedVersionSignature,
+            patchedVersion = sinceVersion,
+            older = changelog.olderReleases(),
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
 
-                if (entries.isNotEmpty() || subject != null) {
-                    BundleChangelogState.Entries(
-                        entries = entries,
-                        latestPageUrl = latestPageUrl
-                    )
-                } else {
-                    // Fallback: CHANGELOG.md unavailable - use latest release info from API
-                    val asset = src.fetchLatestReleaseInfo()
-                    val fallbackEntries = listOf(
-                        ChangelogEntry(
-                            version = asset.version,
-                            date = null,
-                            content = asset.description.sanitizePatchChangelogMarkdown()
-                        )
-                    )
-                    BundleChangelogState.Entries(
-                        entries = fallbackEntries,
-                        latestPageUrl = asset.pageUrl
-                    )
-                }
-            } catch (t: Throwable) {
-                BundleChangelogState.Error(t)
-            }
+/**
+ * Hosts the changelogs of an [AppChangelogRequest]. A lone source opens as [BundleChangelogHost]
+ * opens it, several share one dialog with a tab each. A source deleted under an open dialog drops
+ * out of it, and the last one going closes it.
+ */
+@Composable
+fun AppChangelogHost(
+    request: AppChangelogRequest?,
+    sources: List<PatchBundleSource>,
+    onDismissRequest: () -> Unit
+) {
+    if (request == null) return
+    val remote = sources.filterIsInstance<RemotePatchBundle>().associateBy { it.uid }
+    val pages = request.sources.mapNotNull { page -> remote[page.bundleUid]?.let { page to it } }
+    if (pages.isEmpty()) return
+
+    // See BundleChangelogHost: only another request starts the fetch over
+    key(request) {
+        val single = pages.singleOrNull()
+        if (single != null) {
+            val (page, bundle) = single
+            BundleChangelogDialog(
+                src = bundle,
+                onDismissRequest = onDismissRequest,
+                sinceVersion = page.sinceVersion,
+                subject = page.subject
+            )
+        } else {
+            AppChangelogDialog(request = request, pages = pages, onDismissRequest = onDismissRequest)
         }
     }
+}
 
-    val loadOlder: () -> Unit = load@{
-        if (olderState is OlderBundleState.Loading || olderState is OlderBundleState.Loaded) return@load
+/**
+ * The changelogs of the sources an app was patched from, a tab and a page for each, in the order
+ * the request lists them. Headed by the app rather than by a source, as the tabs name the sources
+ * and every page is narrowed to the app. A page is fetched once its tab is first opened, so a
+ * source never looked at costs no request.
+ */
+@Composable
+private fun AppChangelogDialog(
+    request: AppChangelogRequest,
+    pages: List<Pair<BundleChangelogRequest, RemotePatchBundle>>,
+    onDismissRequest: () -> Unit
+) {
+    var selectedUid by remember { mutableIntStateOf(pages.first().first.bundleUid) }
+    // A source deleted under its open tab leaves the first one open
+    val index = pages.indexOfFirst { it.first.bundleUid == selectedUid }.coerceAtLeast(0)
+    val (page, bundle) = pages[index]
+    val loaders = pages.associate { (tabPage, tabBundle) ->
+        tabPage.bundleUid to key(tabPage) {
+            rememberBundleChangelogLoader(tabBundle, tabPage.sinceVersion, tabPage.subject)
+        }
+    }
+    val changelog = checkNotNull(loaders[page.bundleUid])
+    var entered by remember { mutableStateOf(false) }
+    // Waits for the enter animation as a lone source's dialog does, then for each tab's first opening
+    if (entered) LaunchedEffect(changelog) { changelog.start() }
+
+    AppDialog(
+        onDismissRequest = onDismissRequest,
+        accentColor = rememberSourceHeaderColor(bundle),
+        onEntered = { entered = true },
+        scrollable = false,
+        padding = DialogPadding.Compact,
+        contentArrangement = Arrangement.Top,
+        fillContentHeight = true,
+        footer = { BundleChangelogFooter(changelog, onDismissRequest) }
+    ) {
+        ListDialogHeader(
+            icon = { modifier ->
+                AppIcon(
+                    packageName = request.packageName,
+                    storePackageName = request.storePackageName,
+                    contentDescription = null,
+                    modifier = modifier
+                )
+            },
+            title = request.appName,
+            subtitle = stringResource(R.string.changelog_for_app, request.appName)
+        )
+        SourceTabRow(selectedTabIndex = index) {
+            pages.forEach { (tabPage, tabBundle) ->
+                SourceTab(
+                    source = tabBundle,
+                    name = tabBundle.displayTitle,
+                    detail = tabBundle.installedVersionSignature?.withVersionPrefix()?.isolateLtr(),
+                    selected = tabPage.bundleUid == page.bundleUid,
+                    onClick = { selectedUid = tabPage.bundleUid }
+                )
+            }
+        }
+        BundleChangelogContent(
+            state = changelog.state,
+            installedVersion = bundle.installedVersionSignature,
+            patchedVersion = page.sinceVersion,
+            older = changelog.olderReleases(),
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun BundleChangelogFooter(changelog: BundleChangelogLoader, onDismissRequest: () -> Unit) {
+    when (val current = changelog.state) {
+        is BundleChangelogState.Entries -> {
+            // An empty changelog has nothing to translate
+            val hasList = current.entries.isNotEmpty()
+            ChangelogFooter(
+                actions = listOf(
+                    DialogAction(
+                        text = stringResource(R.string.close),
+                        onClick = onDismissRequest,
+                        emphasis = DialogActionEmphasis.Outlined
+                    )
+                ),
+                translatable = hasList,
+                pageUrl = current.latestPageUrl
+            )
+        }
+        is BundleChangelogState.Error -> {
+            AppDialogActions(
+                actions = listOf(
+                    DialogAction(
+                        text = stringResource(R.string.retry),
+                        onClick = changelog::retry,
+                        icon = Icons.Outlined.Refresh
+                    ),
+                    DialogAction(
+                        text = stringResource(R.string.close),
+                        onClick = onDismissRequest,
+                        emphasis = DialogActionEmphasis.Outlined
+                    )
+                ),
+                layout = DialogButtonLayout.Vertical
+            )
+        }
+        BundleChangelogState.Loading -> {
+            AppDialogOutlinedButton(
+                text = stringResource(R.string.close),
+                onClick = onDismissRequest,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberBundleChangelogLoader(
+    src: RemotePatchBundle,
+    sinceVersion: String?,
+    subject: ChangelogSubject?
+): BundleChangelogLoader {
+    val generalChangesHeading = stringResource(R.string.changelog_general_changes)
+    val scope = rememberCoroutineScope()
+    return remember { BundleChangelogLoader(src, sinceVersion, subject, generalChangesHeading, scope) }
+}
+
+/**
+ * What one source's changelog dialog or page reads. Nothing is fetched before [start], so a dialog
+ * can wait for its enter animation and a tab for being opened.
+ *
+ * Prerelease channel: entries from the last stable release onwards.
+ * Stable: entries newer than the installed version, plus the installed version itself, with
+ * no prerelease builds, as each release already sums up the builds that led to it.
+ * A [sinceVersion] replaces both baselines with the caller's own, see
+ * [RemotePatchBundle.fetchChangelogSince], and [subject] narrows every entry to the bullets
+ * for one app. Falls back to GitHub Release info if CHANGELOG.md is unavailable.
+ */
+@Stable
+private class BundleChangelogLoader(
+    private val src: RemotePatchBundle,
+    private val sinceVersion: String?,
+    private val subject: ChangelogSubject?,
+    private val generalChangesHeading: String,
+    private val scope: CoroutineScope
+) {
+    var state: BundleChangelogState by mutableStateOf(BundleChangelogState.Loading)
+        private set
+    var olderState: OlderBundleState by mutableStateOf(OlderBundleState.Idle)
+        private set
+    private var job: Job? = null
+
+    /** Fetches the entries, the first time only. */
+    fun start() {
+        if (job == null) retry()
+    }
+
+    fun retry() {
+        job?.cancel()
+        state = BundleChangelogState.Loading
+        job = scope.launch { state = withContext(Dispatchers.Default) { load() } }
+    }
+
+    private suspend fun load(): BundleChangelogState = try {
+        val shownEntries = if (sinceVersion != null) {
+            // A caller's baseline asks what changed since it, not including it
+            src.fetchChangelogSince(sinceVersion)
+        } else {
+            val allEntries = src.fetchChannelChangelogEntries()
+            if (src.usesPrerelease) {
+                // Prerelease: from the last stable release onwards
+                val lastStable = allEntries.firstOrNull { !it.isPrerelease }
+                if (lastStable != null)
+                    ChangelogParser.entriesNewerThan(allEntries, lastStable.version) + lastStable
+                else allEntries.take(30)
+            } else {
+                // Stable: from the installed version onwards
+                val installed = src.installedVersionSignature
+                ChangelogParser.entriesNewerThan(allEntries, installed) +
+                        listOfNotNull(installed?.let { ChangelogParser.findVersion(allEntries, it) })
+            }
+        }
+        val entries = ChangelogParser.entriesFor(shownEntries, subject, generalChangesHeading)
+
+        // APIPatchBundle has endpoint="api" - use SOURCE_REPO_URL directly
+        val repoUrl = when (src) {
+            is APIPatchBundle -> SOURCE_REPO_URL
+            else -> RemotePatchBundle.inferPageUrlFromEndpoint(src.endpoint)
+        }
+        val latestPageUrl = entries.firstOrNull()?.version?.let { version ->
+            repoUrl?.let { releasePageUrl(it, version) }
+        }
+
+        if (entries.isNotEmpty() || subject != null) {
+            BundleChangelogState.Entries(entries = entries, latestPageUrl = latestPageUrl)
+        } else {
+            // Fallback: CHANGELOG.md unavailable - use latest release info from API
+            val asset = src.fetchLatestReleaseInfo()
+            BundleChangelogState.Entries(
+                entries = listOf(
+                    ChangelogEntry(
+                        version = asset.version,
+                        date = null,
+                        content = asset.description.sanitizePatchChangelogMarkdown()
+                    )
+                ),
+                latestPageUrl = asset.pageUrl
+            )
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (t: Throwable) {
+        BundleChangelogState.Error(t)
+    }
+
+    fun loadOlder() {
+        if (olderState is OlderBundleState.Loading || olderState is OlderBundleState.Loaded) return
         val shownEntries = (state as? BundleChangelogState.Entries)?.entries.orEmpty()
         val shownVersions = shownEntries.mapTo(HashSet()) { it.version.normalizeVersion() }
         val oldestShown = shownEntries.lastOrNull()?.version
@@ -888,87 +1107,12 @@ fun BundleChangelogDialog(
         }
     }
 
-    val older = OlderReleases(
+    fun olderReleases() = OlderReleases(
         entries = (olderState as? OlderBundleState.Loaded)?.entries,
         isLoading = olderState is OlderBundleState.Loading,
         isFailed = olderState is OlderBundleState.Failed,
-        onLoad = loadOlder
+        onLoad = ::loadOlder
     )
-
-    AppDialog(
-        onDismissRequest = onDismissRequest,
-        accentColor = rememberSourceHeaderColor(src),
-        // Start fetch only after the dialog enter animation completes so the shimmer
-        // is always visible first, even when data is cached and would resolve instantly
-        onEntered = { if (fetchTrigger == 0) fetchTrigger = 1 },
-        scrollable = false,
-        // The timeline gives up its leading edge to the rail, so the list takes the wider layout.
-        // The header holds the top, and an error sits centered in the room below it
-        padding = DialogPadding.Compact,
-        contentArrangement = Arrangement.Top,
-        fillContentHeight = true,
-        footer = {
-            when (val current = state) {
-                is BundleChangelogState.Entries -> {
-                    // An empty changelog has nothing to translate
-                    val hasList = current.entries.isNotEmpty()
-                    ChangelogFooter(
-                        actions = listOf(
-                            DialogAction(
-                                text = stringResource(R.string.close),
-                                onClick = onDismissRequest,
-                                emphasis = DialogActionEmphasis.Outlined
-                            )
-                        ),
-                        translatable = hasList,
-                        pageUrl = current.latestPageUrl
-                    )
-                }
-                is BundleChangelogState.Error -> {
-                    AppDialogActions(
-                        actions = listOf(
-                            DialogAction(
-                                text = stringResource(R.string.retry),
-                                onClick = { fetchTrigger++ },
-                                icon = Icons.Outlined.Refresh
-                            ),
-                            DialogAction(
-                                text = stringResource(R.string.close),
-                                onClick = onDismissRequest,
-                                emphasis = DialogActionEmphasis.Outlined
-                            )
-                        ),
-                        layout = DialogButtonLayout.Vertical
-                    )
-                }
-                BundleChangelogState.Loading -> {
-                    AppDialogOutlinedButton(
-                        text = stringResource(R.string.close),
-                        onClick = onDismissRequest,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-    ) {
-        // Releases show only their versions, so the header names whose they are, and which app
-        // they were narrowed to. It stays the same through loading, so nothing shifts once the
-        // entries arrive
-        ListDialogHeader(
-            icon = { modifier -> BundleIcon(bundle = src, modifier = modifier) },
-            title = src.displayTitle,
-            subtitle = subject?.appNames?.firstOrNull()?.let { stringResource(R.string.changelog_for_app, it) }
-                ?: src.installedVersionSignature?.withVersionPrefix()?.isolateLtr().orEmpty()
-        )
-
-        BundleChangelogContent(
-            state = state,
-            installedVersion = src.installedVersionSignature,
-            patchedVersion = sinceVersion,
-            older = older,
-            modifier = Modifier.weight(1f)
-        )
-    }
 }
 
 @Composable

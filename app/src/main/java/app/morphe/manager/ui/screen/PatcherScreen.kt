@@ -317,6 +317,20 @@ private fun PatcherScreenContent(
         )
     }
 
+    // What the run logged, opened from the result that says how it went
+    val runReport = patcherViewModel.runReport
+    var showReport by rememberSaveable { mutableStateOf(false) }
+    DialogHost(visible = showReport && runReport != null) {
+        runReport?.let { report ->
+            PatchRunReportDialog(
+                title = stringResource(R.string.patcher_report_title),
+                packageName = patcherViewModel.packageName,
+                report = report,
+                onDismiss = { showReport = false }
+            )
+        }
+    }
+
     PostPatchPromptDialogs(
         prompts = patcherViewModel.postPatchPrompts,
         onStartTour = onStartTour,
@@ -595,9 +609,13 @@ private fun PatcherScreenContent(
                                     if (state.errorInfo == null) state.errorInfo = patcherViewModel.buildErrorInfo()
                                     state.shownFailure = PatcherFailure.INSTALL
                                 }
-                            }
+                            },
+                            onReopenInstaller = installViewModel::reopenInstaller,
+                            onCancelInstall = installViewModel::cancelAwaitingInstall
                         ),
                         excludedPatches = excludedPatches,
+                        warningCount = runReport?.warnings?.size,
+                        onReportClick = { showReport = true },
                         skippedPatches = patcherViewModel.skippedPatches,
                         isExpertMode = useExpertMode,
                         onConfigureAppLinks = { showAppLinksDialog = true }.takeIf { linksOpenInBrowser },
@@ -620,6 +638,8 @@ private fun PatcherScreenContent(
                         failedPatch = patcherViewModel.patchRun.failedPatch,
                         onHomeClick = onBackClick,
                         onErrorClick = { state.shownFailure = PatcherFailure.PATCHING },
+                        warningCount = runReport?.warnings?.size,
+                        onReportClick = { showReport = true },
                         // Simple mode keeps no selection of its own to return to
                         onChangePatchesClick = onChangePatches.takeIf { useExpertMode },
                         onGamesClick = onOpenGames

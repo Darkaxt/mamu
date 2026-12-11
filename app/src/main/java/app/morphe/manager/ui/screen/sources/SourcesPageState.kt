@@ -31,6 +31,13 @@ class SourcesPageState internal constructor(
     var isReordering by mutableStateOf(false)
         private set
 
+    /**
+     * Whether the page lists only the sources needing attention, as a home alert opened it for.
+     * Not saved, and dropped once the user picks a filter or the page is left.
+     */
+    var isShowingIssues by mutableStateOf(false)
+        private set
+
     /** True while a panel owns the page's lower edge, which the navigation then gives way to. */
     val isFooterBarVisible: Boolean
         get() = isAddingSource || isListOptionsOpen || isSelecting || isReordering
@@ -76,6 +83,16 @@ class SourcesPageState internal constructor(
 
     fun exitReorder() {
         isReordering = false
+    }
+
+    fun showIssues() {
+        exitSelection()
+        exitReorder()
+        isShowingIssues = true
+    }
+
+    fun stopShowingIssues() {
+        isShowingIssues = false
     }
 }
 

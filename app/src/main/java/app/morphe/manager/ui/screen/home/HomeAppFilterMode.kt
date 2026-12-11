@@ -19,6 +19,10 @@ enum class HomeAppFilterMode(
     PATCHED(R.string.patched, R.string.home_app_filter_patched_description),
     NOT_PATCHED(R.string.home_not_patched_yet, R.string.home_app_filter_not_patched_description),
     INSTALLED(R.string.installed, R.string.home_app_filter_installed_description),
+    INSTALLED_NOT_PATCHED(
+        R.string.home_app_filter_installed_not_patched,
+        R.string.home_app_filter_installed_not_patched_description
+    ),
     UNINSTALLED(R.string.uninstalled, R.string.home_app_filter_uninstalled_description),
     CLONES(R.string.home_app_filter_clones, R.string.home_app_filter_clones_description);
 
@@ -30,6 +34,8 @@ enum class HomeAppFilterMode(
         PATCHED -> item.installedApp != null
         NOT_PATCHED -> item.installedApp == null
         INSTALLED -> item.isInstalledOnDevice && !item.isDeleted
+        // An install with no record is the app as it came, not a build of Mamu's
+        INSTALLED_NOT_PATCHED -> item.installedApp == null && item.isInstalledOnDevice
         UNINSTALLED -> item.installedApp != null && (!item.isInstalledOnDevice || item.isDeleted)
         CLONES -> item.isClone
     }

@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -53,7 +54,12 @@ data class ExpertPatchSelection(
     val holdsUniversalPatches: (bundleUid: Int, patches: List<Pair<PatchInfo, Boolean>>) -> Boolean = { _, _ -> false },
     val failureContext: PatchFailureContext? = null,
     /** Whether the recommended patches include those declared for other app versions. */
-    val defaultsReachOtherVersions: Boolean = false
+    val defaultsReachOtherVersions: Boolean = false,
+    /**
+     * Per source, saved patches it no longer offers. Listed read-only under the source, as the run
+     * skips them, see [app.morphe.manager.domain.selection.PatchChanges.removed].
+     */
+    val removedPatches: Map<Int, Set<String>> = emptyMap()
 )
 
 /** Callbacks the expert-mode dialog invokes on the underlying patch selection. */
@@ -133,6 +139,14 @@ fun ExpertModeDialog(
             else patch.versionScope(packageName, apkVersion, apkVersionCode), sourcesByUid[bundle.uid]?.createdAt ?: 0L) }
     }
     val visibleRows = rows.filterNot { it.bundleUid in hidden }
+    // Sources in the order the panel lists them, newest first, each a tab that narrows the list to
+    // its patches. Only a way to move around: picking a tab leaves the selection as it is
+    val tabSources = allPatchesInfo.map { it.first }.filter { bundle ->
+        bundle.uid !in hidden && rows.any { it.bundleUid == bundle.uid }
+    }
+    var sourceTabUid by remember { mutableStateOf<Int?>(null) }
+    // A source hidden or gone under an open tab drops the list back to every source
+    val openSourceTab = sourceTabUid?.takeIf { uid -> tabSources.any { it.uid == uid } }
     val apkPublication = remember(packageName, apkVersion, apkVersionCode) {
         ApkPublications(context).get(packageName, apkVersion, apkVersionCode)
     }
@@ -145,7 +159,7 @@ fun ExpertModeDialog(
     val totalSelectedCount = visibleRows.count { it.selected }
     val totalPatchesCount = visibleRows.size
     val allPatches = remember(allPatchesInfo) { rows.map { it.patch } }
-    val matchesPatch = rememberPatchMatcher(search.query, allPatches)
+    val matchesPatch = rememberPatchMatcher(search.terms, allPatches)
     val appColor = remember(allPatches, packageName) { allPatches.asSequence().appColorFor(packageName) }
     val headerTitle = appName ?: allPatchesInfo.firstNotNullOfOrNull { it.first.displayName } ?: packageName
     val patchesWithMissingRequired = allPatchesInfo.patchNamesWhere { bundle, patch, enabled ->
@@ -155,8 +169,8 @@ fun ExpertModeDialog(
         patch.hasCustomizedOptions(options[bundle.uid]?.get(patch.name))
     }
     val displayed = orderPanelPatches(visibleRows.filter { row ->
-        row.matchesVersionScopes(scopes) && (search.query.isBlank() || matchesPatch(row.patch)) &&
-            (selectedOnly?.contains(row.key) != false)
+        row.matchesVersionScopes(scopes) && (!search.isFiltering || matchesPatch(row.patch)) &&
+            (selectedOnly?.contains(row.key) != false) && (openSourceTab == null || row.bundleUid == openSourceTab)
     })
     fun warningKey(row: PanelPatch): String {
         val source = sourcesByUid[row.bundleUid]
@@ -188,8 +202,17 @@ fun ExpertModeDialog(
     val customTitle = stringResource(R.string.panel_custom)
     val universalTitle = stringResource(R.string.panel_universal)
     val groups = buildPanelPatchGroups(displayed, customTitle, universalTitle)
-    val showMatches = search.query.isNotBlank() || selectedOnly != null
+    val showMatches = search.isFiltering || selectedOnly != null
     val sourceCount = allPatchesInfo.count { (bundle, patches) -> patches.isNotEmpty() && bundle.uid in hidden }
+    // Tabs wherever the app has more sources than the one in view, the hidden ones included, as
+    // their row is where those are offered back
+    val showSourceTabs = tabSources.size > 1 || (tabSources.isNotEmpty() && sourceCount > 0)
+    // About what the sources did rather than a result of the search, which leaves them out
+    val removedBlocks = if (showMatches) emptyList() else tabSources.mapNotNull { bundle ->
+        if (openSourceTab != null && bundle.uid != openSourceTab) return@mapNotNull null
+        selection.removedPatches[bundle.uid]?.takeIf { it.isNotEmpty() }?.let { bundle to it.sorted() }
+    }
+    var expandedRemoved by remember { mutableStateOf(emptySet<Int>()) }
 
     fun applySectionAction(group: PatchGroup<PanelPatch>, action: SectionSelectionAction, chosen: Set<Int>) {
         val liveRows = group.items.filterNot { it.bundleUid in hidden }
@@ -287,6 +310,23 @@ fun ExpertModeDialog(
                     Text(stringResource(R.string.panel_sources_hidden, sourceCount))
                 }
             }
+            if (showSourceTabs) SourceTabRow(
+                selectedTabIndex = openSourceTab?.let { uid -> 1 + tabSources.indexOfFirst { it.uid == uid } } ?: 0,
+                hiddenSourceCount = sourceCount,
+                onShowHiddenSources = { showSources = true }
+            ) {
+                SourceTab(source = null, name = stringResource(R.string.all),
+                    detail = "${visibleRows.count { it.selected }}/${visibleRows.size}",
+                    selected = openSourceTab == null, onClick = { sourceTabUid = null }, accentColor = appColor)
+                tabSources.forEach { bundle ->
+                    val sourceRows = visibleRows.filter { it.bundleUid == bundle.uid }
+                    SourceTab(source = sourcesByUid[bundle.uid], name = bundle.name,
+                        detail = "${sourceRows.count { it.selected }}/${sourceRows.size}",
+                        universalOnly = sourceRows.all { it.scope == PatchVersionScope.UNRESTRICTED },
+                        selected = openSourceTab == bundle.uid, onClick = { sourceTabUid = bundle.uid },
+                        accentColor = appColor)
+                }
+            }
             if (unsupportedSelected.isNotEmpty()) Notice(
                 text = stringResource(R.string.panel_unsupported_selected, unsupportedSelected.size),
                 icon = Icons.Outlined.WarningAmber, tone = SemanticTone.Warning, density = NoticeDensity.Compact,
@@ -305,6 +345,26 @@ fun ExpertModeDialog(
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 LazyColumn(state = state, modifier = Modifier.fillMaxSize().verticalScrollFade(state),
                     verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
+                    removedBlocks.forEach { (bundle, names) ->
+                        val expanded = bundle.uid in expandedRemoved
+                        item(key = "removed:${bundle.uid}") {
+                            PatchGroupHeader(
+                                title = "${stringResource(R.string.patcher_missing_patches_label)} · ${bundle.name}",
+                                count = names.size, isExpanded = expanded,
+                                onToggle = { expandedRemoved = if (expanded) expandedRemoved - bundle.uid else expandedRemoved + bundle.uid },
+                                icon = Icons.Outlined.DeleteSweep,
+                                leading = sourcesByUid[bundle.uid]?.let { source -> @Composable { BundleIcon(source, Modifier.size(24.dp)) } }
+                            )
+                        }
+                        if (expanded) {
+                            item(key = "removed-notice:${bundle.uid}") {
+                                Notice(text = pluralStringResource(R.plurals.expert_mode_removed_patches_skipped,
+                                    names.size, names.size.toString()),
+                                    tone = SemanticTone.Neutral, density = NoticeDensity.Compact)
+                            }
+                            items(names, key = { "removed:${bundle.uid}:$it" }) { name -> RemovedPatchCard(name = name) }
+                        }
+                    }
                     if (displayed.isEmpty()) item { PatchesListEmptyState() }
                     groups.forEach { group ->
                         val expanded = showMatches || folds.isExpanded(packageName, group)

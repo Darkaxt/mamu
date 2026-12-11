@@ -33,6 +33,7 @@ import app.morphe.manager.domain.bundles.canReuseOriginal
 import app.morphe.manager.domain.bundles.offered
 import app.morphe.manager.domain.bundles.installableOnDevice
 import app.morphe.manager.domain.bundles.deviceIncompatible
+import app.morphe.manager.domain.bundles.recommended
 import app.morphe.manager.domain.manager.DownloadUrlResolver
 import app.morphe.manager.domain.installer.InstallerFileProvider
 import app.morphe.manager.domain.manager.PreferencesManager
@@ -338,8 +339,10 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
 
     fun beginApkChoice(item: BatchPatchItem, automatic: Boolean = true) {
         viewModelScope.launch {
-            val recommended = versionCatalog.recommendedVersions.first()[item.packageName]
-            val compatible = versionCatalog.compatibleVersions.first()[item.packageName].orEmpty()
+            // Read once the sources are loaded, as an empty catalog would offer no version at all
+            val compatible = versionCatalog.loadedCompatibleVersions()[item.packageName].orEmpty()
+            // The version suggested and searched for, by the sources the app's patches come from
+            val recommended = item.patchSourceTargets(compatible).recommended()
             val expertMode = prefs.useExpertMode.get()
             val device = withContext(Dispatchers.IO) {
                 localApkSources.installed(item.packageName)

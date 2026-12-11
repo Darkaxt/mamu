@@ -5,7 +5,7 @@
 
 package app.morphe.manager.ui.screen.home
 
-import app.morphe.manager.ui.model.BundleChangelogRequest
+import app.morphe.manager.ui.model.AppChangelogRequest
 import kotlinx.coroutines.launch
 
 import android.content.pm.PackageInfo
@@ -146,8 +146,9 @@ fun InstalledAppInfoDialog(
 
     // Get update status from the shared HomeViewModel instance
     val appUpdates by homeViewModel.apps.appUpdatesAvailable.collectAsStateWithLifecycle()
-    val appUpdate = appUpdates?.get(packageName)
-    val hasUpdate = appUpdate != null
+    val pendingUpdates = appUpdates?.get(packageName)
+    val hasUpdate = pendingUpdates != null
+    val ignoredAppUpdates by homeViewModel.apps.ignoredAppUpdates.collectAsStateWithLifecycle()
     // What the install itself is in speaks louder than what is pending for it, so a record in one
     // of those states is described by that rather than by the work waiting on it
     val isSettledInstall = !viewModel.isAppDeleted &&
@@ -175,15 +176,21 @@ fun InstalledAppInfoDialog(
     // Both reasons to rebuild are answered by one banner, which then carries the patch button
     // the actions below would otherwise repeat
     val showsRebuildBanner = patchUpdatePending || versionBehind != null
-    // Spent on the version it names, so the banner comes back for whatever the sources support next
+    // Spent on what the banner names, the app version it offers or else the patch releases, so
+    // the banner comes back for whatever the sources bring next
     val onIgnoreVersion = versionBehind?.let { status ->
         { homeViewModel.apps.ignoreSupportedVersion(catalogPackageName, status.supportedVersion) }
+    } ?: pendingUpdates?.takeIf { patchUpdatePending }?.let { updates ->
+        { homeViewModel.apps.ignorePatchUpdates(packageName, updates) }
     }
     // Offered only while the turned-down version is still the one on offer, since a newer one
     // brings the banner back on its own and leaves nothing to undo
     val onStopIgnoringVersion = ignoredVersion
         ?.takeIf { it == supportedVersion?.version }
         ?.let { { homeViewModel.apps.stopIgnoringSupportedVersion(catalogPackageName) } }
+    // An ignored patch update is only held while its release is the newest, so this lasts as long
+    val onStopIgnoringPatchUpdate = ignoredAppUpdates[packageName]
+        ?.let { { homeViewModel.apps.stopIgnoringPatchUpdate(packageName) } }
 
     // Accent color resolution order: bundle metadata (appIconColor) -> default. Read from every
     // source, a disabled one included, so the app keeps its color with nothing left to patch it.
@@ -203,7 +210,7 @@ fun InstalledAppInfoDialog(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshAppLinks()
     }
-    val changelogRequest = remember { mutableStateOf<BundleChangelogRequest?>(null) }
+    val changelogRequest = remember { mutableStateOf<AppChangelogRequest?>(null) }
     val showMountWarningDialog = remember { mutableStateOf(false) }
     val signatureConflict = remember { mutableStateOf<InstallViewModel.InstallState.Conflict?>(null) }
     val pendingMountWarningAction = remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -213,30 +220,22 @@ fun InstalledAppInfoDialog(
 
     // Bundle data
     val sources by homeViewModel.patchBundleRepository.sources.collectAsStateWithLifecycle()
-    // Only a remote source has a changelog to read the pending update from
-    val updateChangelogRequest = appUpdate
-        ?.takeIf { update -> sources.any { it.uid == update.bundleUid && it is RemotePatchBundle } }
-        ?.let {
-            BundleChangelogRequest(
-                bundleUid = it.bundleUid,
-                sinceVersion = it.patchedWithVersion,
-                subject = it.subject
-            )
-        }
-    val onShowUpdateChangelog: (() -> Unit)? = updateChangelogRequest?.let { request ->
-        { changelogRequest.value = request }
-    }
+    // "What's new" reads every remote source the app was patched from; only those have a changelog
     val appliedBundles by viewModel.appliedBundles.collectAsStateWithLifecycle()
-    val notesScope = rememberCoroutineScope()
-    val notesUid = appliedBundles.firstOrNull { bundle -> sources.any { it.uid == bundle.uid && it is RemotePatchBundle } }?.uid
-    val onShowPatchNotes: (() -> Unit)? = notesUid?.let { uid ->
-        {
-            notesScope.launch {
-                changelogRequest.value = BundleChangelogRequest(bundleUid = uid,
-                    subject = installedApp?.let { homeViewModel.apps.changelogSubject(it, uid) })
+    val changelogScope = rememberCoroutineScope()
+    val remoteUids = sources.filterIsInstance<RemotePatchBundle>().map { it.uid }.toSet()
+    val remoteUpdates = pendingUpdates.orEmpty().filter { it.bundleUid in remoteUids }
+    val changelogUids = (remoteUpdates.map { it.bundleUid } + appliedBundles.map { it.uid })
+        .filter { it in remoteUids }.distinct()
+    val showChangelog: () -> Unit = {
+        installedApp?.let { app ->
+            changelogScope.launch {
+                changelogRequest.value = homeViewModel.apps.appChangelogRequest(app, changelogUids, remoteUpdates)
             }
         }
     }
+    val onShowUpdateChangelog: (() -> Unit)? = showChangelog.takeIf { remoteUpdates.isNotEmpty() && installedApp != null }
+    val onShowPatchNotes: (() -> Unit)? = showChangelog.takeIf { changelogUids.isNotEmpty() && installedApp != null }
     val bundlesUsedSummary by viewModel.bundlesUsedSummary.collectAsStateWithLifecycle()
     val availablePatches by viewModel.availablePatches.collectAsStateWithLifecycle()
 
@@ -296,9 +295,13 @@ fun InstalledAppInfoDialog(
         }
     }
 
-    // Set back click handler
+    // Closes once the app is removed, record and all, which leaves nothing to show
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    LaunchedEffect(viewModel) {
+        viewModel.closeRequests.collect { currentOnDismiss() }
+    }
+
     SideEffect {
-        viewModel.onBackClick = onDismiss
         viewModel.onAppStateChanged = { pkg -> homeViewModel.apps.notifyAppStateChanged(pkg) }
     }
 
@@ -403,8 +406,8 @@ fun InstalledAppInfoDialog(
             )
         }
 
-        // What the pending patch update changed for this app
-        BundleChangelogHost(
+        // What the sources it was patched from changed for this app
+        AppChangelogHost(
             request = changelogRequest.value,
             sources = sources,
             onDismissRequest = { changelogRequest.value = null }
@@ -704,12 +707,23 @@ fun InstalledAppInfoDialog(
                     modifier = modifier
                 )
             }
+            // An install left waiting on a system dialog that is no longer on screen takes the
+            // place of Close, so it can be brought back or given up on
             val closeButton = @Composable { modifier: Modifier ->
-                AppDialogOutlinedButton(
-                    text = stringResource(R.string.close),
-                    onClick = onDismiss,
-                    modifier = modifier.fillMaxWidth()
-                )
+                if (installViewModel.installState.awaitsHiddenConfirmation()) {
+                    Box(modifier = modifier.fillMaxWidth()) {
+                        InstallConfirmationActions(
+                            onReopen = installViewModel::reopenInstaller,
+                            onCancel = installViewModel::cancelAwaitingInstall
+                        )
+                    }
+                } else {
+                    AppDialogOutlinedButton(
+                        text = stringResource(R.string.close),
+                        onClick = onDismiss,
+                        modifier = modifier.fillMaxWidth()
+                    )
+                }
             }
             // Stagger index counter: hero header is index 0, the banners always 1, so later indices
             // hold whatever banners show. They share the info's row, since an empty row of their
@@ -737,6 +751,7 @@ fun InstalledAppInfoDialog(
                                 installedApp = installedApp,
                                 supportedVersion = supportedVersion?.version,
                                 onStopIgnoringVersion = onStopIgnoringVersion,
+                                onStopIgnoringPatchUpdate = onStopIgnoringPatchUpdate,
                                 appliedPatches = appliedPatches,
                                 bundlesUsedSummary = bundlesUsedSummary,
                                 onShowPatchNotes = onShowPatchNotes,
@@ -1259,6 +1274,7 @@ private fun InfoSection(
     installedApp: InstalledApp,
     supportedVersion: String?,
     onStopIgnoringVersion: (() -> Unit)?,
+    onStopIgnoringPatchUpdate: (() -> Unit)?,
     appliedPatches: Map<Int, Set<String>>?,
     bundlesUsedSummary: String,
     onShowPatchNotes: (() -> Unit)?,
@@ -1376,13 +1392,27 @@ private fun InfoSection(
                 AppDialogOutlinedButton(text = stringResource(R.string.whats_new), onClick = show,
                     modifier = Modifier.fillMaxWidth())
             }
+            // Where a patch update that was turned down is taken back up again
             InfoSlot(bundlesUsedSummary.takeIf { it.isNotBlank() }) { summary ->
-                InfoRow(
-                    icon = Icons.Outlined.Source,
-                    label = stringResource(R.string.home_app_info_patch_source_used),
-                    value = summary,
-                    copyText = summary
-                )
+                val sourceUsedLabel = stringResource(R.string.home_app_info_patch_source_used)
+                if (onStopIgnoringPatchUpdate != null) {
+                    InfoRowWithAction(
+                        icon = Icons.Outlined.VisibilityOff,
+                        label = sourceUsedLabel,
+                        value = summary,
+                        copyText = summary,
+                        onAction = onStopIgnoringPatchUpdate,
+                        actionIcon = Icons.Outlined.Visibility,
+                        actionContentDescription = stringResource(R.string.stop_ignoring)
+                    )
+                } else {
+                    InfoRow(
+                        icon = Icons.Outlined.Source,
+                        label = sourceUsedLabel,
+                        value = summary,
+                        copyText = summary
+                    )
+                }
             }
 
             InfoSlot(appLinksStatus?.takeIf { it.hasSupportedLinks }) { status ->

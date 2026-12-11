@@ -6,6 +6,8 @@
 package app.morphe.manager.ui.screen.shared
 
 import androidx.annotation.PluralsRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,6 +15,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.morphe.manager.R
@@ -73,10 +77,11 @@ fun rememberInstallQueue(
     var queue by remember { mutableStateOf<List<InstallQueueRequest>>(emptyList()) }
     var active by remember { mutableStateOf<InstallQueueRequest?>(null) }
 
-    // Whether the current item put an installer dialog on screen. Ready on its own does not
-    // mean the user backed out of one, because install() only reaches Installing from a
-    // coroutine, leaving a just-started item in the same state as a dismissed one
-    var awaitedInstallerDialog by remember { mutableStateOf(false) }
+    // Whether the current item put an installer dialog on screen or began installing, either of
+    // which the user can back out of. Ready on its own does not mean the user backed out, because
+    // install() only reaches Installing from a coroutine, leaving a just-started item in the same
+    // state as a dismissed one
+    var awaitedUser by remember { mutableStateOf(false) }
     var completed by remember { mutableIntStateOf(0) }
     var skipped by remember { mutableIntStateOf(0) }
 
@@ -91,7 +96,7 @@ fun rememberInstallQueue(
         val next = queue.firstOrNull()
         if (next == null) {
             active = null
-            awaitedInstallerDialog = false
+            awaitedUser = false
             val installed = completed
             showSummary()
             onDrained(installed)
@@ -107,7 +112,7 @@ fun rememberInstallQueue(
         }
 
         active = next
-        awaitedInstallerDialog = false
+        awaitedUser = false
         val mountPackageName = when {
             next.builtForMount -> next.originalPackageName
             installViewModel.mountsByDefault() -> next.mountPackageName
@@ -137,12 +142,14 @@ fun rememberInstallQueue(
 
         val dialogShowing = installViewModel.installerUnavailableDialog != null ||
                 installViewModel.showInstallerSelectionDialog
-        if (dialogShowing) awaitedInstallerDialog = true
+        if (dialogShowing || installViewModel.installState is InstallViewModel.InstallState.Installing) {
+            awaitedUser = true
+        }
 
         when (val state = installViewModel.installState) {
             is InstallViewModel.InstallState.Ready -> {
-                // The dialog this item raised is gone and nothing began, so it was dismissed
-                if (awaitedInstallerDialog && !dialogShowing) {
+                // What this item raised is gone without a result, so the user backed out of it
+                if (awaitedUser && !dialogShowing) {
                     skipped++
                     current.onFailed(null)
                     active = null
@@ -182,6 +189,20 @@ fun rememberInstallQueue(
                     installViewModel.installState is InstallViewModel.InstallState.Installing
         ) {
             PulsingLogoWithCaption(caption = stringResource(R.string.installing_ellipsis))
+            // At the foot of the screen, where the footer of the screens it covers stands
+            AnimatedVisibility(
+                visible = installViewModel.installState.awaitsHiddenConfirmation(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = Defaults.SpaceMedium),
+                enter = Animations.fadeIn,
+                exit = Animations.fadeOut
+            ) {
+                InstallConfirmationActions(
+                    onReopen = installViewModel::reopenInstaller,
+                    onCancel = installViewModel::cancelAwaitingInstall
+                )
+            }
         }
     }
 
@@ -189,7 +210,7 @@ fun rememberInstallQueue(
         if (requests.isNotEmpty()) {
             queue = requests
             active = null
-            awaitedInstallerDialog = false
+            awaitedUser = false
             completed = 0
             skipped = 0
             installViewModel.resetInstallState()

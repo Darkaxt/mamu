@@ -24,6 +24,7 @@ import app.morphe.manager.domain.apk.*
 import app.morphe.manager.downloaders.ApkPublications
 import app.morphe.manager.domain.batch.BatchPatchCoordinator
 import app.morphe.manager.domain.selection.mergeNewlyAdded
+import app.morphe.manager.domain.selection.patchChangesSince
 import app.morphe.manager.domain.bundles.*
 import app.morphe.manager.domain.installer.InstallerManager
 import app.morphe.manager.domain.installer.InstallerFileProvider
@@ -1304,26 +1305,13 @@ class PatchFlow(
                     .filterKeys { it in currentBundleUids }
             }
 
+            // Saved patches the sources stopped carrying, listed read-only in the panel
+            var removedPatches: Map<Int, Set<String>> = emptyMap()
+
             // Use saved selections or create new ones
             val patches = if (savedSelections.isNotEmpty()) {
-                // Count patches before validation
-                val patchesBeforeValidation = savedSelections.values.sumOf { it.size }
-
                 // Validate saved selections against available patches
                 val validatedPatches = validatePatchSelection(savedSelections, bundlesMap)
-
-                // Count patches after validation
-                val patchesAfterValidation = validatedPatches.values.sumOf { it.size }
-
-                // Show toast if patches were removed
-                val removedCount = patchesBeforeValidation - patchesAfterValidation
-                if (removedCount > 0) {
-                    app.toast(app.resources.getQuantityString(
-                        R.plurals.home_app_info_repatch_cleaned_invalid_data,
-                        removedCount,
-                        removedCount.toString()
-                    ))
-                }
 
                 // The seen-patch snapshot is what tells a genuinely new patch from one the
                 // user deselected, and the saved selection stands in for it on the first run,
@@ -1334,6 +1322,13 @@ class PatchFlow(
                         it.uid to patchSelectionRepository.getSeenPatches(configurationKey, it.uid)
                     }
                 }
+                // The panel lists them under their source, which says more than a count did
+                removedPatches = patchChangesSince(
+                    bundles = allBundles,
+                    saved = savedSelections,
+                    validated = validatedPatches,
+                    known = { uid -> seenByBundle[uid] ?: savedSelections[uid] }
+                ).removed
 
                 // Runs after validation, so patches the sources dropped never sneak back in
                 mergeNewlyAdded(
@@ -1388,7 +1383,7 @@ class PatchFlow(
             selection.configurationKey = configurationKey
             selection.open(selectedApp, availableBundles, mutedSources, globalHidden,
                 patches, validatedOptions, newPatchesMap, currentInstallerType, currentApkArchitecture,
-                allowIncompatible, failureContext)
+                allowIncompatible, failureContext, removed = removedPatches)
             showExpertModeDialog = true
         } else {
             // Simple Mode: collect patches from all enabled bundles, then either use the sole result directly

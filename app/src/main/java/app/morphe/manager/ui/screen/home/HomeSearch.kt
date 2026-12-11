@@ -13,9 +13,11 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -34,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
 import app.morphe.manager.ui.model.HomeAppItem
+import app.morphe.manager.ui.model.LeftOutApp
 import app.morphe.manager.ui.screen.shared.AppDialogTextField
 import app.morphe.manager.ui.screen.shared.Defaults
 import app.morphe.manager.ui.screen.shared.LocalDialogTextColor
@@ -110,9 +114,66 @@ private fun ShowHiddenAppsButton(
     )
 }
 
+/** How far a search result that is not on the home screen is faded, to tell it from one that is. */
+private const val OFF_HOME_CARD_ALPHA = 0.6f
+
+/** Heads a run of search results that are not on the home screen as it is. */
+@Composable
+private fun SearchSectionHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 4.dp)
+    )
+}
+
+/**
+ * A search result for an app the sources left out: its name over the sources that have patches
+ * for it, and a button bringing it to the home screen, which a tap on the card does as well.
+ *
+ * Dimmed as a hidden app is, as neither is on the home screen until it is brought back.
+ */
+@Composable
+private fun LeftOutSearchAppCard(
+    app: LeftOutApp,
+    onBring: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val label = stringResource(R.string.add)
+    AppCardLayout(
+        gradientColors = app.gradientColors,
+        onClick = onBring,
+        modifier = modifier.graphicsLayer { alpha = OFF_HOME_CARD_ALPHA }
+    ) {
+        AppCardContent(
+            packageName = app.packageName,
+            packageInfo = null,
+            displayName = app.displayName,
+            subtitle = app.sourceTitles.joinToString(", "),
+            gradientColors = app.gradientColors,
+            actions = {
+                FilledTonalIconButton(onClick = onBring) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = "$label ${app.displayName}"
+                    )
+                }
+            }
+        )
+    }
+}
+
+/**
+ * What ends the list: the hidden apps a search finds and the ones the sources left out, the way on
+ * when it finds nothing, and the row opening the hidden apps.
+ */
 internal fun LazyListScope.hiddenSearchAndShowHiddenItems(
     hiddenAppItems: List<HomeAppItem>,
     filteredHiddenItems: List<HomeAppItem>,
+    filteredLeftOutApps: List<LeftOutApp>,
     searchQuery: String,
     isSearchEmpty: Boolean,
     appActions: HomeAppActions,
@@ -121,15 +182,7 @@ internal fun LazyListScope.hiddenSearchAndShowHiddenItems(
 ) {
     if (filteredHiddenItems.isNotEmpty()) {
         item(key = "${keyPrefix}search_hidden_header") {
-            Text(
-                text = stringResource(R.string.hidden),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 4.dp)
-                    .animateItem()
-            )
+            SearchSectionHeader(stringResource(R.string.hidden), Modifier.animateItem())
         }
         itemsIndexed(
             items = filteredHiddenItems,
@@ -140,6 +193,22 @@ internal fun LazyListScope.hiddenSearchAndShowHiddenItems(
                 onUnhide = { appActions.onUnhideApp(item.id) },
                 onAppClick = { appActions.onAppClick(item) },
                 onShowPatches = { appActions.onShowPatches(item) },
+                modifier = Modifier.animateItem()
+            )
+        }
+    }
+
+    if (filteredLeftOutApps.isNotEmpty()) {
+        item(key = "${keyPrefix}search_left_out_header") {
+            SearchSectionHeader(stringResource(R.string.home_search_left_out), Modifier.animateItem())
+        }
+        itemsIndexed(
+            items = filteredLeftOutApps,
+            key = { _, app -> "${keyPrefix}left_out_${app.packageName}" }
+        ) { _, app ->
+            LeftOutSearchAppCard(
+                app = app,
+                onBring = { appActions.onBringLeftOutApp(app) },
                 modifier = Modifier.animateItem()
             )
         }

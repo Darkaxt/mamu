@@ -223,4 +223,8 @@
         <item quantity="one">Removed %s outdated patch from saved selection</item>
         <item quantity="other">Removed %s outdated patches from saved selection</item>
     </plurals>
+    <plurals name="expert_mode_removed_patches_skipped">
+        <item quantity="one">%s saved patch is no longer offered by this source. It will be skipped</item>
+        <item quantity="other">%s saved patches are no longer offered by this source. They will be skipped</item>
+    </plurals>
 </resources>

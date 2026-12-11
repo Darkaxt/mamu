@@ -9,6 +9,8 @@ import app.morphe.manager.data.room.apps.installed.InstallType
 import app.morphe.manager.data.room.apps.installed.InstalledApp
 import app.morphe.manager.domain.bundles.AppVersionStatus
 import app.morphe.manager.ui.model.HomeAppItem
+import app.morphe.manager.ui.model.homeAppItem
+import app.morphe.manager.ui.model.patchedAppItem
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -79,6 +81,16 @@ class HomeAppFilterModeTest {
         assertTrue(HomeAppFilterMode.INSTALLED.matches(item))
         assertFalse(HomeAppFilterMode.UNINSTALLED.matches(item))
         assertFalse(item.showsUpdateBadge)
+    }
+
+    @Test
+    fun `an app on the device that was never patched is installed and not patched`() {
+        val onDevice = homeAppItem().copy(isInstalledOnDevice = true)
+
+        assertTrue(HomeAppFilterMode.INSTALLED_NOT_PATCHED.matches(onDevice))
+        assertTrue(HomeAppFilterMode.INSTALLED.matches(onDevice))
+        assertFalse(HomeAppFilterMode.INSTALLED_NOT_PATCHED.matches(homeAppItem()))
+        assertFalse(HomeAppFilterMode.INSTALLED_NOT_PATCHED.matches(patchedAppItem()))
     }
 
     @Test
