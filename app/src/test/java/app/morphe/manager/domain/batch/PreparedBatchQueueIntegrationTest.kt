@@ -33,7 +33,7 @@ class PreparedBatchQueueIntegrationTest {
         resolver = koin.get(), workerRepository = koin.get(), patchBundleRepository = koin.get(),
         savedConfiguration = koin.get(),
         installedAppRepository = koin.get(), originalApkRepository = koin.get(),
-        installerManager = koin.get(), sessionInstaller = koin.get(),
+        installerManager = koin.get(), apkInstaller = koin.get(),
         scope = scope, knownPatchFailures = koin.get(), foregroundWork = koin.get(), json = koin.get())
 
     @Test fun preparedQueueLifecycle() = runBlocking {
