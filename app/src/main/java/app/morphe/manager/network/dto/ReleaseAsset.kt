@@ -10,6 +10,7 @@
 
 package app.morphe.manager.network.dto
 
+import app.morphe.manager.network.api.parseTimestamp
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -39,7 +40,10 @@ data class ReleaseAsset (
     val createdAtMillis: Long get() = createdAt.toInstant(ZoneOffset.UTC).toEpochMilli()
 }
 
-/** Release times remain UTC through manifest decoding and serialization. */
+/**
+ * The ISO-8601 date and time that manifests give a release time in. Handwritten manifests often add
+ * an offset such as `Z`, so one is accepted and converted to UTC.
+ */
 private object LocalDateTimeSerializer : KSerializer<LocalDateTime> {
     override val descriptor = PrimitiveSerialDescriptor("java.time.LocalDateTime", PrimitiveKind.STRING)
 

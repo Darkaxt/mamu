@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.*
@@ -440,4 +443,67 @@ fun AppDialogDropdownTextField(
             }
         }
     }
+}
+
+/**
+ * Secret field of a dialog, such as a token or a keystore password, kept in a [TextFieldState] and
+ * hidden until its visibility toggle shows it.
+ */
+@Composable
+fun AppDialogPasswordField(
+    state: TextFieldState,
+    modifier: Modifier = Modifier,
+    label: @Composable (TextFieldLabelScope.() -> Unit)? = null,
+    placeholder: @Composable (() -> Unit)? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    isError: Boolean = false,
+    enabled: Boolean = true,
+    showClearButton: Boolean = false
+) {
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
+
+    OutlinedSecureTextField(
+        state = state,
+        label = label,
+        placeholder = placeholder,
+        leadingIcon = leadingIcon,
+        trailingIcon = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(end = 4.dp)
+            ) {
+                IconButton(
+                    onClick = { passwordVisible = !passwordVisible },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = if (passwordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        contentDescription = if (passwordVisible) {
+                            stringResource(R.string.settings_system_hide_password_field)
+                        } else {
+                            stringResource(R.string.settings_system_show_password_field)
+                        }
+                    )
+                }
+                if (showClearButton && state.text.isNotBlank()) {
+                    IconButton(
+                        onClick = { state.clearText() },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Clear,
+                            contentDescription = stringResource(R.string.clear)
+                        )
+                    }
+                }
+            }
+        },
+        isError = isError,
+        enabled = enabled,
+        textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(Defaults.CornerMedium),
+        colors = morpheDialogTextFieldColors(dialogTextColor())
+    )
 }

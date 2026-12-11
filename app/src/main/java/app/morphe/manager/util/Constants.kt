@@ -6,6 +6,7 @@
 package app.morphe.manager.util
 
 import app.morphe.manager.BuildConfig
+import java.net.URLEncoder
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
@@ -17,6 +18,9 @@ const val tag = LOG_TAG
 
 /** Log tag of a patching run, apart from the rest of the manager. */
 const val PATCHER_LOG_TAG = "Morphe Patcher"
+
+/** Stands in for the version of an APK that does not declare one, which is still patchable. */
+const val UNSPECIFIED_VERSION = "unspecified"
 
 // Code hosts a source or a release can live on
 
@@ -83,6 +87,15 @@ const val MORPHE_WEBSITE_URL = "https://$MORPHE_WEBSITE_HOST"
 const val MORPHE_API_URL = "https://api.$MORPHE_WEBSITE_HOST"
 const val COMMUNITY_PATCHES_URL = "https://morphe-patches.software"
 
+/**
+ * [COMMUNITY_PATCHES_URL] opened on what it finds for [search], so an app looked for here does
+ * not have to be typed in again there. The whole list where [search] is blank.
+ */
+fun communityPatchesUrl(search: String = ""): String {
+    val query = search.trim().ifEmpty { return COMMUNITY_PATCHES_URL }
+    return "$COMMUNITY_PATCHES_URL/?search=${URLEncoder.encode(query, Charsets.UTF_8.name())}"
+}
+
 /** Sent on every request to [MORPHE_API_URL]. */
 const val MORPHE_USER_AGENT = "Morphe-Manager/${BuildConfig.VERSION_CODE}"
 
@@ -97,6 +110,12 @@ const val ADD_SOURCE_PATH = "/add-source"
 
 const val BLOCKED_SOURCES_URL = "$MORPHE_API_URL/v2/blocked-sources"
 
+
+/**
+ * Summaries of what the contributors at [PEOPLE_URL] did, translated: one file of them for each
+ * language, at /<locale>.json.
+ */
+const val PEOPLE_SUMMARIES_URL = "$MORPHE_API_URL/v2/people-summaries"
 
 // Timings
 

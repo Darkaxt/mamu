@@ -73,7 +73,6 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import org.koin.core.component.inject
 import java.io.File
-import java.io.IOException
 import java.util.UUID
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -96,6 +95,7 @@ class PatcherViewModel(
     private val patchOptionsPrefs: PatchOptionsPreferencesManager by inject()
     private val originalApkRepository: OriginalApkRepository by inject()
     private val installerManager: InstallerManager by inject()
+    private val updateDelivery: app.morphe.manager.notification.UpdateNotificationDelivery by inject()
     private val savedStateHandle: SavedStateHandle = get()
 
     private var savedPatchedApp by savedStateHandle.saveableVar { false }
@@ -537,7 +537,7 @@ class PatcherViewModel(
     val showLongStepWarning: StateFlow<Boolean> = patchRun.showLongStepWarning
 
     /** Notification and tour prompts raised after a successful install or export. */
-    val postPatchPrompts = PostPatchPrompts(app, prefs, viewModelScope)
+    val postPatchPrompts = PostPatchPrompts(prefs, updateDelivery, viewModelScope)
 
     init {
         restoreOutcome()
@@ -784,34 +784,6 @@ class PatcherViewModel(
             return@withContext true
         }
 
-        // Delete old version file if it exists and is different
-        val existingApp = installedAppRepository.get(finalPackageName)
-        if (existingApp != null && existingApp.version != finalVersion) {
-            val oldFile = fs.getPatchedAppFile(finalPackageName, existingApp.version)
-            if (oldFile.exists()) {
-                oldFile.delete()
-                Log.d(PATCHER_LOG_TAG, "Deleted old patched app file: ${oldFile.name}")
-            }
-        }
-
-        // Save new version
-        val savedCopy = fs.getPatchedAppFile(finalPackageName, finalVersion)
-        if (savePatchedEnabled) {
-            try {
-                savedCopy.parentFile?.mkdirs()
-                // Staged, so a reader that refreshes while the copy runs never opens a half
-                // written archive at the path the app already reports as the saved build
-                copyThroughStaging(outputFile, savedCopy)
-            } catch (error: IOException) {
-                if (installType == InstallType.SAVED) {
-                    Log.e(PATCHER_LOG_TAG, "Failed to copy patched APK for later", error)
-                    return@withContext false
-                } else {
-                    Log.w(PATCHER_LOG_TAG, "Failed to update saved copy for $finalPackageName", error)
-                }
-            }
-        }
-
         val metadata = buildExportMetadata(patchedPackageInfo ?: packageInfo)
         withContext(Dispatchers.Main) {
             exportMetadata = metadata
@@ -829,15 +801,21 @@ class PatcherViewModel(
             it.key in recipe.selection[it.sourceUid].orEmpty()
         } } ?: producedClone(finalPackageName, sanitizedSelection, scopedBundlesForSelection)
 
-        installedAppRepository.addOrUpdate(
-            finalPackageName,
-            packageName,
-            isClone,
-            finalVersion,
-            installType,
-            sanitizedSelection,
-            selectionPayload
+        // The repository keeps the copy (when patched APKs are saved) and drops the previous version's
+        val savedCopy = installedAppRepository.recordPatchedBuild(
+            apk = outputFile,
+            currentPackageName = finalPackageName,
+            originalPackageName = packageName,
+            isClone = isClone,
+            version = finalVersion,
+            installType = installType,
+            patchSelection = sanitizedSelection,
+            selectionPayload = selectionPayload
         )
+        if (installType == InstallType.SAVED && savedCopy == null) {
+            Log.e(PATCHER_LOG_TAG, "Failed to keep the patched APK for later")
+            return@withContext false
+        }
 
         persistConfiguration(
             // A copy keeps a configuration of its own, while the app's install reads and writes
@@ -850,7 +828,7 @@ class PatcherViewModel(
         appliedSelection = sanitizedSelection
         appliedOptions = sanitizedOptions
 
-        savedPatchedApp = savedPatchedApp || installType == InstallType.SAVED || savedCopy.exists()
+        savedPatchedApp = savedPatchedApp || installType == InstallType.SAVED || savedCopy?.exists() == true
         true
     }
 

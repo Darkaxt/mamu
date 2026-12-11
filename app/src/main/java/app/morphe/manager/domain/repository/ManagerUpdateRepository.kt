@@ -6,6 +6,7 @@
 package app.morphe.manager.domain.repository
 
 import app.morphe.manager.data.platform.Filesystem
+import app.morphe.manager.domain.manager.PreferencesManager
 import app.morphe.manager.network.api.ReleaseAPI
 import app.morphe.manager.network.dto.AppUpdateCheck
 import app.morphe.manager.network.dto.ReleaseAsset
@@ -31,8 +32,9 @@ class ManagerUpdateRepository internal constructor(
     private val assetDownloader: AssetDownloader? = null,
     private val tempDir: File? = null
 ) {
-    constructor(releaseAPI: ReleaseAPI, assetDownloader: AssetDownloader, fs: Filesystem) :
-        this(releaseAPI::checkAppUpdate, System::currentTimeMillis, assetDownloader, fs.tempDir)
+    // The channel is read on every check, so switching it never waits on a reused result for long
+    constructor(releaseAPI: ReleaseAPI, assetDownloader: AssetDownloader, prefs: PreferencesManager, fs: Filesystem) :
+        this({ releaseAPI.checkAppUpdate(prefs.useManagerPrereleases.get()) }, System::currentTimeMillis, assetDownloader, fs.tempDir)
 
     /**
      * Where [download] stages the update for the installer. The directory is wiped on every

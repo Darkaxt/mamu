@@ -48,7 +48,7 @@
     <string name="mpp_import_unreadable">ይህ ፋይል ሊነበብ አይችልም</string>
     <string name="incoming_file_not_patch_source">ይህ ፋይል የፓች ምንጭ አይደለም</string>
     <!-- Home Screen - Update Notifications -->
-    <string name="home_update_available">የMorphe ማዘመኛ ይገኛል</string>
+    <string name="home_update_available">የMamu ማዘመኛ ይገኛል</string>
     <string name="home_update_available_subtitle">አዲስ ስሪት ለመጫን ዝግጁ ነው</string>
     <string name="home_blocked_source_title">የተከለከለ የፓች ምንጭ ተገኝቷል</string>
     <string name="home_blocked_source_subtitle">ለመገምገም እና ለማስወገድ ይጫኑ</string>
@@ -77,6 +77,7 @@
     <string name="list_sort_name_desc">ስም (Z–A)</string>
     <string name="home_app_filter_all">ሁሉም</string>
     <string name="home_app_filter_not_patched">ያልተስተካከለ</string>
+    <string name="home_app_filter_installed_not_patched">የተጫነ፣ ያልተስተካከለ</string>
     <string name="home_app_filter_clones">ቅጂዎች</string>
     <string name="home_app_grouping_none">ምንም</string>
     <string name="home_app_sort_manual_hint">አንድን መተግበሪያ ለረጅም ጊዜ ተጭነው ይያዙ፣ ከዚያም የቅደም ተከተል ማስተካከያ ቁልፉን ይጫኑ</string>
@@ -86,6 +87,8 @@
     <string name="home_no_apps_title">ምንም መተግበሪያዎች የሉም</string>
     <string name="home_no_apps_subtitle">በ%s ውስጥ የፓች ምንጭ ያክሉ ወይም ያለውን ያብሩ</string>
     <string name="home_no_apps_search_subtitle">ከ\"%s\" ጋር የሚዛመዱ ምንም አፖች የሉም</string>
+    <!-- Heads the apps a search finds that the user left out of the sources having patches for them -->
+    <string name="home_search_left_out">ከምንጮችዎ ውጭ የቀሩ</string>
     <string name="home_all_apps_hidden_title">ሁሉም መተግበሪያዎች ተደብቀዋል</string>
     <string name="home_all_apps_hidden_subtitle">ሁሉንም መተግበሪያዎች ከቤት ስክሪኑ ላይ ደብቀዋል</string>
     <string name="home_no_apps_filter_title">ከዚህ ማጣሪያ ጋር የሚዛመዱ መተግበሪያዎች የሉም</string>
@@ -213,8 +216,8 @@
     <string name="sources_management_metadata_unavailable_hint">የርቀት ሜታዳታ ፋይሉ አይገኝም። ከተጫነው ባንድል ጋር ፓች ማድረግ አሁንም ይሰራል፣ ነገር ግን ለዚህ ምንጭ አውቶ-አፕዴት ተዘግቷል</string>
     <string name="sources_management_metadata_unavailable_hint_missing">የፓች ባንድሉን ማውረድ አልተቻለም። የምንጭ URL ስህተት ሊሆን ይችላል ወይም ፋይሉ የለም</string>
     <string name="sources_management_metadata_unavailable_hint_missing_editable">የፓች ባንድሉ ሊወርድ አልቻለም። የምንጩ URL ስህተት ሊሆን ይችላል ወይም ፋይሉ የለም። ለመቀየር ይጫኑ</string>
-    <string name="sources_management_outdated_manager_badge">Morpheን ያዘምኑ</string>
-    <string name="sources_management_outdated_manager_hint">ይህ ምንጭ ለፓቸር %1$s የተገነባ ነው፣ ነገር ግን Mamu %2$s ፓቸር %3$sን ያካትታል። ለመጠቀም Morpheን አዘምን</string>
+    <string name="sources_management_outdated_manager_badge">Mamuን ያዘምኑ</string>
+    <string name="sources_management_outdated_manager_hint">ይህ ምንጭ ለፓቸር %1$s የተገነባ ነው፣ ነገር ግን Mamu %2$s ፓቸር %3$sን ያካትታል። ለመጠቀም Mamuን አዘምን</string>
     <string name="sources_management_held_back_badge">ተበላሽቷል</string>
     <string name="sources_management_held_back_hint">ይህ ምንጭ በሚጫንበት ጊዜ Mamu እንዲበላሽ አድርጓል፣ ስለዚህ ተዘልሏል። እንደገና ለመሞከር ያዘምኑት ወይም እንደገና ያስመጡት</string>
     <string name="sources_management_signed_by">የተፈረመው በ</string>
@@ -465,12 +468,12 @@
     <string name="adaptive_icon_themed">ገጽታ ያለው</string>
     <string name="adaptive_icon_background_color">የጀርባ ቀለም</string>
     <string name="adaptive_icon_reset_transform">ቦታን እና መጠንን ወደ ነበረበት መልስ</string>
-    <string name="adaptive_icon_no_transparency_warning">ይህ ምስል ምንም ግልጽ ፒክሰሎች የሉትም፣ ስለዚህ የቲም እና የማሳወቂያ አዶዎች የMorphe ሎጎን ይጠቀማሉ</string>
+    <string name="adaptive_icon_no_transparency_warning">ይህ ምስል ምንም ግልጽ ፒክሰሎች የሉትም፣ ስለዚህ የቲም እና የማሳወቂያ አዶዎች የMamu ሎጎን ይጠቀማሉ</string>
     <string name="adaptive_icon_created_success">አዳፕቲቭ አይኮን በስኬት ተፈጥሯል</string>
     <string name="adaptive_icon_creation_failed">አዳፕቲቭ አይኮንን መፍጠር አልተቻለም</string>
     <string name="adaptive_icon_guide">የአይኮን ፈጠራ መመሪያ</string>
     <string name="adaptive_icon_guide_png_title">ግልጽ የጀርባ ቀለም ያለው PNG ይጠቀሙ</string>
-    <string name="adaptive_icon_guide_png_body">በግልጽ ዳራ ላይ ያለ ሎጎ የተሻለ ሆኖ ይሰራል፣ የዳራው ቀለም ደግሞ ከታች ይመረጣል። ግልጽነት የሌለው ምስል ግን አዶውን ሙሉ በሙሉ ይሞላዋል፣ በዚህ ጊዜ የቲም እና የማሳወቂያ አዶዎች የMorphe ሎጎን ይጠቀማሉ።</string>
+    <string name="adaptive_icon_guide_png_body">በግልጽ ዳራ ላይ ያለ ሎጎ የተሻለ ሆኖ ይሰራል፣ የዳራው ቀለም ደግሞ ከታች ይመረጣል። ግልጽነት የሌለው ምስል ግን አዶውን ሙሉ በሙሉ ይሞላዋል፣ በዚህ ጊዜ የቲም እና የማሳወቂያ አዶዎች የMamu ሎጎን ይጠቀማሉ።</string>
     <string name="adaptive_icon_guide_safe_zones_title">ደህንነታቸው የተጠበቁ ቀጠናዎች</string>
     <string name="adaptive_icon_guide_safe_zones_body">መስመሩ የላንቸርዎን አዶ ቅርጽ ያሳያል፣ ከእሱ ውጭ ያለ ማንኛውም ነገር ይቆረጣል። ሌሎች ላንቸሮች ሌሎች ቅርጾችን ይጠቀማሉ፣ ስለዚህ ሁሉንም ቅርጾች በሚያሳየው በሰረዘው ክበብ ውስጥ አስፈላጊ ዝርዝሮችን ያስቀምጡ።</string>
     <string name="adaptive_icon_guide_notification_title">የማሳወቂያ አይኮን</string>
@@ -662,6 +665,7 @@
     <string name="patcher_logs_lost">የሎግ ውጤት መተግበሪያው እንደገና ሲነሳ አይቀመጥም</string>
     <string name="patcher_long_step_warning">ይህ ደረጃ የተወሰነ ጊዜ ሊወስድ ይችላል። እባክዎ ይጠብቁ…</string>
     <string name="patcher_installing_subtitle">ለመጀመር ጥቂት ቀርቶናል! 🎸</string>
+    <string name="patcher_awaiting_installer_subtitle">የስርዓቱ ጫኝ ይጠበቃል</string>
     <string name="patcher_success_title">ሁሉም ተጠናቋል! 🎉</string>
     <string name="patcher_success_subtitle">የእርስዎ መተግበሪያ ተስተካክሏል እና ተጭኗል!</string>
     <string name="patcher_mounted_subtitle">መተግበሪያዎ ተስተካክሏል እና ተገጥሟል!</string>
@@ -669,6 +673,9 @@
     <string name="patcher_failed_title">ኦፕስ! የሆነ ስህተት ተከስቷል</string>
     <string name="patcher_failed_dialog_title">ፓቺንግ አልተሳካም</string>
     <string name="patcher_error_details">የስህተቱ ዝርዝሮች</string>
+    <string name="patcher_report_title">የፓቺንግ ሪፖርት</string>
+    <string name="patcher_report_warnings">ማስጠንቀቂያዎች</string>
+    <string name="patcher_report_no_warnings">ምንም ማስጠንቀቂያዎች የሉም</string>
     <string name="patcher_change_patches">ፓቾችን ይቀይሩ</string>
     <string name="patcher_unknown_error">ያልታወቀ ስህተት ተከስቷል</string>
     <string name="patcher_split_step_extracting">የተከፋፈሉ APKዎችን በማውጣት ላይ</string>
@@ -693,7 +700,7 @@
     <string name="patcher_patches_excluded_for_installer">ለዚህ የጫኚ ዘዴ አይገኝም እና ተገልሏል: %s</string>
     <string name="patcher_storage_permission_dialog_title">የማከማቻ መንገድን ማግኘት አልተቻለም</string>
     <string name="patcher_incompatible_patcher_title">ማዘመኛ ያስፈልጋል</string>
-    <string name="patcher_incompatible_patcher_description">ምንጩ &lt;b&gt;%1$s&lt;/b&gt; ፓቸር &lt;b&gt;%2$s&lt;/b&gt; ወይም ከዚያ በላይ ይፈልጋል። ለመጠቀም Morpheን ያዘምኑ</string>
+    <string name="patcher_incompatible_patcher_description">ምንጩ &lt;b&gt;%1$s&lt;/b&gt; ፓቸር &lt;b&gt;%2$s&lt;/b&gt; ወይም ከዚያ በላይ ይፈልጋል። ለመጠቀም Mamuን ያዘምኑ</string>
     <string name="patcher_storage_permission_description_api30">አንዱ ወይም ከዚያ በላይ የፓች አማራጮች Mamu ሊያነባቸው የማይችላቸውን መንገዶች ያመለክታሉ። የማከማቻ መዳረሻን ይፍቀዱ እና ቁልፉን ይጫኑ ከዚያም ፓቺንግ በራሱ ይጀምራል</string>
     <string name="patcher_storage_permission_description_legacy">አንድ ወይም ከዚያ በላይ የፓች አማራጮች ሊደረሱባቸው የማይችሉ መንገዶችን ያመለክታሉ። እባክዎን በፓች አማራጮች ውስጥ መንገዶቹን ያዘምኑ እና እንደገና ይሞክሩ</string>
     <string name="patcher_storage_permission_grant">የማከማቻ ፈቃድ ይስጡ</string>
@@ -773,7 +780,6 @@
     <!-- Patcher Screen - Other hidden strings -->
     <string name="applying_patches">ፓቾች እየተተገበሩ ነው</string>
     <string name="failed_to_execute_patch">%sን ለመተግበር አልተሳካም</string>
-    <string name="patched_app_save_failed_toast">የተፓች አፑን ለማስቀመጥ አልተሳካም</string>
     <string name="plugin_activity_dialog_body">በዚህ ፕለጊን ለመቀጠል የተጠቃሚ መስተጋብር ያስፈልጋል</string>
     <string name="patcher_process_killed_message">ሲስተሙ ፓቸሩን ሳይጨርስ አቋርጦታል፣ አብዛኛውን ጊዜ ይህ የሚሆነው ሜሞሪን ነፃ ለማድረግ ነው። ሌሎች አፕሊኬሽኖችን ይዝጉ እና እንደገና ይሞክሩ</string>
     <!-- Shown once Mamu is back after it was closed in the middle of patching, for a reason other than low memory. -->
@@ -882,7 +888,7 @@
     <!-- Settings - Appearance Tab - Language Selector -->
     <string name="settings_appearance_app_language">የመተግበሪያ ቋንቋ</string>
     <string name="settings_appearance_app_language_current">የአሁኑ ቋንቋ</string>
-    <string name="settings_appearance_translate">Morpheን ለመተርጎም ይርዱ</string>
+    <string name="settings_appearance_translate">Mamuን ለመተርጎም ይርዱ</string>
     <string name="settings_appearance_translations_info_title">የአንዳንድ ቋንቋዎች ትርጉሞች ሊጠፉ ወይም ያልተሟሉ ሊሆኑ ይችላሉ</string>
     <!-- Settings - Appearance Tab - Interface Scale -->
     <string name="settings_appearance_ui_scale">የኢንተርፌስ መጠን</string>
@@ -981,12 +987,12 @@
     <!-- Notification content -->
     <string name="notification_bundle_update_title">አዳዲስ ፓቾች ይገኛሉ</string>
     <string name="notification_update_text">ስሪት %s ለማውረድ ዝግጁ ነው</string>
-    <string name="notification_bundle_update_text_unversioned">Morpheን ለመክፈት እና ለማዘመን ይጫኑ</string>
+    <string name="notification_bundle_update_text_unversioned">Mamuን ለመክፈት እና ለማዘመን ይጫኑ</string>
     <string name="notification_permission_dialog_title">ማሳወቂያዎችን ይፍቀዱ</string>
     <string name="notification_permission_dialog_description">በጀርባ ዝመናዎች ሲኖሩ ለማሳወቅ Mamu የማሳወቂያ ፍቃድ ያስፈልገዋል</string>
     <string name="notification_post_patch_dialog_title">ማሻሻያዎች ሲኖሩ እንዲያሳውቅዎት ይፈልጋሉ?</string>
-    <string name="notification_channel_manager_updates">የMorphe ዝማኔዎች</string>
-    <string name="notification_channel_manager_updates_description">ስለ አዳዲስ የMorphe ስሪቶች የሚላኩ ማሳወቂያዎች</string>
+    <string name="notification_channel_manager_updates">የMamu ዝማኔዎች</string>
+    <string name="notification_channel_manager_updates_description">ስለ አዳዲስ የMamu ስሪቶች የሚላኩ ማሳወቂያዎች</string>
     <string name="notification_channel_patch_updates">የፓች ዝማኔዎች</string>
     <string name="notification_channel_patch_updates_description">ስለ አዳዲስ የፓች ስሪቶች የሚላኩ ማሳወቂያዎች</string>
     <string name="notification_channel_patcher_description">Mamu በጀርባ አንድን መተግበሪያ ፓች በሚያደርግበት ጊዜ ይታያል</string>
@@ -995,7 +1001,7 @@
     <string name="notification_channel_mounted_apps">የተጫኑ መተግበሪያዎች</string>
     <string name="notification_channel_mounted_apps_description">ሌላ ስሪት የተጫነውን መተግበሪያ ሲተካ እና ማስተካከያው ከአሁን በኋላ የማይሰራምበት ጊዜ</string>
     <string name="notification_mount_replaced_title">%1$s ከአሁን በኋላ አልተስተካከለም</string>
-    <string name="notification_mount_replaced_text">v%1$s የተስተካከለውን v%2$s ተክቶታል። ለመመለስ Morpheን ይክፈቱ</string>
+    <string name="notification_mount_replaced_text">v%1$s የተስተካከለውን v%2$s ተክቶታል። ለመመለስ Mamuን ይክፈቱ</string>
     <!-- Settings - Advanced Tab - Expert settings Section -->
     <string name="settings_advanced_expert_mode">የባለሙያ ሁኔታ</string>
     <string name="settings_advanced_expert_mode_description">የላቁ የማስተካከያ ቅንብሮችን እና አማራጮችን ይከፍታል</string>
@@ -1003,23 +1009,27 @@
     <string name="settings_advanced_expert_mode_dialog_message">የባለሙያ ሁነታ ፓቾች እንዴት እንደሚተገበሩ የበለጠ ቁጥጥር ይሰጣል፣ ነገር ግን በባለሙያ ሁነታ ውስጥ ቅንብሮችን በተሳሳተ መንገድ ማዋቀር መተግበሪያው እንዳይሰራ ሊያደርግ ይችላል</string>
     <string name="settings_advanced_strip_unused_libs">ለመሳሪያው አርክቴክቸር ማመቻቸት</string>
     <string name="settings_advanced_strip_unused_libs_description">ያልተፈለጉ የnative libraries እና APK splitsን ከፓች ከተደረጉ አፕሊኬሽኖች እና ከተቀመጡ ኦሪጅናሎች ያስወግዳል</string>
-    <!-- Settings - Advanced Tab - GitHub PAT Settings -->
+    <!-- Settings - Advanced Tab - Access Token Settings -->
+    <string name="settings_advanced_access_tokens">የመግቢያ ቶከኖች</string>
     <string name="settings_advanced_github_pat_summary">የፑል ጥያቄ ምንጮችን እና የግል ማከማቻዎችን ይከፍታል</string>
     <string name="settings_advanced_github_pat_description">ለፑል ጥያቄ ምንጮች፣ ለግል ማከማቻዎች እና ለከፍተኛ የGitHub መጠን ገደብ</string>
+    <string name="settings_advanced_gitlab_pat_description">በግል GitLab ማከማቻዎች ውስጥ ላሉ ምንጮች</string>
     <string name="settings_advanced_github_pat_configured">ቶከኑ ተቀናብሯል</string>
-    <string name="settings_advanced_github_pat_create">በGitHub ላይ ቶከን ፍጠሩ</string>
-    <!-- "%s" is the GitHub scope name, keep it as is -->
-    <string name="settings_advanced_github_pat_create_description">የ%s ስኮፕ ቀድሞ ተመርጦ GitHubን ይከፍታል</string>
-    <string name="settings_advanced_github_pat_checking">ከGitHub ጋር በመፈተሽ ላይ…</string>
-    <!-- "%s" is the GitHub account name -->
-    <string name="settings_advanced_github_pat_account">በGitHub ውስጥ እንደ %s ተገብቷል</string>
-    <string name="settings_advanced_github_pat_rejected">GitHub ይህን ቶከን ውድቅ አድርጎታል። ጊዜው አብቅቶ ሊሆን ይችላል ወይም ተሰርዟል</string>
-    <string name="settings_advanced_github_pat_unreachable">ይህንን ቶከን ለማረጋገጥ GitHub ላይ መድረስ አልተቻለም</string>
+    <!-- "%s" is the name of the code host, GitHub or GitLab -->
+    <string name="settings_advanced_access_token_create">በ %s ላይ ቶከን ይፍጠሩ</string>
+    <!-- "%1$s" is the name of the code host, "%2$s" is its scope name, keep it as is -->
+    <string name="settings_advanced_access_token_create_description">%1$sን በ %2$s ስኮፕ አስቀድሞ በመምረጥ ይከፍታል</string>
+    <!-- "%s" is the name of the code host, GitHub or GitLab -->
+    <string name="settings_advanced_access_token_checking">በ %s እየተረጋገጠ ነው…</string>
+    <!-- "%1$s" is the name of the code host, "%2$s" is the account name -->
+    <string name="settings_advanced_access_token_account">በ %1$s ውስጥ እንደ %2$s ተገብቷል</string>
+    <!-- "%s" is the name of the code host, GitHub or GitLab -->
+    <string name="settings_advanced_access_token_rejected">%s ይህንን ቶከን ውድቅ አድርጎታል። ጊዜው አልፎ ሊሆን ይችላል ወይም ተሰርዟል</string>
+    <!-- "%s" is the name of the code host, GitHub or GitLab -->
+    <string name="settings_advanced_access_token_unreachable">ይህንን ቶከን ለማረጋገጥ %sን ማግኘት አልተቻለም</string>
     <string name="settings_advanced_github_pat_export_include_label">በቅንብሮች ኤክስፖርት ውስጥ አካትት</string>
-    <!-- "PAT" is a GitHub Personal Access Token, keep it in English because GitHub has no localized UI -->
-    <string name="settings_advanced_github_pat_export_include_supporting">ይህንን PAT ወደ ተላከው የMorphe ቅንብሮች ውስጥ ይጨምራል</string>
-    <!-- "PAT" is a GitHub Personal Access Token, keep it in English because GitHub has no localized UI -->
-    <string name="settings_advanced_github_pat_export_warning">የእርስዎን PAT አያጋሩ። በቅንብሮች ኤክስፖርት ውስጥ ካካተቱት፣ ፋይሉ ቶክኑን ስለሚይዝ በሚስጥር ይያዙት</string>
+    <string name="settings_advanced_access_token_export_include_supporting">ቶከኖቻዎን ወደ ተላከው የMamu ቅንብሮች ይጨምራል</string>
+    <string name="settings_advanced_access_token_export_warning">ቶከኖቻዎን ለሌሎች አያጋሩ። በቅንብሮች ላክ ውስጥ ካካተቷቸው፣ ፋይሉ ቶከኖቹን ስለሚይዝ በሚስጥር ይያዙት</string>
     <!-- Settings - Advanced Tab - Patch Options Section -->
     <string name="settings_advanced_patch_options">የፓች አማራጮች</string>
     <string name="settings_advanced_patch_options_restart_message">የፓች አማራጮችን መቀየር ውጤታማ እንዲሆን መተግበሪያውን እንደገና ፓች ማድረግ ያስፈልጋል</string>
@@ -1101,7 +1111,7 @@ morphe_header_custom_dark.png
     <string name="settings_installation">ተከላ</string>
     <string name="installer_title">ጫኚን ይምረጡ</string>
     <string name="installer_internal_description">የአንድሮይድ ፓኬጅ ጫኚን ይጠቀማል</string>
-    <string name="installer_play_store_description">የስርዓቱን ጫኝ ይጠቀማል እና Google Play Storeን እንደ ጭነት ምንጭ ያደርጋል</string>
+    <string name="installer_play_store_description">የስርዓቱን ጫኝ ይጠቀማል እና Google Play Storeን እንደ ጭነት ምንጭ እንዲያደርግ ይጠይቃል</string>
     <string name="installer_root_description">በroot በዝምታ ይጫናል</string>
     <string name="installer_root_play_store_description">በroot በዝምታ ይጭናል እና Google Play Storeን እንደ ጭነት ምንጭ ያደርጋል</string>
     <string name="installer_shizuku_description">በShizuku ወይም Sui በመጠቀም በዝምታ ይጭናል</string>
@@ -1127,6 +1137,7 @@ morphe_header_custom_dark.png
     <string name="installer_hint_conflict_permissions_unremovable">እነዚህ መተግበሪያዎች ከዚህ መተግበሪያ ጋር ፈቃዶችን ይጋራሉ ነገር ግን የተለያየ ፊርማ አላቸው፦ %s። አንዳንዶቹን ከዚህ ማስወገድ አይቻልም፣ ስለዚህ ይህንን መተግበሪያ በራሱ የጥቅል ስም ስር ይጫኑት</string>
     <string name="installer_confirm_notification_title">የመጫን ሂደቱን ያረጋግጡ</string>
     <string name="installer_confirm_notification_text">የተፓች የተደረገውን መተግበሪያ መጫን ለመጨረስ ይጫኑ</string>
+    <string name="installer_reopen">ጫኙን ይክፈቱ</string>
     <string name="installer_external_launched">%s እየተከፈተ ነው…</string>
     <string name="installer_external_timeout">%s ተከላውን አላረጋገጠም። ሌላውን መተግበሪያ አረጋግጠው እንደገና ይሞክሩ</string>
     <string name="installer_external_success">%s ተከላው ስኬታማ እንደሆነ ሪፖርት አድርጓል</string>
@@ -1175,7 +1186,7 @@ morphe_header_custom_dark.png
     <string name="installer_shizuku_install_fail_with_details">"የShizuku ጭነት አልተሳካም: %1$s
 
 ዝርዝሮች: %2$s"</string>
-    <string name="installer_shizuku_error_permission">የShizuku ፈቃድ የለም። ለMorphe ፈቃድ ይስጡ እና እንደገና ይሞክሩ</string>
+    <string name="installer_shizuku_error_permission">የShizuku ፈቃድ የለም። ለMamu ፈቃድ ይስጡ እና እንደገና ይሞክሩ</string>
     <string name="installer_shizuku_error_timeout">Shizuku የጭነት ውጤት አልመለሰም። አሁንም እየሰራ መሆኑን ያረጋግጡ እና እንደገና ይሞክሩ</string>
     <string name="installer_shizuku_error_downgrade">Android ይህንን አግዶታል፣ የተጫነውን መተግበሪያ ወደ ዝቅተኛ ስሪት ስለሚቀይረው ነው</string>
     <string name="installer_shizuku_error_signature">የተጫነው መተግበሪያ የተለየ ፊርማ ስላለው Android ይህንን አግዶታል</string>
@@ -1186,7 +1197,7 @@ morphe_header_custom_dark.png
     <string name="settings_system_battery_optimization_description">መተግበሪያው በትንሹ ሲሆን ፓቸሩ እንዲሠራ ያደርጋል</string>
     <string name="settings_system_process_runtime">የፓቸር ራንታይም</string>
     <string name="settings_system_jvm_runtime_enable">የተቀረጸ VM ይጠቀሙ</string>
-    <string name="settings_system_jvm_runtime_description">በMorphe የራሱ Java VM ውስጥ ያሉ ፓቾች፣ ብዙ ሜሞሪ ሊጠቀሙ ይችላሉ። የAndroid ራንታይምን ለመጠቀም ያጥፉት</string>
+    <string name="settings_system_jvm_runtime_description">በMamu የራሱ Java VM ውስጥ ያሉ ፓቾች፣ ብዙ ሜሞሪ ሊጠቀሙ ይችላሉ። የAndroid ራንታይምን ለመጠቀም ያጥፉት</string>
     <string name="settings_system_jvm_runtime_unavailable">የARM ወይም የ64-bit x86 መሳሪያ ያስፈልገዋል</string>
     <string name="settings_system_patcher_completion_sound">የማጠናቀቂያ ድምጽ</string>
     <string name="settings_system_patcher_completion_sound_description">ፓቺንግ ሲያበቃ ለስኬት ወይም ለውድቀት የተለየ ቶን ያጫውታል</string>
@@ -1227,9 +1238,9 @@ morphe_header_custom_dark.png
     <string name="settings_system_export_keystore_failed">የኪይስቶር ኤክስፖርት ማድረግ አልተቻለም</string>
     <string name="settings_system_show_password_field">የይለፍ ቃሉን አሳይ</string>
     <string name="settings_system_hide_password_field">የይለፍ ቃሉን ደብቅ</string>
-    <string name="settings_system_morphe_settings">የMorphe ቅንብሮች</string>
-    <string name="settings_system_import_manager_settings_description">የMorphe ቅንብሮችዎን ምትኬ ያስቀምጣል እንዲሁም ይመልሳል</string>
-    <string name="settings_system_export_manager_settings_title">የMorphe ቅንብሮችን ላክ</string>
+    <string name="settings_system_morphe_settings">የMamu ቅንብሮች</string>
+    <string name="settings_system_import_manager_settings_description">የMamu ቅንብሮችዎን ምትኬ ያስቀምጣል እንዲሁም ይመልሳል</string>
+    <string name="settings_system_export_manager_settings_title">የMamu ቅንብሮችን ላክ</string>
     <string name="settings_system_export_manager_settings_description">የመረጧቸውን ቅንብሮች ወደ ፋይል ያስቀምጣል</string>
     <string name="settings_system_import_manager_settings_file_description">ቅንብሮችን ከባክአፕ ፋይል ወደ መልሶ ያስገባል</string>
     <string name="settings_system_auto_backup">ራስ-ሰር ባክአፕ</string>
@@ -1237,21 +1248,21 @@ morphe_header_custom_dark.png
     <string name="settings_system_auto_backup_now">አሁን ባክአፕ ያድርጉ</string>
     <string name="settings_system_auto_backup_saved">ባክአፕ ተቀምጧል</string>
     <string name="settings_system_auto_backup_interval_description">Mamu ቀጣዩን ቅጂ ከመሥራቱ በፊት ከአንድ ቅጂ በኋላ ቢያንስ ይህን ያህል ጊዜ ይጠብቃል</string>
-    <string name="settings_system_auto_backup_description">የMorphe ቅንብሮችዎን እርስዎ በሚመርጡት ፎልደር ውስጥ ያስቀምጣል</string>
+    <string name="settings_system_auto_backup_description">የMamu ቅንብሮችዎን እርስዎ በሚመርጡት ፎልደር ውስጥ ያስቀምጣል</string>
     <string name="settings_system_auto_backup_last">የመጨረሻው ባክአፕ፦ %s</string>
     <string name="settings_system_auto_backup_folder">ፎልደር</string>
-    <string name="settings_system_auto_backup_folder_name">የMorphe መጠባበቂያዎች</string>
+    <string name="settings_system_auto_backup_folder_name">የMamu መጠባበቂያዎች</string>
     <string name="settings_system_auto_backup_folder_failed">ይህንን ፎልደር መጠቀም አልተቻለም: %s</string>
     <string name="settings_system_auto_backup_interval">የባክአፕ ድግግሞሽ</string>
     <string name="settings_system_auto_backup_signing_key">የፊርማ ቁልፍን አካትት</string>
     <string name="settings_system_auto_backup_signing_key_description">የተስተካከሉ አፕሊኬሽኖችን የሚፈርመውን ቁልፍ ከቅንብሮች ጎን ያስቀምጣል</string>
     <string name="settings_system_auto_backup_signing_key_warning_title">የፊርማ ቁልፉን ባክአፕ ማድረግ ይፈለጋል?</string>
     <string name="settings_system_auto_backup_signing_key_warning_message">ይህንን ፋይል የሚያገኝ ማንኛውም ሰው በተስተካከሉ አፕሊኬሽኖችዎ ላይ የሚጫኑ ማሻሻያዎችን መፈረም ይችላል። ፎልደሩን በሚስጥር ይጠብቁ እና ለራስዎ መሳሪያዎች ብቻ ያጋሩት</string>
-    <string name="settings_system_auto_backup_footer">አንድን ነገር ከቀየሩ በኋላ Morpheን ሲለቁ ቅጂ ይቀመጣል። አዳዲስ %s ይቀመጣሉ</string>
+    <string name="settings_system_auto_backup_footer">አንድን ነገር ከቀየሩ በኋላ Mamuን ሲለቁ ቅጂ ይቀመጣል። አዳዲስ %s ይቀመጣሉ</string>
     <string name="settings_system_auto_backup_failed">የመጨረሻው ባክአፕ ሊቀመጥ አልቻለም። ፎልደሩን እንደገና ይምረጡ</string>
-    <string name="settings_system_import_manager_settings_fail">የMorphe ቅንብሮችን ማስገባት አልተቻለም: %s</string>
-    <string name="settings_system_import_manager_settings_success">የMorphe ቅንብሮች ገብተዋል</string>
-    <string name="settings_system_import_manager_settings_mode_title">የMorphe ቅንብሮችን አስገባ</string>
+    <string name="settings_system_import_manager_settings_fail">የMamu ቅንብሮችን ማስገባት አልተቻለም: %s</string>
+    <string name="settings_system_import_manager_settings_success">የMamu ቅንብሮች ገብተዋል</string>
+    <string name="settings_system_import_manager_settings_mode_title">የMamu ቅንብሮችን አስገባ</string>
     <string name="settings_system_import_manager_settings_mode_description">የተገቡት ቅንብሮች እና ምንጮች እንዴት ተግባራዊ መሆን እንዳለባቸው ይምረጡ</string>
     <string name="settings_system_import_selections_mode_title">የፓች ምርጫዎችን አስገባ</string>
     <string name="settings_system_import_selections_mode_description">የተገቡት ምርጫዎች እና የፓች አማራጮች እንዴት ተግባራዊ መሆን እንዳለባቸው ይምረጡ</string>
@@ -1259,8 +1270,8 @@ morphe_header_custom_dark.png
     <string name="import_mode_replace_description">ከባክአፑ ጋር በትክክል ያስማማው። በባክአፑ ውስጥ የሌሉ ንጥሎች ይወገዳሉ</string>
     <string name="import_mode_merge_title">ካሉት ጋር አዋህድ</string>
     <string name="import_mode_merge_description">የጎደሉትን ነገሮች ከባክአፑ ያክሉ። ነባር ነገሮች ሳይቀየሩ ይቀጥላሉ</string>
-    <string name="settings_system_export_manager_settings_fail">የMorphe ቅንብሮችን ወደ ውጭ ለማውጣት አልተቻለም: %s</string>
-    <string name="settings_system_export_manager_settings_success">የMorphe ቅንብሮች ወደ ውጭ ተላክተዋል</string>
+    <string name="settings_system_export_manager_settings_fail">የMamu ቅንብሮችን ወደ ውጭ ለማውጣት አልተቻለም: %s</string>
+    <string name="settings_system_export_manager_settings_success">የMamu ቅንብሮች ወደ ውጭ ተላክተዋል</string>
     <string name="settings_system_export_debug_logs">የዲባግ ሎጎችን ላክ</string>
     <string name="settings_system_export_debug_logs_description">ለችግር አፈታት የሲስተም መዝገቦችን ያስቀምጣል</string>
     <string name="settings_system_export_debug_logs_export_read_failed">ሎጎችን ለማንበብ አልተቻለም (የመውጫ ኮድ %s)</string>
@@ -1355,7 +1366,7 @@ morphe_header_custom_dark.png
     <string name="copy_selection_available_format">ከ%2$s ውስጥ %1$s ይገኛሉ</string>
     <!-- Settings - System Tab - Custom file picker -->
     <string name="settings_system_custom_file_picker">ብጁ የፋይል መረጫ</string>
-    <string name="settings_system_custom_file_picker_description">ከሲስተሙ ፋይል መረጫ ይልቅ የMorpheን የውስጥ ፋይል መረጫ ይጠቀማል</string>
+    <string name="settings_system_custom_file_picker_description">ከሲስተሙ ፋይል መረጫ ይልቅ የMamuን የውስጥ ፋይል መረጫ ይጠቀማል</string>
     <!-- Settings - System Tab - APK download helper -->
     <string name="settings_system_apk_download_helper">የAPK ማውረጃ ረዳት</string>
     <string name="settings_system_apk_download_helper_trusted_count">የታመኑ፦ %1$d ከ %2$d</string>
@@ -1407,7 +1418,11 @@ morphe_header_custom_dark.png
     <string name="contributors_all_time">ሁልጊዜ</string>
     <string name="contributors_6_months">6 ወራት</string>
     <string name="contributors_3_months">3 ወራት</string>
-    <!-- People who donate to Mamu -->
+    <!-- Card that opens when a contributor is tapped, with what they committed in the period picked. Row at its foot that opens their page -->
+    <string name="contributor_profile">የGitHub ፕሮፋይል</string>
+    <!-- Read out by screen readers for the number of commits on the card, which opens a search of those commits on GitHub -->
+    <string name="contributor_commits_search">በGitHub ላይ የพวกเขา ኮሚቶችን ይፈልጉ</string>
+    <!-- People who donate to Morphe -->
     <string name="supporters">ደጋፊዎች</string>
     <string name="supporters_description">በ Open Collective ላይ ደጋፊዎች</string>
     <string name="supporters_become">ደጋፊ ይሁኑ</string>
@@ -1619,9 +1634,7 @@ morphe_header_custom_dark.png
     <string name="update_download_missing">የተወረደው ማሻሻያ ከእንግዲህ አይገኝም። እባክዎን እንደገና ያውርዱት</string>
     <string name="failed_to_check_updates">ማሻሻያዎችን መፈተሽ አልተቻለም፡ %s</string>
     <string name="failed_to_download_update">የማሻሻያ ፋይሉን ማውረድ አልተቻለም፡ %s</string>
-    <string name="download_confirmation_metered">"በአሁኑ ጊዜ በተገደበ የዳታ ግንኙነት ላይ ነዎት፣ እና ከአገልግሎት አቅራቢዎ የዳታ ክፍያዎች ሊጠየቁ ይችላሉ።
-
-አሁንም መቀጠል ይፈልጋሉ?"</string>
+    <string name="download_confirmation_metered">በአሁኑ ጊዜ በየመጠን የሚለካ የኔትወርክ ግንኙነት ላይ ነዎት፣ እና ከአገልግሎት ሰጪዎ የዳታ ክፍያዎች ሊጠየቁ ይችላሉ</string>
     <string name="download_update_confirmation">ማሻሻያውን ማውረድ ይፈልጋሉ?</string>
     <!-- Onboarding coach marks -->
     <!-- %1$s = current step number, %2$s = total number of steps (e.g. "3 of 13") -->
@@ -1644,17 +1657,17 @@ morphe_header_custom_dark.png
     <string name="onboarding_system_file_picker_desc">APKዎችን ወይም keystoresን በሚመርጡበት ጊዜ በሲስተም ፒከር ፋንታ የተገነባውን የፋይል ብሮውዘር ለመጠቀም ያብሩ</string>
     <!-- Tour prompt dialog shown after first successful patch install -->
     <string name="tour_prompt_title">ፈጣን የባህሪያት ጉብኝት</string>
-    <string name="tour_prompt_desc">የMorphe ዋና ዋና ባህሪያትን በፍጥነት ማየት ይፈልጋሉ?</string>
+    <string name="tour_prompt_desc">የMamu ዋና ዋና ባህሪያትን በፍጥነት ማየት ይፈልጋሉ?</string>
     <!-- Label of a footer button beside "Skip". Keep it short, a longer one moves the buttons onto two rows -->
     <string name="tour_prompt_confirm">አሳዩኝ</string>
     <string name="onboarding_restart_title">የባህሪያት ጉብኝት</string>
     <string name="onboarding_restart_desc">የቁልፍ ባህሪያት መመሪያ ጉብኝት</string>
 
     <string name="home_app_filter_all_description">በመነሻ ስክሪኑ ላይ ያሉ ሁሉም መተግበሪያዎች</string>
-    <string name="home_app_filter_patched_description">በMorphe ፓች ያደረጓቸው ወይም ያስቀመጧቸው መተግበሪያዎች</string>
-    <string name="home_app_filter_not_patched_description">በMorphe እስካሁን ፓች ያላደረጓቸው መተግበሪያዎች</string>
+    <string name="home_app_filter_patched_description">በMamu ፓች ያደረጓቸው ወይም ያስቀመጧቸው መተግበሪያዎች</string>
+    <string name="home_app_filter_not_patched_description">በMamu እስካሁን ፓች ያላደረጓቸው መተግበሪያዎች</string>
     <string name="home_app_filter_installed_description">በአሁኑ ጊዜ በዚህ መሳሪያ ላይ የተጫኑ መተግበሪያዎች</string>
-    <string name="home_app_filter_uninstalled_description">በMorphe የተስተካከሉ ነገር ግን በዚህ መሳሪያ ላይ የማይገኙ መተግበሪያዎች</string>
+    <string name="home_app_filter_uninstalled_description">በMamu የተስተካከሉ ነገር ግን በዚህ መሳሪያ ላይ የማይገኙ መተግበሪያዎች</string>
     <string name="home_app_filter_clones_description">በራሳቸው የፓኬጅ ስም የተሰሩ እና ከዋናው መተግበሪያ ጋር ተጫንተው የሚገኙ መተግበሪያዎች</string>
     <string name="home_app_sort_name_asc_description">በፊደል ቅደም ተከተል፣ ከሀ እስከ ፐ</string>
     <string name="home_app_sort_name_desc_description">በተገላቢጦሽ የፊደል ቅደም ተከተል፣ ከፐ እስከ ሀ</string>

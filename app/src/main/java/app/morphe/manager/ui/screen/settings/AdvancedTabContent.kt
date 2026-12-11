@@ -21,7 +21,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import app.morphe.manager.R
-import app.morphe.manager.ui.screen.settings.advanced.GitHubPatSettingsItem
+import app.morphe.manager.ui.screen.settings.advanced.AccessTokensSettingsItem
 import app.morphe.manager.ui.screen.settings.advanced.PatchOptionsSection
 import app.morphe.manager.ui.screen.settings.advanced.PatcherTuningSection
 import app.morphe.manager.ui.screen.settings.advanced.UpdatesSettingsItem
@@ -56,8 +56,6 @@ fun AdvancedTabContent(
 
     val showExpertModeNotice = settingsViewModel.showExpertModeNotice
     val showExpertModeDialog = remember { mutableStateOf(false) }
-    val gitHubPat by prefs.gitHubPat.getAsState()
-    val includeGitHubPatInExports by prefs.includeGitHubPatInExports.getAsState()
     var showManagerUpdates by remember { mutableStateOf(false) }
     if (showManagerUpdates) ManagerChangelogDialog(
         onDismiss = { showManagerUpdates = false }, checkForUpdatesOnOpen = true)
@@ -135,14 +133,8 @@ fun AdvancedTabContent(
             if (expertMode) {
                 Column(verticalArrangement = Arrangement.spacedBy(Defaults.ContentPadding)) {
                     SettingsGroup {
-                        // GitHub PAT
-                        GitHubPatSettingsItem(
-                            currentPat = gitHubPat,
-                            currentIncludeInExport = includeGitHubPatInExports,
-                            onSave = { pat, include ->
-                                settingsViewModel.setGitHubPat(pat, include)
-                            }
-                        )
+                        // Access tokens of the code hosts, optional: requests go out anonymously without one
+                        AccessTokensSettingsItem(settingsViewModel)
                     }
 
                     // Expert mode notice shown once after enabling

@@ -143,7 +143,7 @@ class PatchFlow(
     private val bundleAppMetadataFlow get() = patchBundleRepository.appMetadata
     private val tag = "Morphe PatchFlow"
     private val contentResolver get() = app.contentResolver
-    private fun isOnMeteredWithUpdatesDisabled() = !prefs.autoUpdates.getBlocking().downloadsOnMobileData && networkInfo.isMetered()
+    private fun isOnMeteredWithUpdatesDisabled() = prefs.autoUpdates.getBlocking().sparesMobileData && networkInfo.isMetered()
     var showExpertModeDialog by mutableStateOf(false)
 
     private var pickedApk by mutableStateOf<ApkLoadResult.Success?>(null)
@@ -1106,8 +1106,6 @@ class PatchFlow(
             }
         }
 
-        val allowIncompatible = prefs.disablePatchVersionCompatCheck.getBlocking()
-
         // Get scoped bundles for this APK (package + version).
         // Scoped.patches contains every patch that is compatible with this packageName
         // (including universal patches where compatiblePackages == null).
@@ -1140,7 +1138,6 @@ class PatchFlow(
         // Show the unsupported-version warning when:
         //   - version-specific patches exist for this package (incompatible list is non-empty)
         //   - BUT none of them match this APK version (compatible list is empty)
-        //   - AND the user has NOT disabled the version compat check
         // Universal patches do not suppress this warning - the user should still be informed
         // that the APK version is not officially supported.
         // Note: experimental versions are compatible (they pass the version check) but show an
@@ -1156,7 +1153,7 @@ class PatchFlow(
             uid.toString() in experimentalEnabledUids
         }
 
-        if (versionMismatch && !allowIncompatible) {
+        if (versionMismatch) {
             pendingSelectedApp = selectedApp
             showUnsupportedVersionDialog = unsupportedVersionState(selectedApp, isVersionExperimental)
             cleanupPendingData(keepSelectedApp = true, keepBundleUid = true)
@@ -1166,7 +1163,7 @@ class PatchFlow(
         // If the version is experimental, show the appropriate warning:
         // - Experimental mode ON → ExperimentalVersionWarningDialog
         // - Experimental mode OFF → UnsupportedVersionWarningDialog
-        if (isVersionExperimental && !allowIncompatible &&
+        if (isVersionExperimental &&
             !(isExperimentalModeEnabled && selectedApp.packageName in prefs.experimentalVersionsConfirmed.get())) {
             pendingSelectedApp = selectedApp
             val state = unsupportedVersionState(selectedApp, isExperimental = true)
@@ -1225,7 +1222,7 @@ class PatchFlow(
      * from the installed app where checks are not applicable.
      */
     suspend fun processSelectedAppIgnoringSignature(selectedApp: SelectedApp) {
-        val allowIncompatible = prefs.disablePatchVersionCompatCheck.getBlocking()
+        val allowIncompatible = false
         if (installerManager.promptsBeforePatching()) {
             requestPrePatchInstallerSelection(selectedApp, allowIncompatible)
         } else {

@@ -77,6 +77,7 @@
     <string name="list_sort_name_desc">Navn (Å–A)</string>
     <string name="home_app_filter_all">Alle</string>
     <string name="home_app_filter_not_patched">Ikke patchet</string>
+    <string name="home_app_filter_installed_not_patched">Installert, ikke patchet</string>
     <string name="home_app_filter_clones">Kloner</string>
     <string name="home_app_grouping_none">Ingen</string>
     <string name="home_app_sort_manual_hint">Hold inne en app, og trykk deretter på knappen for å endre rekkefølge</string>
@@ -86,6 +87,8 @@
     <string name="home_no_apps_title">Ingen apper tilgjengelig</string>
     <string name="home_no_apps_subtitle">Legg til en patch-kilde eller aktiver en eksisterende i %s</string>
     <string name="home_no_apps_search_subtitle">Ingen apper samsvarer med \"%s\"</string>
+    <!-- Heads the apps a search finds that the user left out of the sources having patches for them -->
+    <string name="home_search_left_out">Utelatt fra kildene dine</string>
     <string name="home_all_apps_hidden_title">Alle apper er skjult</string>
     <string name="home_all_apps_hidden_subtitle">Du har skjult alle apper fra startskjermen</string>
     <string name="home_no_apps_filter_title">Ingen apper matcher dette filteret</string>
@@ -662,6 +665,7 @@ For de beste resultatene anbefaler denne appen å patche en &lt;b&gt;full APK-fi
     <string name="patcher_logs_lost">Loggutskrift lagres ikke mellom appomstarter</string>
     <string name="patcher_long_step_warning">Dette trinnet kan ta en stund. Vennligst vent…</string>
     <string name="patcher_installing_subtitle">Snart klar! 🎸</string>
+    <string name="patcher_awaiting_installer_subtitle">Venter på systeminstallatøren</string>
     <string name="patcher_success_title">Ferdig! 🎉</string>
     <string name="patcher_success_subtitle">Appen din er patchet og installert!</string>
     <string name="patcher_mounted_subtitle">Appen din er patchet og montert!</string>
@@ -669,6 +673,9 @@ For de beste resultatene anbefaler denne appen å patche en &lt;b&gt;full APK-fi
     <string name="patcher_failed_title">Oops! Noe gikk galt</string>
     <string name="patcher_failed_dialog_title">Patchingen mislyktes</string>
     <string name="patcher_error_details">Feildetaljer</string>
+    <string name="patcher_report_title">Patching-rapport</string>
+    <string name="patcher_report_warnings">Advarsler</string>
+    <string name="patcher_report_no_warnings">Ingen advarsler</string>
     <string name="patcher_change_patches">Endre patcher</string>
     <string name="patcher_unknown_error">Ukjent feil oppstod</string>
     <string name="patcher_split_step_extracting">Utpakking av delte APK-er</string>
@@ -773,7 +780,6 @@ Avinstallering vil permanent slette alle appdata"</string>
     <!-- Patcher Screen - Other hidden strings -->
     <string name="applying_patches">Bruker patcher</string>
     <string name="failed_to_execute_patch">Kunne ikke bruke %s</string>
-    <string name="patched_app_save_failed_toast">Kunne ikke lagre patchet app</string>
     <string name="plugin_activity_dialog_body">Brukerinteraksjon er nødvendig for å fortsette med dette pluginet</string>
     <string name="patcher_process_killed_message">Systemet stoppet patcheren før den ble ferdig, vanligvis for å frigjøre minne. Lukk andre apper og prøv igjen</string>
     <!-- Shown once Mamu is back after it was closed in the middle of patching, for a reason other than low memory. -->
@@ -1003,23 +1009,27 @@ Patcher påvirkes ikke: aktiver pre-release-patcher for hver kilde i patch-kilde
     <string name="settings_advanced_expert_mode_dialog_message">Ekspertmodus gir mer kontroll over hvordan patcher brukes, men feilkonfigurering av innstillinger i ekspertmodus kan føre til en ikke-funksjonell app</string>
     <string name="settings_advanced_strip_unused_libs">Optimaliser for enhetsarkitektur</string>
     <string name="settings_advanced_strip_unused_libs_description">Fjerner ubrukte native biblioteker og APK-splitter fra patchede apper og lagrede originaler</string>
-    <!-- Settings - Advanced Tab - GitHub PAT Settings -->
+    <!-- Settings - Advanced Tab - Access Token Settings -->
+    <string name="settings_advanced_access_tokens">Tilgangstokens</string>
     <string name="settings_advanced_github_pat_summary">Låser opp kilder til trekkforespørsler og private depoter</string>
     <string name="settings_advanced_github_pat_description">For trekkforespørselskilder, private depoter og en høyere GitHub-tilgangsgrense</string>
+    <string name="settings_advanced_gitlab_pat_description">For kilder i private GitLab-depoter</string>
     <string name="settings_advanced_github_pat_configured">Token konfigurert</string>
-    <string name="settings_advanced_github_pat_create">Opprett en token på GitHub</string>
-    <!-- "%s" is the GitHub scope name, keep it as is -->
-    <string name="settings_advanced_github_pat_create_description">Åpner GitHub med %s-omfanget allerede valgt</string>
-    <string name="settings_advanced_github_pat_checking">Sjekker med GitHub…</string>
-    <!-- "%s" is the GitHub account name -->
-    <string name="settings_advanced_github_pat_account">Logget inn på GitHub som %s</string>
-    <string name="settings_advanced_github_pat_rejected">GitHub avslo denne tokenen. Den kan ha utløpt eller blitt reversert</string>
-    <string name="settings_advanced_github_pat_unreachable">Kunne ikke nå GitHub for å sjekke denne tokenen</string>
+    <!-- "%s" is the name of the code host, GitHub or GitLab -->
+    <string name="settings_advanced_access_token_create">Opprett et token på %s</string>
+    <!-- "%1$s" is the name of the code host, "%2$s" is its scope name, keep it as is -->
+    <string name="settings_advanced_access_token_create_description">Åpner %1$s med %2$s-omfanget allerede valgt</string>
+    <!-- "%s" is the name of the code host, GitHub or GitLab -->
+    <string name="settings_advanced_access_token_checking">Kontrollerer med %s…</string>
+    <!-- "%1$s" is the name of the code host, "%2$s" is the account name -->
+    <string name="settings_advanced_access_token_account">Logget inn på %1$s som %2$s</string>
+    <!-- "%s" is the name of the code host, GitHub or GitLab -->
+    <string name="settings_advanced_access_token_rejected">%s avviste dette tokenet. Det kan ha utløpt eller blitt trukket tilbake</string>
+    <!-- "%s" is the name of the code host, GitHub or GitLab -->
+    <string name="settings_advanced_access_token_unreachable">Kunne ikke nå %s for å kontrollere dette tokenet</string>
     <string name="settings_advanced_github_pat_export_include_label">Inkluder i eksport av innstillinger</string>
-    <!-- "PAT" is a GitHub Personal Access Token, keep it in English because GitHub has no localized UI -->
-    <string name="settings_advanced_github_pat_export_include_supporting">Legger denne PAT-en til eksporterte Mamu-innstillinger</string>
-    <!-- "PAT" is a GitHub Personal Access Token, keep it in English because GitHub has no localized UI -->
-    <string name="settings_advanced_github_pat_export_warning">Ikke del din PAT. Hvis du inkluderer den i en eksport av innstillinger, må du holde den filen privat, da den inneholder tokenet</string>
+    <string name="settings_advanced_access_token_export_include_supporting">Legger til tokens i eksporterte Mamu-innstillinger</string>
+    <string name="settings_advanced_access_token_export_warning">Ikke del tokens. Hvis du inkluderer dem i en eksport av innstillinger, må du holde den filen privat fordi den inneholder dem</string>
     <!-- Settings - Advanced Tab - Patch Options Section -->
     <string name="settings_advanced_patch_options">Patch-alternativer</string>
     <string name="settings_advanced_patch_options_restart_message">Endring av patch-alternativer krever repatching av appen for å tre i kraft</string>
@@ -1101,7 +1111,7 @@ morphe_header_custom_dark.png
     <string name="settings_installation">Installasjon</string>
     <string name="installer_title">Velg installasjonsprogram</string>
     <string name="installer_internal_description">Bruker Android-pakkeinstallasjonsprogrammet</string>
-    <string name="installer_play_store_description">Bruker systeminstallatøren og angir Google Play Butikk som installasjonskilde</string>
+    <string name="installer_play_store_description">Bruker systeminstallatøren og ber den angi Google Play Store som installasjonskilde</string>
     <string name="installer_root_description">Installerer lydløst med root</string>
     <string name="installer_root_play_store_description">Installeres stille med root og angir Google Play Store som installasjonskilde</string>
     <string name="installer_shizuku_description">Installerer lydløst ved hjelp av Shizuku eller Sui</string>
@@ -1127,6 +1137,7 @@ morphe_header_custom_dark.png
     <string name="installer_hint_conflict_permissions_unremovable">Disse appene deler tillatelser med denne appen og er signert forskjellig: %s. Noen kan ikke avinstalleres herfra, så patch denne appen under et eget pakkenavn</string>
     <string name="installer_confirm_notification_title">Bekreft installasjonen</string>
     <string name="installer_confirm_notification_text">Trykk for å fullføre installasjonen av den patchede appen</string>
+    <string name="installer_reopen">Åpne installatør</string>
     <string name="installer_external_launched">Åpner %s…</string>
     <string name="installer_external_timeout">%s bekreftet ikke installasjonen. Sjekk den andre appen og prøv igjen</string>
     <string name="installer_external_success">%s rapporterte en vellykket installasjon</string>
@@ -1186,7 +1197,7 @@ Detaljer: %2$s"</string>
     <string name="settings_system_battery_optimization_description">Holder patchingen i gang når appen minimeres</string>
     <string name="settings_system_process_runtime">Patcher-kjøretid</string>
     <string name="settings_system_jvm_runtime_enable">Bruk innebygd VM</string>
-    <string name="settings_system_jvm_runtime_description">Patches i Morphes egen Java VM, som kan bruke mer minne. Slå av for å bruke Androids runtime</string>
+    <string name="settings_system_jvm_runtime_description">Patches i Mamus egen Java VM, som kan bruke mer minne. Slå av for å bruke Androids runtime</string>
     <string name="settings_system_jvm_runtime_unavailable">Krever en ARM- eller 64-bits x86-enhet</string>
     <string name="settings_system_patcher_completion_sound">Fullføringslyd</string>
     <string name="settings_system_patcher_completion_sound_description">Spiller en distinkt tone for suksess eller feil når patching er fullført</string>
@@ -1355,7 +1366,7 @@ Detaljer: %2$s"</string>
     <string name="copy_selection_available_format">%1$s av %2$s tilgjengelig</string>
     <!-- Settings - System Tab - Custom file picker -->
     <string name="settings_system_custom_file_picker">Egendefinert filvelger</string>
-    <string name="settings_system_custom_file_picker_description">Bruker Morphes innebygde filvelger i stedet for systemets</string>
+    <string name="settings_system_custom_file_picker_description">Bruker Mamus innebygde filvelger i stedet for systemets</string>
     <!-- Settings - System Tab - APK download helper -->
     <string name="settings_system_apk_download_helper">APK-nedlastingshjelper</string>
     <string name="settings_system_apk_download_helper_trusted_count">Betrodde: %1$d av %2$d</string>
@@ -1407,7 +1418,11 @@ Detaljer: %2$s"</string>
     <string name="contributors_all_time">Hele tiden</string>
     <string name="contributors_6_months">6 måneder</string>
     <string name="contributors_3_months">3 måneder</string>
-    <!-- People who donate to Mamu -->
+    <!-- Card that opens when a contributor is tapped, with what they committed in the period picked. Row at its foot that opens their page -->
+    <string name="contributor_profile">GitHub-profil</string>
+    <!-- Read out by screen readers for the number of commits on the card, which opens a search of those commits on GitHub -->
+    <string name="contributor_commits_search">Søk etter commits på GitHub</string>
+    <!-- People who donate to Morphe -->
     <string name="supporters">Støttespillere</string>
     <string name="supporters_description">Støttespillere på Open Collective</string>
     <string name="supporters_become">Bli en støttespiller</string>
@@ -1619,9 +1634,7 @@ Detaljer: %2$s"</string>
     <string name="update_download_missing">Den nedlastede oppdateringen er ikke lenger tilgjengelig. Last den ned igjen.</string>
     <string name="failed_to_check_updates">Kunne ikke sjekke etter oppdateringer: %s</string>
     <string name="failed_to_download_update">Kunne ikke laste ned oppdatering: %s</string>
-    <string name="download_confirmation_metered">"Du er for øyeblikket på en datamålt tilkobling, og datakostnader fra din tjenesteleverandør kan påløpe.
-
-Vil du likevel fortsette?"</string>
+    <string name="download_confirmation_metered">Du er for øyeblikket på en taksert tilkobling, og datakostnader fra tjenesteleverandøren din kan påløpe</string>
     <string name="download_update_confirmation">Last ned oppdatering?</string>
     <!-- Onboarding coach marks -->
     <!-- %1$s = current step number, %2$s = total number of steps (e.g. "3 of 13") -->
@@ -1644,7 +1657,7 @@ Vil du likevel fortsette?"</string>
     <string name="onboarding_system_file_picker_desc">Aktiver dette for å bruke den innebygde filbehandleren i stedet for systemvelgeren når du velger APK-er eller nøkkellagre.</string>
     <!-- Tour prompt dialog shown after first successful patch install -->
     <string name="tour_prompt_title">Rask omvisning</string>
-    <string name="tour_prompt_desc">Vil du ha en rask omvisning i Morphes nøkkelfunksjoner?</string>
+    <string name="tour_prompt_desc">Vil du ha en rask omvisning i Mamus nøkkelfunksjoner?</string>
     <!-- Label of a footer button beside "Skip". Keep it short, a longer one moves the buttons onto two rows -->
     <string name="tour_prompt_confirm">Vis meg rundt</string>
     <string name="onboarding_restart_title">Omvisning i funksjoner</string>

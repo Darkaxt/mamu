@@ -82,7 +82,7 @@ class PatchOptionsViewModel : ViewModel(), KoinComponent {
             loadError = null
 
             try {
-                val bundleInfo = bundleRepository.bundleInfoFlow.first()
+                val bundleInfo = bundleRepository.enabledBundlesInfoFlow.first()
                 val defaultBundle = bundleInfo[PatchBundleRepository.DEFAULT_SOURCE_UID]
 
                 if (defaultBundle == null) {

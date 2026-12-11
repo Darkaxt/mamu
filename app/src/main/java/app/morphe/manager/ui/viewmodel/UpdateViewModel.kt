@@ -11,31 +11,25 @@
 package app.morphe.manager.ui.viewmodel
 
 import android.app.Application
-import android.content.*
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.runtime.*
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.morphe.manager.BuildConfig
 import app.morphe.manager.R
 import app.morphe.manager.data.platform.NetworkInfo
+import app.morphe.manager.domain.installer.ApkInstaller
 import app.morphe.manager.domain.installer.InstallCancelledException
 import app.morphe.manager.domain.installer.InstallResult
 import app.morphe.manager.domain.installer.InstallerManager
-import app.morphe.manager.domain.installer.RootInstaller
-import app.morphe.manager.domain.installer.SessionInstaller
-import app.morphe.manager.domain.installer.selfRelaunchCommand
 import app.morphe.manager.domain.manager.PreferencesManager
 import app.morphe.manager.domain.repository.ManagerUpdateRepository
 import app.morphe.manager.network.api.ReleaseAPI
 import app.morphe.manager.network.dto.ReleaseAsset
-import app.morphe.manager.network.service.AssetDownloader
+import app.morphe.manager.ui.screen.shared.UserMessages
 import app.morphe.manager.util.*
 import kotlinx.coroutines.*
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -47,23 +41,16 @@ import java.io.IOException
  * installer. The download is staged at a fixed path, so this must live as a single instance
  * shared by every screen that shows update or changelog UI.
  */
-class UpdateViewModel : ViewModel(), KoinComponent {
-    private val app: Application by inject()
-    private val releaseAPI: ReleaseAPI by inject()
-    private val managerUpdateRepository: ManagerUpdateRepository by inject()
-    private val assetDownloader: AssetDownloader by inject()
-    private val sessionInstaller: SessionInstaller by inject()
-    private val networkInfo: NetworkInfo by inject()
-    private val prefs: PreferencesManager by inject()
-    private val installerManager: InstallerManager by inject()
-    private val rootInstaller: RootInstaller by inject()
-
-    private var pendingExternalInstall: InstallerManager.InstallPlan.External? = null
-
-    // Only an install handed to the system installer has to be inferred from the app returning
-    // to the foreground. Shizuku reports its own outcome, an external one has a pending plan
-    private var installHandedOff = false
-
+class UpdateViewModel(
+    private val app: Application,
+    private val messages: UserMessages,
+    private val releaseAPI: ReleaseAPI,
+    private val managerUpdateRepository: ManagerUpdateRepository,
+    private val networkInfo: NetworkInfo,
+    private val prefs: PreferencesManager,
+    private val installerManager: InstallerManager,
+    private val apkInstaller: ApkInstaller
+) : ViewModel() {
     var downloadedSize by mutableLongStateOf(0L)
         private set
     var totalSize by mutableLongStateOf(0L)
@@ -141,7 +128,7 @@ class UpdateViewModel : ViewModel(), KoinComponent {
         } catch (error: Exception) {
             releaseInfo = null
             updateCheckError = error
-            Log.e(tag, "Failed to check manager updates", error)
+            Log.e(LOG_TAG, "Failed to check manager updates", error)
         } finally {
             isCheckingForUpdate = false
         }
@@ -171,9 +158,7 @@ class UpdateViewModel : ViewModel(), KoinComponent {
     fun downloadUpdate(ignoreInternetCheck: Boolean = false) = viewModelScope.launch {
         uiSafe(app, R.string.failed_to_download_update, "Failed to download update") {
             val release = releaseInfo ?: return@uiSafe
-            val allowMeteredUpdates = prefs.autoUpdates.get().downloadsOnMobileData
-
-            if (!allowMeteredUpdates && networkInfo.isMetered() && !ignoreInternetCheck) {
+            if (prefs.autoUpdates.get().sparesMobileData && networkInfo.isMetered() && !ignoreInternetCheck) {
                 showInternetCheckDialog = true
                 return@uiSafe
             }
@@ -198,16 +183,13 @@ class UpdateViewModel : ViewModel(), KoinComponent {
     }
 
     fun installUpdate() = viewModelScope.launch {
-        pendingExternalInstall?.let(installerManager::cleanup)
-        pendingExternalInstall = null
-        installHandedOff = false
         installError = ""
 
         // The download is staged in a directory that is wiped on every process start, so an
         // install started from a dialog that outlived it has nothing left to hand over
         if (!managerUpdateRepository.hasDownloadedApk()) {
             resetToDownload()
-            app.toast(app.getString(R.string.update_download_missing))
+            messages.show(R.string.update_download_missing)
             return@launch
         }
 
@@ -217,34 +199,27 @@ class UpdateViewModel : ViewModel(), KoinComponent {
         } catch (error: IOException) {
             resetToDownload()
             installError = error.message.orEmpty()
-            app.toast(installError)
+            messages.show(installError)
             return@launch
         }
 
         val plan = installerManager.resolvePlanWithStatus(
             location,
-            app.packageName,
-            app.getString(R.string.app_name)
+            app.packageName
         ).plan
 
-        when (plan) {
-            // Replacing the manager kills the process, so a session install never reports back.
-            // Completion is handled by installBroadcastReceiver;
-            // cancellation by resetIfInstallCancelled() in the dialog
-            InstallerManager.InstallPlan.Internal ->
-                launchSystemInstall { sessionInstaller.launchIntentInstall(location) }
-
-            InstallerManager.InstallPlan.PlayStore ->
-                launchSystemInstall { sessionInstaller.launchPlayStoreInstall(location) }
-
-            // These install silently and end the process on success, so a privileged shell
-            // opens the new version rather than leaving the user without Mamu
-            InstallerManager.InstallPlan.Root -> awaitInstall { installWithRoot(asPlayStore = false) }
-            InstallerManager.InstallPlan.RootPlayStore -> awaitInstall { installWithRoot(asPlayStore = true) }
-            InstallerManager.InstallPlan.Shizuku -> awaitInstall { installWithShizuku(asPlayStore = false) }
-            InstallerManager.InstallPlan.ShizukuPlayStore -> awaitInstall { installWithShizuku(asPlayStore = true) }
-
-            is InstallerManager.InstallPlan.External -> launchExternalInstaller(plan)
+        (plan as? InstallerManager.InstallPlan.External)?.let {
+            messages.show(R.string.installer_external_launched, it.installerLabel)
+        }
+        state = State.INSTALLING
+        try {
+            handleInstallResult(apkInstaller.install(plan, location, app.packageName))
+        } catch (_: InstallCancelledException) {
+            state = State.CAN_INSTALL
+        } catch (error: Exception) {
+            // A screen torn down mid-install cancels the wait, which is no failed install
+            if (error is CancellationException) throw error
+            failInstall(error.simpleMessage().orEmpty())
         }
     }
 
@@ -263,67 +238,15 @@ class UpdateViewModel : ViewModel(), KoinComponent {
         }
     }
 
-    private suspend fun installWithRoot(asPlayStore: Boolean): InstallResult {
-        scheduleRelaunch { check(rootInstaller.execute(it).isSuccess) { "Relaunch command failed" } }
-        rootInstaller.installPackage(location, asPlayStore)
-        return InstallResult.Success
-    }
-
-    private suspend fun installWithShizuku(asPlayStore: Boolean): InstallResult {
-        scheduleRelaunch(sessionInstaller::runShizukuShell)
-        return if (asPlayStore) {
-            sessionInstaller.installShizukuAsPlayStore(location, app.packageName)
-        } else {
-            sessionInstaller.installShizuku(location, app.packageName)
-        }
-    }
-
-    /** Leaves [runShell] a command that opens the updated manager, see [selfRelaunchCommand]. */
-    private suspend fun scheduleRelaunch(runShell: suspend (String) -> Unit) {
-        // Without it the update still goes ahead, it only leaves the user to open Mamu again
-        try {
-            selfRelaunchCommand(app)?.let { runShell(it) }
-        } catch (error: Exception) {
-            if (error is CancellationException) throw error
-            Log.w(LOG_TAG, "Could not schedule a relaunch after the update", error)
-        }
-    }
-
-    /** Runs an installer that reports its own outcome, leaving the dialog on a state the user can act on. */
-    private suspend fun awaitInstall(install: suspend () -> InstallResult) {
-        state = State.INSTALLING
-        try {
-            handleInstallResult(install())
-        } catch (_: InstallCancelledException) {
-            state = State.CAN_INSTALL
-        } catch (error: Exception) {
-            failInstall(error.simpleMessage().orEmpty())
-        }
-    }
-
     /**
-     * Hands the APK to an installer activity. Launching can still fail on devices where no
-     * activity claims the install intent, which must not take the app down with it.
-     */
-    private fun launchSystemInstall(startInstaller: () -> Unit) {
-        state = State.INSTALLING
-        try {
-            startInstaller()
-            installHandedOff = true
-        } catch (error: Exception) {
-            failInstall(error.simpleMessage().orEmpty())
-        }
-    }
-
-    /**
-     * Ends the attempt in [State.FAILED], showing [message] in the dialog and [toastMessage] as a toast.
+     * Ends the attempt in [State.FAILED], showing [message] in the dialog and [userMessage] as a snackbar.
      */
     private fun failInstall(
         message: String,
-        toastMessage: String = app.getString(R.string.install_app_fail, message)
+        userMessage: String = app.getString(R.string.install_app_fail, message)
     ) {
         installError = message
-        app.toast(toastMessage)
+        messages.show(userMessage)
         state = State.FAILED
     }
 
@@ -339,93 +262,24 @@ class UpdateViewModel : ViewModel(), KoinComponent {
             InstallResult.Success -> {
                 installError = ""
                 state = State.SUCCESS
-                app.toast(app.getString(R.string.install_app_success))
+                messages.show(R.string.install_app_success)
             }
             is InstallResult.Conflict -> {
                 val hint = app.getString(R.string.installer_hint_conflict)
-                failInstall(hint, toastMessage = hint)
+                failInstall(hint, userMessage = hint)
             }
             is InstallResult.Failure -> failInstall(result.message ?: app.getString(R.string.patcher_unknown_error))
-        }
-    }
-
-    private fun launchExternalInstaller(plan: InstallerManager.InstallPlan.External) {
-        pendingExternalInstall = plan
-        installError = ""
-        try {
-            // Add FLAG_ACTIVITY_NEW_TASK since we're starting from Application context
-            plan.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            app.startActivity(plan.intent)
-            app.toast(app.getString(R.string.installer_external_launched, plan.installerLabel))
-        } catch (error: ActivityNotFoundException) {
-            installerManager.cleanup(plan)
-            pendingExternalInstall = null
-            failInstall(error.simpleMessage().orEmpty())
-            return
-        }
-
-        state = State.INSTALLING
-
-        // The matching package event owns completion; elapsed time cannot prove failure.
-
-    }
-
-    private fun handleExternalInstallSuccess(packageName: String) {
-        val plan = pendingExternalInstall
-        if (plan != null) {
-            if (plan.expectedPackage != packageName) return
-            pendingExternalInstall = null
-            installerManager.cleanup(plan)
-            app.toast(app.getString(R.string.installer_external_success, plan.installerLabel))
-        } else {
-            // Intent-based fallback - only care about our own package
-            if (packageName != app.packageName) return
-        }
-        installError = ""
-        state = State.SUCCESS
-    }
-
-    private val installBroadcastReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            when (intent?.action) {
-                Intent.ACTION_PACKAGE_ADDED,
-                Intent.ACTION_PACKAGE_REPLACED -> {
-                    val pkg = intent.data?.schemeSpecificPart ?: return
-                    handleExternalInstallSuccess(pkg)
-                }
+            is InstallResult.Unconfirmed -> {
+                val timedOut = app.getString(R.string.installer_external_timeout, result.installerLabel)
+                failInstall(timedOut, userMessage = timedOut)
             }
         }
-    }
-
-    init {
-        ContextCompat.registerReceiver(app, installBroadcastReceiver, IntentFilter().apply {
-            addAction(Intent.ACTION_PACKAGE_ADDED)
-            addAction(Intent.ACTION_PACKAGE_REPLACED)
-            addDataScheme("package")
-        }, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     override fun onCleared() {
-        app.unregisterReceiver(installBroadcastReceiver)
-
-        pendingExternalInstall?.let(installerManager::cleanup)
-        pendingExternalInstall = null
-
         // The staged APK is deliberately left behind: an installer launched from here may still
         // be reading it, and Filesystem clears the directory on the next process start anyway
         job.cancel()
-    }
-
-    /**
-     * Reset state if an external installation timed out or was abandoned.
-     */
-    fun resetIfInstallCancelled() {
-        // If we're in INSTALLING state but the pending installation was canceled,
-        // reset to CAN_INSTALL so user can try again
-        if (state == State.INSTALLING && installHandedOff && pendingExternalInstall == null) {
-            installHandedOff = false
-            if (managerUpdateRepository.hasDownloadedApk()) state = State.CAN_INSTALL else resetToDownload()
-        }
     }
 
     /**
@@ -522,8 +376,8 @@ class UpdateViewModel : ViewModel(), KoinComponent {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // The list itself shows the failure next to its retry, so no toast on top
-                Log.e(tag, "Failed to load older releases", e)
+                // The list itself shows the failure next to its retry, so no message on top
+                Log.e(LOG_TAG, "Failed to load older releases", e)
                 olderEntriesFailed = true
             } finally {
                 isLoadingOlderEntries = false

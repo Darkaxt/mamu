@@ -32,6 +32,7 @@ import app.morphe.manager.domain.installer.UninstallCancelledException
 import app.morphe.manager.domain.manager.*
 import app.morphe.manager.domain.repository.*
 import app.morphe.manager.domain.repository.PatchBundleRepository.LocalFileCheck
+import app.morphe.manager.network.dto.AppUpdateCheck
 import app.morphe.manager.patcher.patch.*
 import app.morphe.manager.ui.model.*
 import app.morphe.manager.util.*
@@ -428,7 +429,7 @@ class HomeViewModel(
      * a metered (mobile data) connection - meaning patches may not be up to date.
      */
     fun isOnMeteredWithUpdatesDisabled(): Boolean =
-        !prefs.autoUpdates.getBlocking().downloadsOnMobileData && networkInfo.isMetered()
+        prefs.autoUpdates.getBlocking().sparesMobileData && networkInfo.isMetered()
 
     /** True while a batch queue is patching, so callers can explain why a start was ignored. */
     val batchPatchRunning: Boolean get() = batchPatchCoordinator.isRunning
@@ -441,14 +442,17 @@ class HomeViewModel(
     val savedBatchQueue = batchPatchCoordinator.savedQueue
 
     /**
-     * Guard entry-point for all patching flows.
-     * Shows MeteredPatchingDialog when on metered network with updates disabled,
-     * so the user can choose to update patches first or patch anyway.
-     * Otherwise, launches [action] immediately.
+     * Mirrors the last check into [updatedManagerVersion] so the banner also appears when a
+     * background check finds the release, and goes away once the channel has nothing newer.
+     * A failed check is ignored rather than hiding a banner the user is already looking at.
      */
     private fun observeManagerUpdate() = viewModelScope.launch {
-        managerUpdateRepository.availableUpdate.collect { update ->
-            update?.let { updatedManagerVersion = it.version }
+        managerUpdateRepository.lastCheck.collect { check ->
+            when (check) {
+                is AppUpdateCheck.Available -> updatedManagerVersion = check.asset.version
+                AppUpdateCheck.UpToDate -> updatedManagerVersion = null
+                AppUpdateCheck.Failed, null -> Unit
+            }
         }
     }
 
@@ -558,7 +562,7 @@ class HomeViewModel(
                 pending.removeAll { uid ->
                     val loaded = info[uid]
                     if (loaded != null) {
-                        if (loaded.listedApps().isNotEmpty()) sourceAppsQueue += uid
+                        if (loaded.listedApps.isNotEmpty()) sourceAppsQueue += uid
                         true
                     } else sources[uid] == null || sources[uid]?.state is PatchBundleSource.State.Failed || uid in errors
                 }

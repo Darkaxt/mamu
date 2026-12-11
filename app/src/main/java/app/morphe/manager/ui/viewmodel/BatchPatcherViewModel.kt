@@ -40,6 +40,7 @@ import app.morphe.manager.domain.repository.InstalledAppRepository
 import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.domain.repository.SourceMuteRepository
 import app.morphe.manager.domain.repository.PatchSelectionRepository
+import app.morphe.manager.notification.UpdateNotificationDelivery
 import app.morphe.manager.patcher.patch.*
 import app.morphe.manager.ui.model.renamesByDefault
 import app.morphe.manager.ui.model.ApkDownloadHelperHost
@@ -286,7 +287,8 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
     val patchReleaseAgeGate = PatchReleaseAgeGate()
 
     /** Notification and tour prompts raised once the queue installs or saves an app. */
-    val postPatchPrompts = PostPatchPrompts(app, prefs, viewModelScope)
+    private val updateDelivery: UpdateNotificationDelivery by inject()
+    val postPatchPrompts = PostPatchPrompts(prefs, updateDelivery, viewModelScope)
 
     /** Package the attach-APK picker was opened for, null when no picker is pending. */
     var attachTarget: String? by mutableStateOf(null)
@@ -610,7 +612,7 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
                 // architecture rules with what the run will hand the patcher
                 apkArchitecture = source.apkArchitecture(),
                 // Same rule the plan was resolved with, see BatchPlanResolver
-                allowIncompatible = item.forceVersionMismatch || prefs.disablePatchVersionCompatCheck.get(),
+                allowIncompatible = item.forceVersionMismatch,
                 recommendedVersion = source.version,
                 version = source.version,
                 versionCode = source.versionCode,
@@ -837,20 +839,21 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
 
     /**
      * Records the [InstallType] of a patched app once it is installed from the summary,
-     * replacing the SAVED record the queue wrote after patching.
+     * replacing the SAVED record the queue may have written after patching.
      */
     suspend fun persistInstalled(
         item: BatchPatchItem,
         installedPackageName: String,
         installType: InstallType
     ): Boolean = withContext(Dispatchers.IO) {
+        val build = item.patchedBuild ?: return@withContext false
         val selectionPayload = item.appliedRecipe?.payload ?: patchBundleRepository.snapshotSelection(item.selection)
-        val version = item.patchedBuild
-            ?.let { pm.getPackageInfo(it.file)?.versionName?.takeUnless { name -> name.isBlank() } }
+        val version = pm.getPackageInfo(build.file)?.versionName?.takeUnless { name -> name.isBlank() }
             ?: item.version
             ?: return@withContext false
 
-        installedAppRepository.addOrUpdate(
+        installedAppRepository.recordPatchedBuild(
+            apk = build.file,
             currentPackageName = installedPackageName,
             originalPackageName = item.packageName,
             isClone = item.producesCloneAs(installedPackageName),

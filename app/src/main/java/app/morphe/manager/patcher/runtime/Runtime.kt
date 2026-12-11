@@ -29,7 +29,6 @@ import app.morphe.manager.patcher.worker.TaskProgressHandler
 import app.morphe.manager.util.Options
 import app.morphe.manager.util.PatchSelection
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.NonCancellable
 import kotlinx.serialization.json.Json

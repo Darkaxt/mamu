@@ -17,6 +17,7 @@ import app.morphe.manager.data.platform.NetworkInfo
 import app.morphe.manager.domain.bundles.RemoteBundleServices
 import app.morphe.manager.domain.repository.*
 import app.morphe.manager.domain.worker.WorkerRepository
+import app.morphe.manager.network.api.AccessTokens
 import app.morphe.manager.network.api.ReleaseAPI
 import app.morphe.manager.network.PlayStoreIcons
 import app.morphe.manager.network.fetchPlayStoreListing
@@ -30,6 +31,7 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 val repositoryModule = module {
+    singleOf(::AccessTokens)
     singleOf(::ReleaseAPI)
     singleOf(::Filesystem) {
         createdAtStart()
@@ -37,7 +39,7 @@ val repositoryModule = module {
     singleOf(::NetworkInfo) {
         bind<ConnectionWatcher>()
     }
-    single { ManagerUpdateRepository(get<ReleaseAPI>(), get(), get()) }
+    single { ManagerUpdateRepository(get<ReleaseAPI>(), get(), get(), get()) }
     singleOf(::PatchSelectionRepository)
     singleOf(::KnownPatchFailures)
     singleOf(::SourceMuteRepository)

@@ -21,7 +21,9 @@ import app.morphe.manager.domain.backup.AutoBackup
 import app.morphe.manager.domain.backup.SettingsExporter
 import app.morphe.manager.domain.batch.BatchPatchCoordinator
 import app.morphe.manager.domain.batch.BatchPlanResolver
+import app.morphe.manager.domain.bundles.AppPatchUpdateChecker
 import app.morphe.manager.domain.bundles.AppVersionCatalog
+import app.morphe.manager.domain.installer.ApkInstaller
 import app.morphe.manager.domain.installer.BatchUninstaller
 import app.morphe.manager.domain.installer.InstallerManager
 import app.morphe.manager.domain.installer.RootInstaller
@@ -30,6 +32,7 @@ import app.morphe.manager.domain.links.AppLinksManager
 import app.morphe.manager.domain.manager.*
 import app.morphe.manager.domain.selection.RunPlanner
 import app.morphe.manager.domain.selection.SavedPatchConfiguration
+import app.morphe.manager.notification.UpdateNotificationDelivery
 import app.morphe.manager.notification.UpdateNotifications
 import app.morphe.manager.patcher.runtime.PatcherProcesses
 import app.morphe.manager.patcher.runtime.jvm.JvmInstallation
@@ -53,10 +56,12 @@ val managerModule = module {
     singleOf(::RootInstaller)
     singleOf(::SessionInstaller)
     singleOf(::InstallerManager)
+    singleOf(::ApkInstaller)
     singleOf(::BatchUninstaller)
     singleOf(::PatchOptionsPreferencesManager)
     singleOf(::AppIconManager)
     singleOf(::UpdateNotifications)
+    singleOf(::UpdateNotificationDelivery)
     singleOf(::DownloadUrlResolver)
     singleOf(::OriginalDownloadQueue)
     singleOf(::AppVersionCatalog)
@@ -67,6 +72,7 @@ val managerModule = module {
     singleOf(::HomeAppButtonPreferences)
     singleOf(::AppCoroutineScope)
     singleOf(::UserMessages)
+    singleOf(::AppPatchUpdateChecker)
     singleOf(::BatchPlanResolver)
     singleOf(::BatchPatchCoordinator)
     singleOf(::ContentTranslator)
