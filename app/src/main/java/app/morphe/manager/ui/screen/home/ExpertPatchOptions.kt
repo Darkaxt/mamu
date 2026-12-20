@@ -620,28 +620,16 @@ private fun ColorOptionWithPresets(
                 onCustomClick = onCustomColorClick
             )
 
-            AnimatedVisibility(
-                visible = swatchName != null,
-                enter = Animations.expandFadeEnter,
-                exit = Animations.shrinkFadeExit
-            ) {
-                AnimatedContent(
-                    targetState = swatchName ?: lastSwatchName,
-                    transitionSpec = Animations.fadeCrossfade(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = Defaults.ItemSpacing),
+            FoldingContent(value = swatchName) {
+                CrossfadeText(
+                    text = it,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = dialogTextColor(),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
                     label = "colorOptionSwatchName"
-                ) { name ->
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = dialogTextColor(),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                )
             }
         }
     }

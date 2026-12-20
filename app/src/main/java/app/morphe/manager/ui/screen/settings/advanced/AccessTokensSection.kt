@@ -209,25 +209,13 @@ private fun TokenCheckFooter(hostName: String, check: TokenCheck?, checking: Boo
         else -> null
     }
 
-    // The last footer stays while it folds away, rather than emptying first
-    var lastFooter by remember { mutableStateOf(footer) }
-    if (footer != null) lastFooter = footer
-
-    FoldingVisibility(visible = footer != null) {
-        AnimatedContent(
-            targetState = lastFooter,
-            transitionSpec = Animations.fadeCrossfade(),
-            label = "tokenCheck"
-        ) { shown ->
-            if (shown != null) {
-                SettingsFooter(
-                    text = shown.text,
-                    modifier = Modifier.padding(top = Defaults.SpaceSmall),
-                    tone = shown.tone,
-                    icon = shown.icon
-                )
-            }
-        }
+    FoldingCrossfade(value = footer) { shown ->
+        SettingsFooter(
+            text = shown.text,
+            modifier = Modifier.padding(top = Defaults.SpaceSmall),
+            tone = shown.tone,
+            icon = shown.icon
+        )
     }
 }
 

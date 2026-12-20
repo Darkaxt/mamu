@@ -549,11 +549,11 @@ private fun ResultLayout(
 private fun CenteredScrollColumn(
     modifier: Modifier,
     spacing: Dp,
-    content: @Composable () -> Unit
+    content: @Composable ColumnScope.() -> Unit
 ) {
     val scrollState = rememberScrollState()
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.TopCenter) {
-        Box(
+        Column(
             modifier = Modifier
                 .verticalScrollFade(scrollState)
                 .verticalScroll(scrollState)

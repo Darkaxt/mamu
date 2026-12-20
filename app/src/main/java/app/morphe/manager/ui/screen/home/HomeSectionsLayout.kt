@@ -69,7 +69,6 @@ import app.morphe.manager.util.KnownApps
 import app.morphe.manager.util.isRtl
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.flow.first
 
 /** Cards get more room where the layout splits into two columns and each holds only it's half. */
 private val LandscapeMaxCardWidth = 700.dp
@@ -381,12 +380,9 @@ internal fun MainAppsSection(
         if (shouldShowShimmer) {
             state.isLoading = true
         } else {
-            // Over once the cards are laid out in place of the placeholders, as animatedAppRow
-            // tells the first rows by it
-            if (state.isLoading && homeAppItems.isNotEmpty()) {
-                snapshotFlow { state.listState.layoutInfo.visibleItemsInfo }
-                    .first { rows -> rows.none { it.contentType == PLACEHOLDER_CONTENT_TYPE } }
-            }
+            // Small delay so Compose has one frame to lay out the real cards before the
+            // placeholders go; the first rows take over without a fade, see animatedAppRow
+            if (state.isLoading) delay(50.milliseconds)
             state.isLoading = false
         }
     }

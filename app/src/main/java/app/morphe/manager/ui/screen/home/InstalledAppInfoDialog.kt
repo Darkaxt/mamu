@@ -1128,14 +1128,13 @@ private fun WarningBanner(
 
     ProvideCardAccent(accentColor, fill) {
         FoldingColumn(
-            spacing = Defaults.SpaceSmall,
+            spacing = Defaults.ContentPaddingSmall,
             modifier = modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(Defaults.ItemSpacing))
                 .cardBorder(CardBorder.of(borderColor), RoundedCornerShape(Defaults.ItemSpacing))
                 .background(fill)
                 .padding(Defaults.ItemSpacing),
-            verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Header with icon

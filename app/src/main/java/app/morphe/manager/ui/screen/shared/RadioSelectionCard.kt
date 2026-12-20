@@ -114,11 +114,7 @@ fun RadioSelectionCard(
                     }
                     content()
                 }
-                AnimatedVisibility(
-                    visible = footerContent != null,
-                    enter = Animations.expandFadeEnter,
-                    exit = Animations.shrinkFadeExit
-                ) {
+                FoldingContent(value = footerContent) { footer ->
                     Column {
                         SettingsDivider(fullWidth = true)
                         Box(
