@@ -69,6 +69,7 @@ import app.morphe.manager.util.KnownApps
 import app.morphe.manager.util.isRtl
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.first
 
 /** Cards get more room where the layout splits into two columns and each holds only it's half. */
 private val LandscapeMaxCardWidth = 700.dp
@@ -380,9 +381,12 @@ internal fun MainAppsSection(
         if (shouldShowShimmer) {
             state.isLoading = true
         } else {
-            // Small delay so Compose has one frame to lay out the real cards before the
-            // shimmer fades out - prevents a single-frame empty gap.
-            if (state.isLoading) delay(50.milliseconds)
+            // Over once the cards are laid out in place of the placeholders, as animatedAppRow
+            // tells the first rows by it
+            if (state.isLoading && homeAppItems.isNotEmpty()) {
+                snapshotFlow { state.listState.layoutInfo.visibleItemsInfo }
+                    .first { rows -> rows.none { it.contentType == PLACEHOLDER_CONTENT_TYPE } }
+            }
             state.isLoading = false
         }
     }
@@ -945,11 +949,13 @@ internal fun MainAppsSection(
                             ) {
                                 // Cold start: homeAppItems still empty - show placeholder shimmer cards
                                 if (state.isLoading && homeAppItems.isEmpty()) {
-                                    items(3, key = { "placeholder_$it" }) { index ->
-                                        AppLoadingCard(
-                                            gradientColors = placeholderGradients[index % placeholderGradients.size],
-                                            modifier = Modifier.animateItem()
-                                        )
+                                    items(
+                                        count = 3,
+                                        key = { "placeholder_$it" },
+                                        contentType = { PLACEHOLDER_CONTENT_TYPE }
+                                    ) { index ->
+                                        // Goes at once, see animatedAppRow
+                                        AppLoadingCard(gradientColors = placeholderGradients[index % placeholderGradients.size])
                                     }
                                 } else if (state.isReorderMode) {
                                     reorderableAppCards(

@@ -549,11 +549,11 @@ private fun ResultLayout(
 private fun CenteredScrollColumn(
     modifier: Modifier,
     spacing: Dp,
-    content: @Composable ColumnScope.() -> Unit
+    content: @Composable () -> Unit
 ) {
     val scrollState = rememberScrollState()
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.TopCenter) {
-        Column(
+        Box(
             modifier = Modifier
                 .verticalScrollFade(scrollState)
                 .verticalScroll(scrollState)
@@ -762,7 +762,7 @@ private fun ResultSummary(
     }
 }
 
-/** A [Notice] explaining the result, easing in and out as [text] comes and goes. */
+/** A [Notice] explaining the result, folding in and out as [text] comes and goes. */
 @Composable
 private fun ResultNotice(
     text: String?,
@@ -773,14 +773,7 @@ private fun ResultNotice(
     overflowAction: NoticeAction? = null,
     action: NoticeAction? = null
 ) {
-    AnimatedVisibility(
-        visible = text != null,
-        enter = Animations.fadeIn,
-        exit = Animations.fadeOut
-    ) {
-        // Kept through the exit, so the notice fades with what it said rather than going blank
-        var shown by remember { mutableStateOf(text.orEmpty()) }
-        if (text != null) shown = text
+    FoldingContent(value = text) { shown ->
         Notice(
             text = shown,
             title = title,
@@ -848,11 +841,7 @@ private fun InstallActions(
             }
         )
 
-        AnimatedVisibility(
-            visible = (installState as? InstallState.Conflict)?.canIgnoreSignatureMismatch == true,
-            enter = Animations.fadeIn,
-            exit = Animations.fadeOut
-        ) {
+        FoldingVisibility(visible = (installState as? InstallState.Conflict)?.canIgnoreSignatureMismatch == true) {
             AppDialogOutlinedButton(
                 text = stringResource(R.string.install_ignore_signature),
                 onClick = actions.onIgnoreSignatureMismatch,

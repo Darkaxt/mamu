@@ -184,7 +184,7 @@ internal fun PatchCard(
     buildsClone: Boolean = false,
     hasRequiredOptionsMissing: Boolean = false,
     hasCustomOptions: Boolean = false,
-    lockState: PatchLockState = PatchLockState.NONE,
+    lockState: PatchLockState = PatchLockState.None,
     onToggle: () -> Unit,
     onConfigureOptions: () -> Unit,
     hasOptions: Boolean,
@@ -208,9 +208,11 @@ internal fun PatchCard(
 
     val context = LocalContext.current
     val lockedMessage = when (lockState) {
-        PatchLockState.LOCKED_ON  -> stringResource(R.string.expert_mode_patch_required_by_installer)
-        PatchLockState.LOCKED_OFF -> stringResource(R.string.expert_mode_patch_unavailable_for_installer)
-        PatchLockState.NONE       -> null
+        PatchLockState.LockedOn     -> stringResource(R.string.expert_mode_patch_required_by_installer)
+        is PatchLockState.LockedOff -> lockState.neededAbis.takeIf { it.isNotEmpty() }
+            ?.let { stringResource(R.string.expert_mode_patch_unavailable_for_architecture, it.joinToString()) }
+            ?: stringResource(R.string.expert_mode_patch_unavailable_for_installer)
+        PatchLockState.None         -> null
     }
     val onCardClick: () -> Unit = if (lockState.blocksToggle(isEnabled) && lockedMessage != null) {
         { context.toast(lockedMessage) }
@@ -354,9 +356,9 @@ internal fun PatchCard(
                     ) {
                         Icon(
                             imageVector = when (lockState) {
-                                PatchLockState.LOCKED_ON  -> Icons.Outlined.Lock
-                                PatchLockState.LOCKED_OFF -> Icons.Outlined.Block
-                                PatchLockState.NONE       -> Icons.Outlined.Lock
+                                PatchLockState.LockedOn  -> Icons.Outlined.Lock
+                                is PatchLockState.LockedOff -> Icons.Outlined.Block
+                                PatchLockState.None       -> Icons.Outlined.Lock
                             },
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),

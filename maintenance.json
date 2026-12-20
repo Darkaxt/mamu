@@ -1,7 +1,7 @@
 {
   "upstream": "MorpheApp/morphe-manager",
-  "upstreamTag": "v2.11.0",
-  "upstreamCommit": "96a677e7b6b90f31ddc164ba28ca60a66d4b4e4c",
+  "upstreamTag": "v2.12.0",
+  "upstreamCommit": "f8d4fd2a3b616e005bb6fe6db213bc1d0d3233e3",
   "repository": "Darkaxt/mamu",
   "applicationId": "app.morphe.extended",
   "signerSha256": "70ea66803df6909e2c011ce672d244aa25c886bd46bbf89f67a5e5eedc8a3493"

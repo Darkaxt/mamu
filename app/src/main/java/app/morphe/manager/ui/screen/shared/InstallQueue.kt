@@ -136,12 +136,14 @@ fun rememberInstallQueue(
     LaunchedEffect(
         installViewModel.installState,
         installViewModel.installerUnavailableDialog,
-        installViewModel.showInstallerSelectionDialog
+        installViewModel.showInstallerSelectionDialog,
+        installViewModel.mountDowngradeDialog
     ) {
         val current = active ?: return@LaunchedEffect
 
         val dialogShowing = installViewModel.installerUnavailableDialog != null ||
-                installViewModel.showInstallerSelectionDialog
+                installViewModel.showInstallerSelectionDialog ||
+                installViewModel.mountDowngradeDialog != null
         if (dialogShowing || installViewModel.installState is InstallViewModel.InstallState.Installing) {
             awaitedUser = true
         }

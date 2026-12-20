@@ -168,6 +168,10 @@ class PatchFlow(
     var showExperimentalVersionDialog by mutableStateOf<UnsupportedVersionDialogState?>(null)
     var showWrongPackageDialog by mutableStateOf<WrongPackageDialogState?>(null)
     var showSplitApkWarningDialog by mutableStateOf(false)
+
+    /** The picked APK has native code only for ABIs the device cannot run, see [proceedWithForeignAbi]. */
+    var foreignAbiWarning by mutableStateOf<ForeignAbiWarningState?>(null)
+        private set
     var showInvalidSignatureDialog by mutableStateOf<InvalidSignatureDialogState?>(null)
     var showNoCompatibleVersionsDialog by mutableStateOf<String?>(null) // packageName
 
@@ -379,6 +383,22 @@ class PatchFlow(
         scope.launch {
             processSelectedApp(app, skipSplitCheck = true)
         }
+    }
+
+    /** User chose to patch an APK whose native code the device cannot run. */
+    fun proceedWithForeignAbi() {
+        val app = pendingSelectedApp ?: return
+        foreignAbiWarning = null
+        pendingSelectedApp = null
+        scope.launch {
+            processSelectedApp(app, abiAccepted = true)
+        }
+    }
+
+    /** User turned down an APK whose native code the device cannot run. */
+    fun dismissForeignAbiWarning() {
+        foreignAbiWarning = null
+        clearPendingApp()
     }
 
     private fun clearPendingApp() {
@@ -1048,7 +1068,8 @@ class PatchFlow(
      */
     private suspend fun processSelectedApp(
         selectedApp: SelectedApp,
-        skipSplitCheck: Boolean = false
+        skipSplitCheck: Boolean = false,
+        abiAccepted: Boolean = false
     ) {
         // Validate package name if expected (known-app flow sets pendingPackageName)
         if (pendingPackageName != null && selectedApp.packageName != pendingPackageName) {
@@ -1061,6 +1082,23 @@ class PatchFlow(
             }
             cleanupPendingData()
             return
+        }
+
+        // Native code the device cannot run fails the install only after the whole run, so it is
+        // asked about before anything else of the file. Still allowed, as the app may be meant
+        // for another device
+        if (selectedApp is SelectedApp.Local && !skipSplitCheck && !abiAccepted) {
+            val foreignAbis = ApkArchitectureResolver.abisForeignToDevice(selectedApp.file)
+            if (foreignAbis.isNotEmpty()) {
+                pendingSelectedApp = selectedApp
+                foreignAbiWarning = ForeignAbiWarningState(
+                    packageName = selectedApp.packageName,
+                    apkAbis = foreignAbis,
+                    deviceAbis = Build.SUPPORTED_ABIS?.toList().orEmpty()
+                )
+                cleanupPendingData(keepSelectedApp = true, keepBundleUid = true)
+                return
+            }
         }
 
         // Warn when the selected file is a split APK while the bundle requires a full APK.
@@ -1950,3 +1988,10 @@ private sealed interface ApkLoadResult {
     /** An unexpected IO or system exception occurred while copying or parsing. */
     data object IoError : ApkLoadResult
 }
+
+/** An APK with native code for [apkAbis] only, none of which [deviceAbis] includes. */
+data class ForeignAbiWarningState(
+    val packageName: String,
+    val apkAbis: List<String>,
+    val deviceAbis: List<String>
+)

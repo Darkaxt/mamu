@@ -233,12 +233,12 @@ private fun ProgressDetailsSection(
     patchProgress: PatchProgressSource,
     windowSize: WindowSize
 ) {
-    Column(
+    FoldingColumn(
+        spacing = windowSize.itemSpacing,
         modifier = Modifier
             .fillMaxWidth()
             .wrapContentHeight(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(windowSize.itemSpacing)
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Long step warning
         AnimatedVisibility(

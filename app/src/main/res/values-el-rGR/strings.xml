@@ -206,21 +206,23 @@
     <string name="sources_management_experimental_versions_enable">Ενεργοποίηση πειραματικών εκδόσεων της εφαρμογής</string>
     <string name="sources_management_experimental_versions_disable">Απενεργοποίηση πειραματικών εκδόσεων της εφαρμογής</string>
     <string name="sources_management_already_exists">Αυτή η πηγή έχει ήδη προστεθεί</string>
-    <string name="sources_management_invalid_url">Μη έγκυρη διεύθυνση URL πηγής. Παρακαλώ ελέγξτε τη διεύθυνση και προσπαθήστε ξανά</string>
-    <string name="sources_management_blocked">Η πηγή ενημερώσεων είναι αποκλεισμένη και δεν μπορεί να προστεθεί</string>
-    <string name="sources_management_source_blocked_badge">Αποκλεισμένο</string>
-    <string name="sources_management_metadata_unavailable">Μεταδεδομένα μη διαθέσιμα</string>
-    <string name="sources_management_bundle_missing_badge">Δεν έχει ληφθεί</string>
-    <string name="sources_management_metadata_unavailable_hint">Το απομακρυσμένο αρχείο μεταδεδομένων δεν είναι διαθέσιμο. Η επιδιόρθωση με το εγκατεστημένο πακέτο εξακολουθεί να λειτουργεί, αλλά η αυτόματη ενημέρωση είναι απενεργοποιημένη για αυτήν την πηγή</string>
-    <string name="sources_management_metadata_unavailable_hint_missing">Το πακέτο επιδιόρθωσης δεν κατέβηκε. Η διεύθυνση URL της πηγής ενδέχεται να είναι λανθασμένη ή το αρχείο να μην υπάρχει</string>
-    <string name="sources_management_metadata_unavailable_hint_missing_editable">Το πακέτο διορθώσεων δεν μπορούσε να ληφθεί. Η διεύθυνση URL της πηγής ενδέχεται να είναι λανθασμένη ή το αρχείο δεν υπάρχει. Πατήστε για να την αλλάξετε</string>
+    <string name="sources_management_invalid_url">Μη έγκυρη διεύθυνση URL πηγής. Ελέγξτε τη διεύθυνση και δοκιμάστε ξανά</string>
+    <string name="sources_management_blocked">Η πηγή τροποποιήσεων είναι αποκλεισμένη και δεν μπορεί να προστεθεί</string>
+    <string name="sources_management_source_blocked_badge">Αποκλεισμένη</string>
+    <string name="sources_management_metadata_unavailable">Μη διαθέσιμα μεταδεδομένα</string>
+    <string name="sources_management_bundle_missing_badge">Δεν έχει γίνει λήψη</string>
+    <string name="sources_management_metadata_unavailable_hint">Δεν ήταν δυνατός ο έλεγχος για την τελευταία έκδοση. Η εφαρμογή διορθώσεων με το εγκατεστημένο πακέτο εξακολουθεί να λειτουργεί και ο επόμενος έλεγχος ενημερώσεων θα δοκιμάσει ξανά</string>
+    <string name="sources_management_metadata_unavailable_hint_missing">Δεν ήταν δυνατή η λήψη της δέσμης τροποποιήσεων. Η διεύθυνση URL της πηγής ενδέχεται να είναι λανθασμένη ή το αρχείο να μην υπάρχει</string>
+    <string name="sources_management_metadata_unavailable_hint_missing_editable">Δεν ήταν δυνατή η λήψη της δέσμης τροποποιήσεων. Η διεύθυνση URL της πηγής ενδέχεται να είναι λανθασμένη ή το αρχείο να μην υπάρχει. Πατήστε για να την αλλάξετε</string>
     <string name="sources_management_outdated_manager_badge">Ενημέρωση Mamu</string>
-    <string name="sources_management_outdated_manager_hint">Αυτή η πηγή είναι κατασκευασμένη για το patcher %1$s, αλλά η Mamu %2$s περιλαμβάνει το patcher %3$s. Ενημερώστε την Mamu για να το χρησιμοποιήσετε</string>
-    <string name="sources_management_held_back_badge">Σφάλμα</string>
-    <string name="sources_management_held_back_hint">Αυτή η πηγή προκάλεσε σφάλμα στο Mamu κατά τη φόρτωση, οπότε παραλείπεται. Ενημερώστε την ή εισάγετέ την ξανά για να δοκιμάσετε ξανά.</string>
+    <string name="sources_management_outdated_manager_hint">Αυτή η πηγή έχει δημιουργηθεί για το πρόγραμμα τροποποίησης %1$s, αλλά το Mamu %2$s περιλαμβάνει το %3$s. Ενημερώστε το Mamu για να τη χρησιμοποιήσετε</string>
+    <string name="sources_management_held_back_badge">Προέκυψε κατάρρευση</string>
+    <string name="sources_management_held_back_hint">Αυτή η πηγή προκάλεσε την κατάρρευση του Mamu κατά τη φόρτωση, οπότε παραλείπεται. Ενημερώστε την ή εισαγάγετέ την εκ νέου για να δοκιμάσετε ξανά</string>
     <string name="sources_management_signed_by">Υπογεγραμμένο από</string>
     <string name="sources_management_signing_key_changed_badge">Αλλαγή κλειδιού</string>
     <string name="sources_management_signing_key_changed_hint">Η τελευταία έκδοση δεν είναι υπογεγραμμένη με το κλειδί που χρησιμοποιούσε αυτή η πηγή προηγουμένως, επομένως δεν εγκαταστάθηκε. Πατήστε για να την ελέγξετε</string>
+    <string name="sources_management_release_incomplete_badge">Ελαττωματική έκδοση</string>
+    <string name="sources_management_release_incomplete_hint">Η τελευταία έκδοση δεν διαθέτει διορθώσεις που μπορεί να φορτώσει το Mamu, επομένως δεν εγκαταστάθηκε. Ο δημιουργός της πρέπει να δημοσιεύσει μια διορθωμένη έκδοση</string>
     <string name="sources_management_source_enabled">Ενεργοποιημένη πηγή</string>
     <string name="sources_management_source_disabled">Απενεργοποιημένη πηγή</string>
     <string name="sources_management_source_updating">Ενημέρωση πηγής</string>
@@ -260,10 +262,12 @@
     <string name="sources_local_network_denied">Οι πηγές στο τοπικό σας δίκτυο δεν μπορούν να ενημερωθούν χωρίς την άδεια για Συσκευές πλησίον</string>
     <string name="sources_signing_key_changed_named">Το \'%s\' δεν ενημερώθηκε επειδή η τελευταία του έκδοση δεν είναι υπογεγραμμένη με το κλειδί που χρησιμοποιούσε προηγουμένως</string>
     <string name="sources_signing_key_changed_local">Το αρχείο δεν είναι υπογεγραμμένο με το κλειδί που χρησιμοποιούσε αυτή η πηγή προηγουμένως. Για να το εμπιστευτείτε, διαγράψτε την πηγή και προσθέστε ξανά το αρχείο</string>
-    <string name="sources_signing_key_trust_title">Να εμπιστευτείτε το νέο κλειδί;</string>
-    <string name="sources_signing_key_trust_message">Η τελευταία έκδοση είναι υπογεγραμμένη με διαφορετικό κλειδί. Είτε ο προγραμματιστής αντικατέστησε το κλειδί του, είτε κάποιος άλλος δημοσίευσε αυτή την έκδοση. Εμπιστευτείτε την μόνο εάν ο προγραμματιστής έχει ανακοινώσει ένα νέο κλειδί</string>
-    <string name="sources_signing_key_trust_message_unsigned">Η τελευταία έκδοση δεν είναι υπογεγραμμένη. Είτε ο προγραμματιστής σταμάτησε να υπογράφει τις εκδόσεις, είτε κάποιος άλλος δημοσίευσε αυτή την έκδοση. Εμπιστευτείτε την μόνο εάν ο προγραμματιστής το έχει ανακοινώσει</string>
-    <string name="sources_signing_key_trusted">Εμπιστευμένο κλειδί</string>
+    <string name="sources_release_incomplete_named">Το «%s» δεν ενημερώθηκε επειδή η τελευταία του έκδοση δεν διαθέτει διορθώσεις που μπορεί να φορτώσει το Mamu</string>
+    <string name="sources_release_incomplete_local">Το αρχείο δεν έχει διορθώσεις που μπορεί να φορτώσει το Mamu. Πιθανότατα δημιουργήθηκε χωρίς υποστήριξη Android</string>
+    <string name="sources_signing_key_trust_title">Να θεωρείται έμπιστο το νέο κλειδί;</string>
+    <string name="sources_signing_key_trust_message">Η τελευταία έκδοση είναι υπογεγραμμένη με διαφορετικό κλειδί. Είτε ο προγραμματιστής αντικατέστησε το κλειδί του, είτε κάποιος άλλος δημοσίευσε αυτήν την έκδοση. Εμπιστευτείτε τη μόνο αν ο προγραμματιστής έχει ανακοινώσει ένα νέο κλειδί</string>
+    <string name="sources_signing_key_trust_message_unsigned">Η τελευταία έκδοση δεν είναι υπογεγραμμένη. Είτε ο προγραμματιστής σταμάτησε να υπογράφει τις εκδόσεις, είτε κάποιος άλλος δημοσίευσε αυτήν την έκδοση. Εμπιστευτείτε τη μόνο αν ο προγραμματιστής το έχει ανακοινώσει</string>
+    <string name="sources_signing_key_trusted">Έμπιστο κλειδί</string>
     <string name="sources_signing_key_new">Νέο κλειδί</string>
     <string name="sources_patch_expert_badge">Ειδικός</string>
     <!-- "%1$s" is where the setting is, such as "Settings > Expert mode", built from the names on those screens. -->
@@ -379,10 +383,11 @@
     <string name="expert_mode_universal_patches">Γενικές τροποποιήσεις </string>
     <string name="expert_mode_new_patches">Νέο</string>
     <string name="expert_mode_options_customized">Προσαρμοσμένο</string>
-    <string name="expert_mode_patch_required_by_installer">Απαραίτητο για τον επιλεγμένο στόχο εγκατάστασης</string>
-    <string name="expert_mode_patch_unavailable_for_installer">Δεν είναι διαθέσιμο για τον επιλεγμένο στόχο εγκατάστασης</string>
-    <string name="expert_mode_multiple_sources_warning_title">Επιλέχτηκαν πολλαπλές πηγές τροποποιήσεων</string>
-    <string name="expert_mode_multiple_sources_warning_conflict">Τα patches από διαφορετικές πηγές δεν είναι σχεδιασμένα να λειτουργούν μαζί και ενδέχεται να παρουσιάσουν συγκρούς ή να προκαλέσουν δυσλειτουργία στην εφαρμογή</string>
+    <string name="expert_mode_patch_required_by_installer">Απαιτείται για τον επιλεγμένο προορισμό εγκατάστασης</string>
+    <string name="expert_mode_patch_unavailable_for_installer">Δεν διατίθεται για τον επιλεγμένο προορισμό εγκατάστασης</string>
+    <string name="expert_mode_patch_unavailable_for_architecture">Απαιτείται η δημιουργία APK για %s</string>
+    <string name="expert_mode_multiple_sources_warning_title">Επιλέχθηκαν πολλαπλές πηγές τροποποιήσεων</string>
+    <string name="expert_mode_multiple_sources_warning_conflict">Οι τροποποιήσεις από διαφορετικές πηγές δεν είναι σχεδιασμένα να συνεργάζονται μεταξύ τους και ενδέχεται να παρουσιάσουν διενέξεις ή να προκαλέσουν δυσλειτουργία στην εφαρμογή</string>
     <!-- Home Screen - Home Sub-Dialogs -->
     <string name="home_invalid_signature_title">Μη επαληθευμένο APK</string>
     <string name="home_invalid_signature_message">Το APK που επιλέξατε για το &lt;b&gt;%s&lt;/b&gt; δεν ταιριάζει με το αναμενόμενο πιστοποιητικό υπογραφής. Μπορεί να έχει τροποποιηθεί ή να προέρχεται από μη αξιόπιστη πηγή</string>
@@ -398,6 +403,10 @@
 
 Για καλύτερα αποτελέσματα, αυτή η εφαρμογή συνιστά την τροποποίηση ενός &lt;b&gt;πλήρους APK&lt;/b&gt;"</string>
     <string name="home_split_apk_warning_pick_another">Επιλέξτε ένα άλλο APK</string>
+    <string name="home_foreign_abi_warning_title">APK για άλλη συσκευή</string>
+    <string name="home_foreign_abi_warning_message">"Αυτό το APK διαθέτει αυτό codice μόνο για &lt;b&gt;%1$s&lt;/b&gt;, το οποίο αυτή η συσκευή (&lt;b&gt;%2$s&lt;/b&gt;) δεν μπορεί να εκτελέσει.
+
+Η τροποποιημένη εφαρμογή δεν θα εγκατασταθεί εδώ. Επιλέξτε αντί για αυτό ένα APK που έχει δημιουργηθεί για αυτή τη συσκευή"</string>
     <string name="home_dialog_unsupported_version_experimental_label">Πειραματική </string>
     <string name="home_dialog_unsupported_version_experimental_description">Αυτή η έκδοση έχει πειραματική υποστήριξη και μπορεί να είναι ασταθής ή ελλιπής</string>
     <string name="morphe_experimental_app_version_dialog_title">Θέλετε να πειραματιστείτε; 🧪</string>
@@ -1081,7 +1090,7 @@ morphe_adaptive_monochrome_custom.xml
     <!-- Settings - Advanced Tab - Patch Options Section: Custom Header -->
     <string name="settings_advanced_patch_options_custom_header">Προσαρμοσμένο λογότυπο επικεφαλίδας</string>
     <string name="settings_advanced_patch_options_custom_header_description">Αλλαγή λογότυπου επικεφαλίδας</string>
-    <string name="settings_advanced_patch_options_custom_header_instruction">"Φάκελος με εικόνες για χρήση ως προσαρμοσμένο λογότυπο επικεφαλίδας.
+    <string name="settings_advanced_patch_options_custom_header_instruction">"Φάκελος με εικόνες για χρήση ως προσαρμοσμένο λογότυπο κεφαλίδας.
 
 Ο φάκελος πρέπει να περιέχει έναν ή περισσότερους από τους ακόλουθους φακέλους, ανάλογα με το DPI της συσκευής:
 - drawable-hdpi
@@ -1089,15 +1098,15 @@ morphe_adaptive_monochrome_custom.xml
 - drawable-xxhdpi
 - drawable-xxxhdpi
 
-Κάθε ένας από τους φακέλους πρέπει να περιέχει όλα τα ακόλουθα αρχεία:
+Κάθε φάκελος πρέπει να περιέχει όλα τα ακόλουθα αρχεία:
 morphe_header_custom_light.png
 morphe_header_custom_dark.png
 
-Οι διαστάσεις της εικόνας πρέπει να είναι οι εξής:
+Οι διαστάσεις των εικόνων πρέπει να είναι οι εξής:
 - drawable-hdpi: 194x72 px
 - drawable-xhdpi: 258x96 px
 - drawable-xxhdpi: 387x144 px
-- drawable-xxxhdpi: 512x192 px"</string>
+- drawable-xxxhdpi: 516x192 px"</string>
     <!-- Settings - Advanced Tab - Patch Options Section: Hide Shorts -->
     <string name="settings_advanced_patch_options_hide_shorts_app_shortcut">Απόκρυψη συντόμευσης Shorts</string>
     <string name="settings_advanced_patch_options_hide_shorts_app_shortcut_description">Διαγραφή Shorts από το μενού παρατεταμένου πατήματος</string>
@@ -1125,6 +1134,9 @@ morphe_header_custom_dark.png
     <string name="mount_version_mismatch_message">Η έκδοση της αρχικής ανεπεξέργαστης εφαρμογής (%2$s) δεν ταιριάζει με την έκδοση της τροποποιημένης εφαρμογής (%1$s). Προσαρτήστε την αρχική ανεπεξέργαστη έκδοση της εφαρμογής, και μετά προσπαθήστε ξανά.</string>
     <string name="mount_stock_restore_failed_message">Το Android απέρριψε το αρχικό APK που αποθηκεύτηκε. Εγκαταστήστε την αντίστοιχη αρχική έκδοση, στη συνέχεια δοκιμάστε να προσαρτήσετε ξανά</string>
     <string name="mount_stock_mismatch_message">Η εγκατεστημένη εφαρμογή δεν είναι η αρχική. Επιλέξτε το αρχικό APK ή επανεγκαταστήστε την έκδοση εργοστασίου και στη συνέχεια δοκιμάστε ξανά το Mount</string>
+    <string name="mount_downgrade_title">Εγκατάσταση παλαιότερης έκδοσης;</string>
+    <string name="mount_downgrade_message">Το %1$s %2$s είναι εγκατεστημένο. Η τοποθέτηση αυτού του διορθωτικού εγκαθιστά την παλαιότερη έκδοση %3$s πάνω από αυτό και διατηρεί τα δεδομένα της εφαρμογής</string>
+    <string name="mount_downgrade_notice">Τα δεδομένα που αποθηκεύτηκαν από την νεότερη έκδοση ενδέχεται να μην ανοίγουν στην παλαιότερη, και η εφαρμογή μπορεί στη συνέχεια να κατάρρει κατά την εκκίνηση μέχρι να καθαριστούν τα δεδομένα της</string>
     <string name="installer_status_shizuku_unsupported">Η εγκατεστημένη έκδοση του Shizuku δεν υποστηρίζεται.</string>
     <string name="installer_action_open_shizuku">Άνοιγμα Shizuku</string>
     <string name="installer_hint_generic">Η εγκατάσταση απέτυχε. Προσπαθήστε ξανά ή χρησιμοποιήστε διαφορετικό εγκαταστάτη.</string>
@@ -1377,6 +1389,8 @@ morphe_header_custom_dark.png
     <string name="settings_system_apk_download_helper_open_directly_description">Παραλείπει τις οδηγίες λήψης και ανοίγει τον έμπιστο βοηθό</string>
     <string name="settings_system_apk_download_helper_auto_batch">Λήψη APK αυτόματα σε παρτίδα</string>
     <string name="settings_system_apk_download_helper_auto_batch_description">Ελέγχει κάθε εφαρμογή στην ουρά για την νεότερη έκδοση που υποστηρίζουν τα πακέτα διορθώσεών της και τη λήγει με τον πρώτο αξιόπιστο βοηθό όταν αυτή λείπει ή είναι παλιά</string>
+    <string name="settings_system_apk_download_helper_auto_unverifiable">Λήψη μη επαληθευμένων APK αυτόματα</string>
+    <string name="settings_system_apk_download_helper_auto_unverifiable_description">Κατεβάζει επίσης APK whose υπογραφή δεν μπορεί να ελέγξει το Mamu, επομένως ένα τροποποιημένο αρχείο δεν θα ανιχνευθεί</string>
     <!-- File Picker -->
     <string name="file_picker_no_files">Δεν υπάρχουν αρχεία εδώ</string>
     <string name="file_picker_read_error">Δεν είναι δυνατή η ανάγνωση αυτού του καταλόγου</string>

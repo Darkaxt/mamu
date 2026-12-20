@@ -194,7 +194,7 @@ class ExpertModeSelection(
         val lock = patch.lockState(currentInstallerType, currentApkArchitecture, !hasMultipleBundles)
         val failed = knownFailures(failureContext, failureRecords.value)
         val isFailed = bundles.any { bundle -> "${bundle.uid}:${patch.name}" in failed && bundle.patches.any { it === patch } }
-        return if (isFailed && lock == PatchLockState.LOCKED_ON) PatchLockState.NONE else lock
+        return if (isFailed && lock == PatchLockState.LockedOn) PatchLockState.None else lock
     }
 
     private fun universalArmed(bundleUid: Int, selected: Set<String>, patches: List<Pair<PatchInfo, Boolean>>) =
@@ -207,7 +207,7 @@ class ExpertModeSelection(
     fun deselectAll(bundleUid: Int, patches: List<Pair<PatchInfo, Boolean>>) {
         val kept = this.patches[bundleUid]?.toMutableSet() ?: mutableSetOf()
         patches.forEach { (patch, enabled) ->
-            if (lockState(patch) == PatchLockState.LOCKED_ON) return@forEach
+            if (lockState(patch) == PatchLockState.LockedOn) return@forEach
             if (enabled) kept.remove(patch.name)
         }
         this.patches = this.patches.withBundle(bundleUid, kept)

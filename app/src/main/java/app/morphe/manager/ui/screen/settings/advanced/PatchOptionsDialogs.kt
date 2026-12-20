@@ -120,6 +120,13 @@ fun CustomBrandingDialog(
                         tone = SemanticTone.Error,
                         density = NoticeDensity.Compact
                     )
+
+                    FoldingVisibility(visible = missingCustomIcon) {
+                        Footnote(
+                            text = stringResource(R.string.settings_advanced_patch_options_custom_branding_app_icon_needs_folder),
+                            tone = SemanticTone.Error
+                        )
+                    }
                 }
             }
         }

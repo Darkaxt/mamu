@@ -270,6 +270,8 @@ private class LatestValue<T : Any> {
  * In a [SettingsGroup] its rows fold as Material's segmented list items do: on the motion scheme's
  * spring without a fade, which would wash the cards out against the page ahead of what they hold,
  * and giving up their places as they start to, so the surrounding rows reshape at once.
+ *
+ * Between blocks spaced apart it goes in a [FoldingColumn], which folds the gap along with it.
  */
 @Composable
 fun FoldingVisibility(
@@ -332,3 +334,26 @@ fun sharedAxisZExit(forward: Boolean): ExitTransition =
 fun sharedAxisZBackdropExit(): ExitTransition = fadeOut(
     tween(SHARED_AXIS_FADE_IN, delayMillis = SHARED_AXIS_FADE_OUT, easing = LinearOutSlowInEasing)
 )
+/**
+ * Shows [content] while there is a [value], see [FoldingVisibility]. It folds away with the last
+ * value it had, rather than going blank first.
+ */
+@Composable
+fun <T : Any> FoldingContent(value: T?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+    val shown = rememberLatest(value)
+    FoldingVisibility(visible = value != null, modifier = modifier) {
+        shown?.let { content(it) }
+    }
+}
+
+/** A [FoldingContent] that fades from one value to the next. */
+@Composable
+fun <T : Any> FoldingCrossfade(value: T?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+    FoldingContent(value = value, modifier = modifier) { shown ->
+        AnimatedContent(
+            targetState = shown,
+            transitionSpec = Animations.fadeCrossfade(),
+            label = "folding_crossfade"
+        ) { content(it) }
+    }
+}

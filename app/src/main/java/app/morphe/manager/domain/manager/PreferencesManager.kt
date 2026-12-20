@@ -226,6 +226,9 @@ class PreferencesManager(
     /** Whether a batch queue asks the trusted helper for APKs that are missing or behind on its own. */
     val autoDownloadApkHelpersInBatch = booleanPreference("auto_download_apk_helpers_in_batch", false)
 
+    /** Whether that queue also asks for APKs whose signature cannot be checked, with no warning shown for each. */
+    val autoDownloadUnverifiableApkHelpers = booleanPreference("auto_download_unverifiable_apk_helpers", false)
+
     val lastFilePickerPath = stringPreference("last_file_picker_path", "")
     val filePickerSortMode = stringPreference("file_picker_sort_mode", "DATE_DESC")
     val filePickerShowHiddenFiles = booleanPreference("file_picker_show_hidden_files", false)
@@ -418,6 +421,7 @@ class PreferencesManager(
         val nativeByparrEndpoint: String? = null,
         val openApkDownloadHelperDirectly: Boolean? = null,
         val autoDownloadApkHelpersInBatch: Boolean? = null,
+        val autoDownloadUnverifiableApkHelpers: Boolean? = null,
         val sourceBundleSortMode: String? = null,
         val saveOriginalApks: Boolean? = null,
         val savePatchedApks: Boolean? = null,
@@ -494,6 +498,7 @@ class PreferencesManager(
                 nativeByparrEndpoint = nativeByparrEndpoint.takeIf { patching },
                 openApkDownloadHelperDirectly = openApkDownloadHelperDirectly.takeIf { patching },
                 autoDownloadApkHelpersInBatch = autoDownloadApkHelpersInBatch.takeIf { patching },
+                autoDownloadUnverifiableApkHelpers = autoDownloadUnverifiableApkHelpers.takeIf { patching },
                 sourceBundleSortMode = sourceBundleSortMode.takeIf { sources },
                 saveOriginalApks = saveOriginalApks.takeIf { patching },
                 savePatchedApks = savePatchedApks.takeIf { patching },
@@ -557,6 +562,7 @@ class PreferencesManager(
         nativeByparrEndpoint = nativeByparrEndpoint.get(),
         openApkDownloadHelperDirectly = openApkDownloadHelperDirectly.get(),
         autoDownloadApkHelpersInBatch = autoDownloadApkHelpersInBatch.get(),
+        autoDownloadUnverifiableApkHelpers = autoDownloadUnverifiableApkHelpers.get(),
         sourceBundleSortMode = sourceBundleSortMode.get(),
         saveOriginalApks = saveOriginalApks.get(),
         savePatchedApks = savePatchedApks.get(),
@@ -646,6 +652,7 @@ class PreferencesManager(
             }
         snapshot.openApkDownloadHelperDirectly?.let { openApkDownloadHelperDirectly.value = it }
         snapshot.autoDownloadApkHelpersInBatch?.let { autoDownloadApkHelpersInBatch.value = it }
+        snapshot.autoDownloadUnverifiableApkHelpers?.let { autoDownloadUnverifiableApkHelpers.value = it }
         snapshot.sourceBundleSortMode?.let { sourceBundleSortMode.value = it }
         snapshot.saveOriginalApks?.let { saveOriginalApks.value = it }
         snapshot.savePatchedApks?.let { savePatchedApks.value = it }

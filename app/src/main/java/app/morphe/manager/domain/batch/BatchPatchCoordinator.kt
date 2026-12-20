@@ -896,7 +896,7 @@ class BatchPatchCoordinator(
             selectionPayload = item.appliedRecipe?.payload
         )
 
-        PatchedBuild(retained ?: outputFile, exportData, kept = retained != null)
+        PatchedBuild(retained ?: outputFile, exportData, kept = retained != null, packageInfo = patchedInfo)
     }
 
     /**

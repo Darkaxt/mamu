@@ -34,6 +34,7 @@ import app.morphe.manager.network.api.ReleaseAPI
 import app.morphe.manager.notification.UpdateNotificationDelivery
 import app.morphe.manager.patcher.patch.BundleAppMetadata
 import app.morphe.manager.patcher.patch.PatchBundle
+import app.morphe.manager.patcher.patch.PatchBundleIncompleteException
 import app.morphe.manager.patcher.patch.PatchBundleInfo
 import app.morphe.manager.patcher.patch.panelHiddenFor
 import app.morphe.manager.patcher.patch.PatchInfo
@@ -1290,10 +1291,10 @@ class PatchBundleRepository(
         fun reportFailure(e: Exception) {
             if (e is CancellationException) throw e
             Log.e(LOG_TAG, "Got exception while importing bundle", e)
-            if (e is PatchBundleSignerChangedException) {
-                toast(R.string.sources_signing_key_changed_local)
-            } else {
-                toast(R.string.home_app_info_patches_replace_fail, e.simpleMessage())
+            when (e) {
+                is PatchBundleSignerChangedException -> toast(R.string.sources_signing_key_changed_local)
+                is PatchBundleIncompleteException -> toast(R.string.sources_release_incomplete_local)
+                else -> toast(R.string.home_app_info_patches_replace_fail, e.simpleMessage())
             }
         }
         enqueueLocalImport()
@@ -1652,6 +1653,8 @@ class PatchBundleRepository(
             toast(R.string.sources_signing_key_changed_named, bundle.displayTitle)
         } else if (!alone) {
             return
+        } else if (e is PatchBundleIncompleteException) {
+            toast(R.string.sources_release_incomplete_named, bundle.displayTitle)
         } else if (code != null && code in 400..499
             && bundle is JsonPatchBundle && bundle.supportsPrerelease
         ) {

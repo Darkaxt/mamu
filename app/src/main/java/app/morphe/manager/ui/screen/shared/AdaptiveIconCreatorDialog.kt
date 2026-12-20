@@ -8,6 +8,8 @@ package app.morphe.manager.ui.screen.shared
 import android.annotation.SuppressLint
 import android.app.WallpaperManager
 import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.PorterDuff
@@ -510,7 +512,9 @@ private fun rememberBackdrop(): Backdrop {
 /** Colors the launcher draws themed icons in, the background first. */
 @Composable
 private fun themedIconColors(): Pair<Color, Color> {
-    val dark = isSystemInDarkTheme()
+    // The launcher follows the system's night mode, not the theme picked in the app
+    val dark = Resources.getSystem().configuration.uiMode and
+            Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         return if (dark) {
             colorResource(android.R.color.system_neutral1_800) to colorResource(android.R.color.system_accent1_100)

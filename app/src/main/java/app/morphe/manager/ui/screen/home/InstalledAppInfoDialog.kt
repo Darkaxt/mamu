@@ -1127,7 +1127,8 @@ private fun WarningBanner(
     val borderColor = if (isError) destructiveEdgeColor() else appAccentBorder(accentColor)
 
     ProvideCardAccent(accentColor, fill) {
-        Column(
+        FoldingColumn(
+            spacing = Defaults.SpaceSmall,
             modifier = modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(Defaults.ItemSpacing))

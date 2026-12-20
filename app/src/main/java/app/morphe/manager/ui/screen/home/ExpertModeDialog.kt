@@ -49,7 +49,7 @@ data class ExpertPatchSelection(
     val totalSelectedCount: Int,
     val newPatches: Map<Int, Set<String>> = emptyMap(),
     val savedPatches: PatchSelection = emptyMap(),
-    val lockStateOf: (PatchInfo) -> PatchLockState = { PatchLockState.NONE },
+    val lockStateOf: (PatchInfo) -> PatchLockState = { PatchLockState.None },
     /** True while "Enable all" still holds the universal patches of the given list back. */
     val holdsUniversalPatches: (bundleUid: Int, patches: List<Pair<PatchInfo, Boolean>>) -> Boolean = { _, _ -> false },
     val failureContext: PatchFailureContext? = null,

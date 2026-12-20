@@ -486,7 +486,7 @@ fun BatchPatcherScreen(
     DialogHost(target = reportItem) { item ->
         item.report?.let { report ->
             PatchRunReportDialog(
-                title = item.appName,
+                title = item.shownName,
                 packageName = item.packageName,
                 report = report,
                 onDismiss = { reportItem = null }
@@ -918,6 +918,7 @@ private fun BatchItemCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AppIcon(
+                    packageInfo = item.patchedBuild?.packageInfo,
                     packageName = item.id,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp)
@@ -930,7 +931,7 @@ private fun BatchItemCard(
                     // The name gets a line to itself: badges beside it grow with translation
                     // and would push it out of the card entirely
                     Text(
-                        text = item.appName,
+                        text = item.shownName,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         color = dialogTextColor(),

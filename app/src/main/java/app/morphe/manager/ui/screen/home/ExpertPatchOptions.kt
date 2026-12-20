@@ -608,13 +608,10 @@ private fun ColorOptionWithPresets(
         }
 
         // A named choice shows its name, while a swatch carries none of its own, so the one in
-        // effect is named under the grid. The name keeps its gap to the grid inside the fold, so
-        // the line leaves no gap behind once it has folded away
+        // effect is named under the grid
         val swatchName = if (selectedSwatch != null || isCustom) selectedSwatch?.label ?: value else null
-        var lastSwatchName by remember { mutableStateOf(swatchName.orEmpty()) }
-        LaunchedEffect(swatchName) { swatchName?.let { lastSwatchName = it } }
 
-        Column {
+        FoldingColumn(spacing = Defaults.SpaceMedium) {
             ColorPresetGrid(
                 presets = swatches,
                 selectedKey = selectedSwatch?.key,

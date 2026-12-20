@@ -154,7 +154,7 @@ class BatchPatchEdit(
     fun lockStateOf(patch: PatchInfo): PatchLockState {
         val lock = patch.lockState(installerType, apkArchitecture, !hasMultipleBundles)
         val isFailed = bundles.any { bundle -> "${bundle.uid}:${patch.name}" in failed && bundle.patches.any { it === patch } }
-        return if (isFailed && lock == PatchLockState.LOCKED_ON) PatchLockState.NONE else lock
+        return if (isFailed && lock == PatchLockState.LockedOn) PatchLockState.None else lock
     }
 
     fun togglePatch(bundleUid: Int, patchName: String) {
@@ -193,7 +193,7 @@ class BatchPatchEdit(
 
     fun deselectAll(bundleUid: Int, patches: List<Pair<PatchInfo, Boolean>>) {
         val removed = patches
-            .filterNot { (patch, _) -> lockStateOf(patch) == PatchLockState.LOCKED_ON }
+            .filterNot { (patch, _) -> lockStateOf(patch) == PatchLockState.LockedOn }
             .mapTo(mutableSetOf()) { (patch, _) -> patch.name }
         replaceBundle(bundleUid, selection[bundleUid].orEmpty() - removed)
     }

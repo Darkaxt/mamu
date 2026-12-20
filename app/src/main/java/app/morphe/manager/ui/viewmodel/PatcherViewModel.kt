@@ -376,7 +376,7 @@ class PatcherViewModel(
         return gatherScopedBundles().values
             .asSequence()
             .flatMap { it.patches }
-            .filter { it.lockState(installerType, architecture) == PatchLockState.LOCKED_OFF }
+            .filter { it.lockState(installerType, architecture) is PatchLockState.LockedOff }
             .map { it.displayName }
             .distinct()
             .sorted()

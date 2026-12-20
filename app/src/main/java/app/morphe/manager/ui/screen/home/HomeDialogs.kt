@@ -324,17 +324,35 @@ fun HomeDialogs(
 
     // Split APK Warning Dialog - shown when user picks a split APK for an app that prefers full APK
     if (homeViewModel.patchFlow.showSplitApkWarningDialog) {
-        val appName = homeViewModel.patchFlow.pendingSelectedApp?.packageName
-            ?.let(homeViewModel.patchFlow::appNameFor).orEmpty()
-        SplitApkWarningDialog(
-            appName = appName,
+        ApkFileWarningDialog(
             packageName = homeViewModel.patchFlow.pendingPackageName,
+            title = stringResource(R.string.home_split_apk_warning_title),
+            message = stringResource(R.string.home_split_apk_warning_message),
             onProceed = { homeViewModel.patchFlow.proceedWithSplitApk() },
             onPickAnother = {
                 homeViewModel.patchFlow.dismissSplitApkWarning()
                 storagePickerLauncher()
             },
             onDismiss = { homeViewModel.patchFlow.dismissSplitApkWarning() }
+        )
+    }
+
+    // Shown when the APK carries native code only for ABIs the device cannot run
+    homeViewModel.patchFlow.foreignAbiWarning?.let { warning ->
+        ApkFileWarningDialog(
+            packageName = warning.packageName,
+            title = stringResource(R.string.home_foreign_abi_warning_title),
+            message = stringResource(
+                R.string.home_foreign_abi_warning_message,
+                warning.apkAbis.joinToString(),
+                warning.deviceAbis.joinToString()
+            ),
+            onProceed = { homeViewModel.patchFlow.proceedWithForeignAbi() },
+            onPickAnother = {
+                homeViewModel.patchFlow.dismissForeignAbiWarning()
+                storagePickerLauncher()
+            },
+            onDismiss = { homeViewModel.patchFlow.dismissForeignAbiWarning() }
         )
     }
 
