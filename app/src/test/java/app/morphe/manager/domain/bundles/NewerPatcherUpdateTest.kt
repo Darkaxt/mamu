@@ -24,6 +24,7 @@ import java.net.InetSocketAddress
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.jar.Attributes
+import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
 import java.util.jar.Manifest
 import kotlin.test.*
@@ -77,7 +78,12 @@ class NewerPatcherUpdateTest {
             mainAttributes.putValue("Version", version)
             mainAttributes.putValue("Patcher-Version", patcher)
         }
-        return ByteArrayOutputStream().also { out -> JarOutputStream(out, manifest).close() }.toByteArray()
+        // Installed bundles must carry a non-empty dex (PatchBundle.requireDex)
+        return ByteArrayOutputStream().also { out ->
+            JarOutputStream(out, manifest).use { jar ->
+                jar.putNextEntry(JarEntry("classes.dex")); jar.write(byteArrayOf(1)); jar.closeEntry()
+            }
+        }.toByteArray()
     }
 
     private fun source(installed: Boolean): JsonPatchBundle {
