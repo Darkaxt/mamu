@@ -34,6 +34,7 @@ import app.morphe.manager.ui.screen.home.AppLinksDialog
 import app.morphe.manager.ui.screen.patcher.*
 import app.morphe.manager.ui.screen.settings.system.InstallerSelectionDialog
 import app.morphe.manager.ui.screen.settings.system.InstallerUnavailableDialog
+import app.morphe.manager.ui.screen.settings.system.MountDowngradeDialog
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.viewmodel.InstallViewModel
 import app.morphe.manager.ui.viewmodel.PatcherViewModel
@@ -468,6 +469,8 @@ private fun PatcherScreenContent(
             onDismiss = installViewModel::dismissInstallerUnavailableDialog
         )
     }
+
+    MountDowngradeDialog(installViewModel)
 
     // Installer selection dialog for patcher screen
     if (installViewModel.showInstallerSelectionDialog) {

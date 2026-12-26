@@ -290,9 +290,8 @@ sealed class RemotePatchBundle(
         onProgress: PatchBundleDownloadProgress?,
         rejectNewerPatcher: Boolean = false
     ): PatchBundleDownloadResult {
-        val release = listOf(info.version, info.createdAt, readSigningKey().orEmpty()).joinToString("|")
-        val refused = refusedReleaseFile.takeIf { it.exists() }?.readLines()
-        if (refused?.firstOrNull() == release) refusalOf(refused)?.let { throw it }
+        val release = refusalKey(info)
+        knownRefusal(info)?.let { throw it }
 
         return try {
             download(info, onProgress, rejectNewerPatcher).also { refusedReleaseFile.delete() }
@@ -303,6 +302,18 @@ sealed class RemotePatchBundle(
             refuse(release, REFUSED_AS_INCOMPLETE, e.message.orEmpty())
             throw e
         }
+    }
+
+    private fun refusalKey(info: ReleaseAsset) =
+        listOf(info.version, info.createdAt, readSigningKey().orEmpty()).joinToString("|")
+
+    /**
+     * The error [update] fails with for [info] without downloading it, as an earlier download
+     * refused it, or null when it was not refused. Such a release is no update to offer.
+     */
+    fun knownRefusal(info: ReleaseAsset): Exception? {
+        val refused = refusedReleaseFile.takeIf { it.exists() }?.readLines() ?: return null
+        return if (refused.firstOrNull() == refusalKey(info)) refusalOf(refused) else null
     }
 
     private fun refuse(release: String, reason: String, detail: String) =
@@ -798,7 +809,8 @@ class GitHubPullRequestBundle(
         api.getAssetFromPullRequest(owner, repo, prNumber)
     }
 
-    // A pull request is picked on purpose, so its bundle is taken whatever patcher it needs
+    // A pull request is picked on purpose, so adding one takes its bundle whatever patcher it needs.
+    // A refresh does not, as it would replace a bundle that works
     override suspend fun download(
         info: ReleaseAsset,
         onProgress: PatchBundleDownloadProgress?,
@@ -808,7 +820,7 @@ class GitHubPullRequestBundle(
             if (it.isBlank()) throw RuntimeException("PAT is required")
         }
 
-        installPatchBundle("Downloading patch bundle") { staging ->
+        installPatchBundle("Downloading patch bundle", rejectNewerPatcher = rejectNewerPatcher) { staging ->
             with(http.http) {
                 prepareGet {
                     url(info.downloadUrl)

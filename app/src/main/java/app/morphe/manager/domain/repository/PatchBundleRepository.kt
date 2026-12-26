@@ -1868,10 +1868,13 @@ class PatchBundleRepository(
                                 // The installed signature keeps the tag's prefix, so both sides are normalized
                                 val installed = bundle.installedVersionSignature?.normalizeVersion()
                                 // A release that needs a newer Mamu is no update: updating keeps the source
-                                if (latest.isNotEmpty() && installed != latest && !bundle.needsNewerManager(info))
+                                if (latest.isNotEmpty() && installed != latest && !bundle.needsNewerManager(info)) {
+                                    // Refused before, so it fails here as the download would
+                                    bundle.knownRefusal(info)?.let { throw it }
                                     AvailableBundleUpdate(bundle.uid, latest)
-                                else
+                                } else {
                                     null
+                                }
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -1990,7 +1993,7 @@ class PatchBundleRepository(
                         val latestSignature = info.version.takeUnless { it.isBlank() }
                         val installedSignature = bundle.installedVersionSignature
                         val hasUpdate = (latestSignature == null || installedSignature != latestSignature) &&
-                                !bundle.needsNewerManager(info)
+                                !bundle.needsNewerManager(info) && bundle.knownRefusal(info) == null
                         if (!hasUpdate) return@async bundle.uid to null
                         bundle.uid to ManualBundleUpdateInfo(
                             latestVersion = latestSignature ?: bundle.version,
@@ -2120,7 +2123,10 @@ class PatchBundleRepository(
                 }.associate { it.bundleUid to it.version }
                 val checked = targets.uids() - failures.keys
                 metadataFetchErrorsFlow.update { it - checked }
-                pendingUpdatesFlow.update { it - checked + available }
+                val refused = failures.filterValues {
+                    it is PatchBundleSignerChangedException || it is PatchBundleIncompleteException
+                }.keys
+                pendingUpdatesFlow.update { it - checked - refused + available }
                 val failing = newlyFailing(failures.keys, checked, targets)
                 when {
                     failing.isNotEmpty() -> showFinished(BundleUpdateResult.Error, targets.size, failedNames = failing)

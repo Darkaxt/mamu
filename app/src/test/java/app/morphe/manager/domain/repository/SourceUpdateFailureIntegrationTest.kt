@@ -145,6 +145,17 @@ class SourceUpdateFailureIntegrationTest {
         assertEquals(0, assetRequests.get())
     }
 
+    @Test fun metadata_only_check_keeps_a_refused_release_refused() = runBlocking {
+        koin.get<PreferencesManager>().autoUpdates.update(AutoUpdates.WIFI_ONLY)
+        val source = source()
+        File(directory, "refused-release").writeText(
+            listOf("v2|${source.fetchLatestReleaseInfo().createdAt}|", "incomplete", "no dex").joinToString("\n"))
+        update(source, allowDownload = false)
+        assertIs<app.morphe.manager.patcher.patch.PatchBundleIncompleteException>(repository.metadataFetchErrors.value[22])
+        assertTrue(repository.pendingUpdates.value.isEmpty())
+        assertEquals(0, assetRequests.get())
+    }
+
     @Test fun failure_names_the_source_and_stays_until_dismissed() = runBlocking {
         update(source(), allowDownload = true)
         val shown = repository.bundleUpdateProgress.value

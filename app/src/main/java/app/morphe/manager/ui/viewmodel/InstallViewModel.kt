@@ -552,7 +552,7 @@ class InstallViewModel(
                     packageName,
                     patchedVersion,
                     label,
-                    repairStock = { findRestorableStock()?.file },
+                    repairStock = { repairFrom(findRestorableStock(), packageName, allowDowngrade, label, retry) },
                     onStage = { installState = InstallState.Installing(it) },
                     onStaged = { moduleStaged = true }
                 )
@@ -572,6 +572,9 @@ class InstallViewModel(
                 // Success
                 handleInstallSuccess(packageName)
 
+            } catch (e: StockRepairDowngradeException) {
+                // Thrown before anything is staged, so the module there keeps its files
+                stopsForDowngrade(e.label, e.installed, e.stock, e.retry)
             } catch (e: Exception) {
                 Log.e(TAG, "Mount install failed", e)
                 handleInstallError(mountFailureMessage(e))
@@ -631,17 +634,51 @@ class InstallViewModel(
         stock: PackageInfo?,
         retry: () -> Unit
     ): Boolean {
-        if (installed == null || stock == null || pm.getVersionCode(stock) >= pm.getVersionCode(installed)) return false
+        if (installed == null || stock == null || !isDowngrade(installed, stock)) return false
         Log.i(TAG, "Mount restores an older stock version of ${installed.packageName} - asking first")
         mountDowngradeDialog = MountDowngradeState(
             label = label,
-            installedVersion = installed.versionName ?: "unknown",
-            stockVersion = stock.versionName ?: "unknown",
+            installedVersion = installed.downgradeLabel(stock),
+            stockVersion = stock.downgradeLabel(installed),
             proceed = retry
         )
         installState = InstallState.Ready
         return true
     }
+
+    private fun isDowngrade(installed: PackageInfo, stock: PackageInfo) =
+        pm.getVersionCode(stock) < pm.getVersionCode(installed)
+
+    /** The version name, with the build code when [other] has the same name. */
+    private fun PackageInfo.downgradeLabel(other: PackageInfo): String {
+        val name = versionName ?: "unknown"
+        return if (versionName == other.versionName) "$name (${pm.getVersionCode(this)})" else name
+    }
+
+    /**
+     * The original a mount install repairs the installed app with. The installed app has the wanted
+     * version name by then, but can still be a newer build of it than [stock], which is asked about
+     * like any other downgrade.
+     */
+    private fun repairFrom(
+        stock: MountStockCandidate?,
+        packageName: String,
+        allowDowngrade: Boolean,
+        label: String,
+        retry: () -> Unit
+    ): File? {
+        val installed = pm.getPackageInfo(packageName)
+        if (!allowDowngrade && stock != null && installed != null && isDowngrade(installed, stock.info))
+            throw StockRepairDowngradeException(label, installed, stock.info, retry)
+        return stock?.file
+    }
+
+    private class StockRepairDowngradeException(
+        val label: String,
+        val installed: PackageInfo,
+        val stock: PackageInfo,
+        val retry: () -> Unit
+    ) : Exception("Repairing the stock app needs a downgrade")
 
     /** Answers [mountDowngradeDialog], starting the mount install again when [proceed]. */
     fun answerMountDowngrade(proceed: Boolean) {

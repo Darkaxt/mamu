@@ -3,6 +3,7 @@ package app.morphe.manager.domain.bundles
 import android.app.Application
 import app.morphe.manager.data.room.AppDatabase
 import app.morphe.manager.di.*
+import app.morphe.manager.network.dto.ReleaseAsset
 import app.morphe.patcher.currentPatcherVersion
 import app.morphe.patcher.patch.PatchBundleManifest
 import com.sun.net.httpserver.HttpServer
@@ -20,6 +21,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.lang.reflect.InvocationTargetException
 import java.net.InetSocketAddress
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
@@ -27,6 +29,7 @@ import java.util.jar.Attributes
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
 import java.util.jar.Manifest
+import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 import kotlin.test.*
 
 /** A source update passes over a release built for a newer patcher than this app ships. */
@@ -122,6 +125,33 @@ class NewerPatcherUpdateTest {
         // Jar entries carry their write time, so the manifest is compared rather than the bytes
         assertEquals("v3", PatchBundleManifest.of(source.patchesJarFile)?.version)
         assertFalse(source.needsNewerManager(source.fetchLatestReleaseInfo()))
+    }
+
+    /** The protected download itself, as the pull request lookup only reaches the real GitHub. */
+    private suspend fun GitHubPullRequestBundle.downloads(info: ReleaseAsset, rejectNewerPatcher: Boolean) {
+        val method = javaClass.declaredMethods.single { it.name == "download" && !it.isSynthetic }
+        method.isAccessible = true
+        suspendCoroutineUninterceptedOrReturn<Any?> { continuation ->
+            try {
+                method.invoke(this, info, null, rejectNewerPatcher, continuation)
+            } catch (e: InvocationTargetException) {
+                throw e.targetException
+            }
+        }
+    }
+
+    @Test fun pull_request_refresh_keeps_the_installed_bundle() = runBlocking {
+        koin.get<app.morphe.manager.domain.manager.PreferencesManager>().gitHubPat.update("fixture")
+        val info = source(installed = true).fetchLatestReleaseInfo()
+        val source = GitHubPullRequestBundle("Fixture", 31, null, null, null, "v2", null, directory,
+            "https://github.com/fixture/fixture/pull/1", true, true, koin.get())
+        val before = source.patchesJarFile.readBytes()
+
+        assertFailsWith<PatchBundleNeedsNewerPatcherException> { source.downloads(info, rejectNewerPatcher = true) }
+        assertContentEquals(before, source.patchesJarFile.readBytes())
+        // Adding a pull request takes its bundle as it is
+        source.downloads(info, rejectNewerPatcher = false)
+        assertEquals("v3", PatchBundleManifest.of(source.patchesJarFile)?.version)
     }
 
     @Test fun source_with_nothing_installed_still_takes_the_release() = runBlocking {

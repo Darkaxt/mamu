@@ -32,6 +32,24 @@ fun InstallerFlowDialogs(
         )
     }
 
+    MountDowngradeDialog(installViewModel)
+
+    if (installViewModel.showInstallerSelectionDialog) {
+        InstallerSelectionDialog(
+            options = installViewModel.getInstallerOptions(),
+            selected = installViewModel.getPrimaryInstallerToken(),
+            onDismiss = installViewModel::dismissInstallerSelectionDialog,
+            onConfirm = installViewModel::proceedWithSelectedInstaller,
+            onOpenShizuku = installViewModel::openShizukuApp,
+            shizukuStatusProvider = installViewModel::getShizukuStatus,
+            onRequestShizukuPermission = installViewModel::requestShizukuPermission
+        )
+    }
+}
+
+/** Asks before a mount install puts an older stock version over a newer one. */
+@Composable
+fun MountDowngradeDialog(installViewModel: InstallViewModel) {
     installViewModel.mountDowngradeDialog?.let { dialogState ->
         ConfirmDialog(
             title = stringResource(R.string.mount_downgrade_title),
@@ -45,18 +63,6 @@ fun InstallerFlowDialogs(
             onConfirm = { installViewModel.answerMountDowngrade(proceed = true) },
             onDismiss = { installViewModel.answerMountDowngrade(proceed = false) },
             notice = stringResource(R.string.mount_downgrade_notice)
-        )
-    }
-
-    if (installViewModel.showInstallerSelectionDialog) {
-        InstallerSelectionDialog(
-            options = installViewModel.getInstallerOptions(),
-            selected = installViewModel.getPrimaryInstallerToken(),
-            onDismiss = installViewModel::dismissInstallerSelectionDialog,
-            onConfirm = installViewModel::proceedWithSelectedInstaller,
-            onOpenShizuku = installViewModel::openShizukuApp,
-            shizukuStatusProvider = installViewModel::getShizukuStatus,
-            onRequestShizukuPermission = installViewModel::requestShizukuPermission
         )
     }
 }

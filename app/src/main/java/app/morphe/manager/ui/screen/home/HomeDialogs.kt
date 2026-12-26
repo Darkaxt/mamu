@@ -330,7 +330,7 @@ fun HomeDialogs(
             message = stringResource(R.string.home_split_apk_warning_message),
             onProceed = { homeViewModel.patchFlow.proceedWithSplitApk() },
             onPickAnother = {
-                homeViewModel.patchFlow.dismissSplitApkWarning()
+                homeViewModel.patchFlow.prepareReplacementApk()
                 storagePickerLauncher()
             },
             onDismiss = { homeViewModel.patchFlow.dismissSplitApkWarning() }
@@ -349,7 +349,7 @@ fun HomeDialogs(
             ),
             onProceed = { homeViewModel.patchFlow.proceedWithForeignAbi() },
             onPickAnother = {
-                homeViewModel.patchFlow.dismissForeignAbiWarning()
+                homeViewModel.patchFlow.prepareReplacementApk()
                 storagePickerLauncher()
             },
             onDismiss = { homeViewModel.patchFlow.dismissForeignAbiWarning() }
@@ -362,7 +362,7 @@ fun HomeDialogs(
             appName = dialogState.appName,
             packageName = homeViewModel.patchFlow.pendingPackageName,
             onPickAnother = {
-                homeViewModel.patchFlow.dismissInvalidSignatureDialog()
+                homeViewModel.patchFlow.prepareReplacementApk()
                 storagePickerLauncher()
             },
             onProceed = { homeViewModel.patchFlow.proceedIgnoringSignature() },

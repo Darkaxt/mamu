@@ -177,6 +177,8 @@ class PatchFlow(
 
     // Pending data during APK selection
     var pendingPackageName by mutableStateOf<String?>(null)
+    /** [pendingPackageName] of a run paused on a warning, for a file picked in place of the held one. */
+    private var heldPackageName: String? = null
     /**
      * The tracked install the pending flow rebuilds, or null when it produces a separate one.
      * Patching an app that is already installed keeps that install, so a run has to say which
@@ -387,8 +389,10 @@ class PatchFlow(
 
     /** User chose to patch an APK whose native code the device cannot run. */
     fun proceedWithForeignAbi() {
-        val app = pendingSelectedApp ?: return
+        val app = foreignAbiWarning?.app ?: return
         foreignAbiWarning = null
+        // The answer is about the file it was asked for only
+        if (pendingSelectedApp !== app) return
         pendingSelectedApp = null
         scope.launch {
             processSelectedApp(app, abiAccepted = true)
@@ -396,9 +400,25 @@ class PatchFlow(
     }
 
     /** User turned down an APK whose native code the device cannot run. */
-    fun dismissForeignAbiWarning() {
-        foreignAbiWarning = null
+    fun dismissForeignAbiWarning() = cleanupPendingData()
+
+    /**
+     * Drops the file a warning paused on, but keeps the app, install and source the run is for,
+     * so the file picked next is held to them too.
+     */
+    fun prepareReplacementApk() {
+        closeHeldAppDialogs()
         clearPendingApp()
+        pendingPackageName = heldPackageName
+    }
+
+    /** The dialogs that ask about [pendingSelectedApp], which mean nothing once it is gone. */
+    private fun closeHeldAppDialogs() {
+        foreignAbiWarning = null
+        showSplitApkWarningDialog = false
+        showInvalidSignatureDialog = null
+        showUnsupportedVersionDialog = null
+        showExperimentalVersionDialog = null
     }
 
     private fun clearPendingApp() {
@@ -413,19 +433,13 @@ class PatchFlow(
      * User dismissed the split APK warning without proceeding.
      * Cleans up the temporary file if needed.
      */
-    fun dismissSplitApkWarning() {
-        showSplitApkWarningDialog = false
-        clearPendingApp()
-    }
+    fun dismissSplitApkWarning() = cleanupPendingData()
 
     /**
      * User dismissed the unsupported version dialog.
      * Discards the pending selection and cleans up the temporary file if needed.
      */
-    fun dismissUnsupportedVersionDialog() {
-        showUnsupportedVersionDialog = null
-        clearPendingApp()
-    }
+    fun dismissUnsupportedVersionDialog() = cleanupPendingData()
 
     private fun proceedWithPendingApp(allowIncompatible: Boolean) {
         val app = pendingSelectedApp ?: return
@@ -453,10 +467,7 @@ class PatchFlow(
      * User dismissed the experimental version warning dialog.
      * Discards the pending selection and cleans up the temporary file if needed.
      */
-    fun dismissExperimentalVersionDialog() {
-        showExperimentalVersionDialog = null
-        clearPendingApp()
-    }
+    fun dismissExperimentalVersionDialog() = cleanupPendingData()
 
     /**
      * User acknowledged the experimental version warning and chose to proceed.
@@ -483,10 +494,7 @@ class PatchFlow(
      * User dismissed the invalid signature dialog.
      * Discards the pending selection and cleans up the temporary file if needed.
      */
-    fun dismissInvalidSignatureDialog() {
-        showInvalidSignatureDialog = null
-        clearPendingApp()
-    }
+    fun dismissInvalidSignatureDialog() = cleanupPendingData()
 
     /**
      * User chose to proceed patching despite the signature mismatch warning.
@@ -1087,19 +1095,8 @@ class PatchFlow(
         // Native code the device cannot run fails the install only after the whole run, so it is
         // asked about before anything else of the file. Still allowed, as the app may be meant
         // for another device
-        if (selectedApp is SelectedApp.Local && !skipSplitCheck && !abiAccepted) {
-            val foreignAbis = ApkArchitectureResolver.abisForeignToDevice(selectedApp.file)
-            if (foreignAbis.isNotEmpty()) {
-                pendingSelectedApp = selectedApp
-                foreignAbiWarning = ForeignAbiWarningState(
-                    packageName = selectedApp.packageName,
-                    apkAbis = foreignAbis,
-                    deviceAbis = Build.SUPPORTED_ABIS?.toList().orEmpty()
-                )
-                cleanupPendingData(keepSelectedApp = true, keepBundleUid = true)
-                return
-            }
-        }
+        if (selectedApp is SelectedApp.Local && !skipSplitCheck && !abiAccepted &&
+            holdsForForeignAbi(selectedApp)) return
 
         // Warn when the selected file is a split APK while the bundle requires a full APK.
         // This must happen BEFORE signature verification - split archives (.apkm/.apks/.xapk)
@@ -1221,6 +1218,20 @@ class PatchFlow(
         // Show the pre-patching mode dialog so the user can choose.
         // For non-root devices, just proceed - installer selection happens after patching.
         processSelectedAppIgnoringSignature(selectedApp)
+    }
+
+    /** Whether the run pauses at [foreignAbiWarning] for native code the device cannot run. */
+    private suspend fun holdsForForeignAbi(selectedApp: SelectedApp.Local): Boolean {
+        val foreignAbis = ApkArchitectureResolver.abisForeignToDevice(selectedApp.file)
+        if (foreignAbis.isEmpty()) return false
+        pendingSelectedApp = selectedApp
+        foreignAbiWarning = ForeignAbiWarningState(
+            app = selectedApp,
+            apkAbis = foreignAbis,
+            deviceAbis = Build.SUPPORTED_ABIS?.toList().orEmpty()
+        )
+        cleanupPendingData(keepSelectedApp = true, keepBundleUid = true)
+        return true
     }
 
     /**
@@ -1587,6 +1598,7 @@ class PatchFlow(
         pendingSelectedApp = null
         // Clean only UI state
         pendingPackageName = null
+        heldPackageName = null
         pendingRepatchPackageName = null
         pendingAppName = null
         pendingRecommendedVersion = null
@@ -1847,6 +1859,8 @@ class PatchFlow(
         showDownloadVersionDialog = false
         pendingVersionChoiceConfirmed = false
         downloadRedirectJob?.cancel()
+        // A run can pause more than once, and only the first pause still finds the name set
+        heldPackageName = if (keepSelectedApp) pendingPackageName ?: heldPackageName else null
         pendingPackageName = null
         pendingAppName = null
         pendingRecommendedVersion = null
@@ -1864,12 +1878,8 @@ class PatchFlow(
         pendingStockAppInstalled = null
         if (!keepSelectedApp) {
             cancelPendingLookups()
-            pendingSelectedApp?.let { app ->
-                if (app is SelectedApp.Local && app.temporary) {
-                    app.file.delete()
-                }
-            }
-            pendingSelectedApp = null
+            closeHeldAppDialogs()
+            clearPendingApp()
             // Kept while the app is, because the dialogs that pause the flow resume into the
             // same run, and it must still know which install it was aimed at
             pendingRepatchPackageName = null
@@ -1991,7 +2001,9 @@ private sealed interface ApkLoadResult {
 
 /** An APK with native code for [apkAbis] only, none of which [deviceAbis] includes. */
 data class ForeignAbiWarningState(
-    val packageName: String,
+    val app: SelectedApp,
     val apkAbis: List<String>,
     val deviceAbis: List<String>
-)
+) {
+    val packageName: String get() = app.packageName
+}
