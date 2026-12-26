@@ -44,6 +44,7 @@ class SourceUpdateFailureIntegrationTest {
     private val metadataRequests = AtomicInteger()
     private val assetRequests = AtomicInteger()
     private var missingManifest = false
+    private var incompleteBundle = false
     private val app get() = RuntimeEnvironment.getApplication()
 
     @Before fun setup() {
@@ -65,8 +66,16 @@ class SourceUpdateFailureIntegrationTest {
         }
         server.createContext("/bundle.mpp") { exchange ->
             assetRequests.incrementAndGet()
-            exchange.sendResponseHeaders(404, -1)
-            exchange.close()
+            if (incompleteBundle) {
+                val bytes = java.io.ByteArrayOutputStream().also { out ->
+                    java.util.zip.ZipOutputStream(out).use { it.putNextEntry(java.util.zip.ZipEntry("no-dex")); it.closeEntry() }
+                }.toByteArray()
+                exchange.sendResponseHeaders(200, bytes.size.toLong())
+                exchange.responseBody.use { it.write(bytes) }
+            } else {
+                exchange.sendResponseHeaders(404, -1)
+                exchange.close()
+            }
         }
         server.start()
         val cm = app.getSystemService(ConnectivityManager::class.java)
@@ -143,6 +152,13 @@ class SourceUpdateFailureIntegrationTest {
         assertEquals(mapOf(22 to "v2"), repository.pendingUpdates.value)
         assertContentEquals(before, source.patchesJarFile.readBytes())
         assertEquals(0, assetRequests.get())
+    }
+
+    @Test fun refused_download_withdraws_the_offer() = runBlocking {
+        incompleteBundle = true
+        update(source(), allowDownload = true)
+        assertIs<app.morphe.manager.patcher.patch.PatchBundleIncompleteException>(repository.metadataFetchErrors.value[22])
+        assertTrue(repository.pendingUpdates.value.isEmpty())
     }
 
     @Test fun metadata_only_check_keeps_a_refused_release_refused() = runBlocking {

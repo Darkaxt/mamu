@@ -2123,10 +2123,8 @@ class PatchBundleRepository(
                 }.associate { it.bundleUid to it.version }
                 val checked = targets.uids() - failures.keys
                 metadataFetchErrorsFlow.update { it - checked }
-                val refused = failures.filterValues {
-                    it is PatchBundleSignerChangedException || it is PatchBundleIncompleteException
-                }.keys
-                pendingUpdatesFlow.update { it - checked - refused + available }
+                pendingUpdatesFlow.update { it - checked + available }
+                withdrawRefusedOffers(failures)
                 val failing = newlyFailing(failures.keys, checked, targets)
                 when {
                     failing.isNotEmpty() -> showFinished(BundleUpdateResult.Error, targets.size, failedNames = failing)
@@ -2246,6 +2244,7 @@ class PatchBundleRepository(
 
             // Updated, or found to have nothing newer, so nothing waits on the user anymore
             pendingUpdatesFlow.update { it - checkedUpdates }
+            withdrawRefusedOffers(failedUpdates)
             val failing = newlyFailing(failedUpdates.keys, checkedUpdates, targets)
 
             if (updated.isEmpty()) {
@@ -2361,6 +2360,15 @@ class PatchBundleRepository(
         val report = updateFailureReport(failed, checked, known, existing)
         prefs.knownFailingSources.update(report.stillFailing.mapTo(mutableSetOf(), Int::toString))
         return targets.filter { it.uid in report.reported }.map { it.displayTitle }
+    }
+
+    /** A release refused for its signer or content fails the same way again, unlike a lost connection. */
+    private fun withdrawRefusedOffers(failures: Map<Int, Exception>) {
+        val refused = failures.filterValues {
+            it is PatchBundleSignerChangedException || it is PatchBundleIncompleteException
+        }.keys
+        pendingUpdatesFlow.update { it - refused }
+        manualUpdateInfoFlow.update { it - refused }
     }
 
     private class BundleUpdateCancelled : Exception()
