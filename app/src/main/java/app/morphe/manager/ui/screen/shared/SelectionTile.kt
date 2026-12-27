@@ -14,7 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import app.morphe.manager.util.readableOn
+import app.morphe.manager.ui.theme.readableOn
 
 /**
  * Grid-style selectable tile used in the appearance pickers. Its own shape and layout, but the

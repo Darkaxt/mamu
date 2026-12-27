@@ -6,6 +6,13 @@
 package app.morphe.manager.ui.screen.home
 
 import android.graphics.drawable.Drawable
+import app.morphe.manager.domain.selection.KnownPatchFailures
+import app.morphe.manager.domain.selection.PatchFailureContext
+import app.morphe.manager.domain.selection.knownFailureRetryKey
+import app.morphe.manager.domain.selection.knownFailures
+import app.morphe.manager.domain.selection.patchReleaseAgeSources
+import app.morphe.manager.domain.selection.patchReleaseAgeWarnings
+import app.morphe.manager.domain.selection.sourceFailureCounts
 import app.morphe.manager.downloaders.ApkPublications
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -30,13 +37,16 @@ import app.morphe.manager.R
 import app.morphe.manager.domain.bundles.RemotePatchBundle
 import app.morphe.manager.domain.manager.PreferencesManager
 import app.morphe.manager.patcher.patch.*
-import app.morphe.manager.ui.model.renamesByDefault
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.util.Options
+import app.morphe.manager.domain.selection.PatchSelectionUtils.hasCustomizedOptions
+import app.morphe.manager.domain.selection.PatchSelectionUtils.hasMissingRequiredOptions
+import app.morphe.manager.domain.selection.PatchSelectionUtils.hasUniversalToEnable
+import app.morphe.manager.domain.selection.renamesByDefault
+import app.morphe.manager.notification.UserMessages
+import app.morphe.manager.ui.model.buildText
+import app.morphe.manager.ui.theme.appColorFor
 import app.morphe.manager.util.PatchSelection
-import app.morphe.manager.util.PatchSelectionUtils.hasCustomizedOptions
-import app.morphe.manager.util.PatchSelectionUtils.hasMissingRequiredOptions
-import app.morphe.manager.util.PatchSelectionUtils.hasUniversalToEnable
 import app.morphe.manager.util.toast
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -103,7 +113,7 @@ fun ExpertModeDialog(
     onDismiss: () -> Unit,
     onProceed: () -> Unit
 ) {
-    val (allPatchesInfo, options, _, newPatches, savedPatches, lockStateOf, holdsUniversalPatches) = selection
+    val [allPatchesInfo, options, _, newPatches, savedPatches, lockStateOf, holdsUniversalPatches] = selection
     val failures: KnownPatchFailures = koinInject()
     val failureRecords by failures.records.collectAsState()
     val known = knownFailures(selection.failureContext, failureRecords)
@@ -133,8 +143,8 @@ fun ExpertModeDialog(
     val sectionState = remember(packageName, apkVersion, apkVersionCode) { PatchSectionState() }
     // Read the snapshot in composition so toggles rebuild the lazy-list contents.
     val folds = sectionState.folds
-    val rows = allPatchesInfo.flatMap { (bundle, patches) ->
-        patches.map { (patch, enabled) -> PanelPatch(bundle.uid, patch, enabled,
+    val rows = allPatchesInfo.flatMap { [bundle, patches] ->
+        patches.map { [patch, enabled] -> PanelPatch(bundle.uid, patch, enabled,
             if ("${bundle.uid}:${patch.name}" in known) PatchVersionScope.UNSUPPORTED
             else patch.versionScope(packageName, apkVersion, apkVersionCode), sourcesByUid[bundle.uid]?.createdAt ?: 0L) }
     }
@@ -181,7 +191,7 @@ fun ExpertModeDialog(
         return if (row.key in known) "$base|known-failure|${knownFailureRetryKey(selection.failureContext, row.key)}" else base
     }
     val recommendable = remember(allPatchesInfo, selection.defaultsReachOtherVersions) {
-        allPatchesInfo.flatMapTo(mutableSetOf()) { (bundle, _) ->
+        allPatchesInfo.flatMapTo(mutableSetOf()) { [bundle, _] ->
             bundle.patchSequence(selection.defaultsReachOtherVersions).map { "${bundle.uid}:${it.name}" }
         }
     }
@@ -203,7 +213,7 @@ fun ExpertModeDialog(
     val universalTitle = stringResource(R.string.panel_universal)
     val groups = buildPanelPatchGroups(displayed, customTitle, universalTitle)
     val showMatches = search.isFiltering || selectedOnly != null
-    val sourceCount = allPatchesInfo.count { (bundle, patches) -> patches.isNotEmpty() && bundle.uid in hidden }
+    val sourceCount = allPatchesInfo.count { [bundle, patches] -> patches.isNotEmpty() && bundle.uid in hidden }
     // Tabs wherever the app has more sources than the one in view, the hidden ones included, as
     // their row is where those are offered back
     val showSourceTabs = tabSources.size > 1 || (tabSources.isNotEmpty() && sourceCount > 0)
@@ -229,9 +239,9 @@ fun ExpertModeDialog(
             SectionSelectionAction.NONE -> emptyList()
         }
         guardUnsupported(enabling) {
-            val holdsUniversal = targets.any { (uid, patches) -> holdsUniversalPatches(uid, patches) }
+            val holdsUniversal = targets.any { [uid, patches] -> holdsUniversalPatches(uid, patches) }
             val apply = {
-                targets.forEach { (uid, patches) ->
+                targets.forEach { [uid, patches] ->
                     val names = patches.mapTo(mutableSetOf()) { it.first.name }
                     when (action) {
                         SectionSelectionAction.ALL -> patchActions.onSelectAll(uid, patches)
@@ -244,7 +254,7 @@ fun ExpertModeDialog(
                 if (action == SectionSelectionAction.ALL) sectionAllFeedback[group.key]?.show(context.getString(
                     if (holdsUniversal) R.string.expert_mode_enable_all_universal_pending else R.string.expert_mode_enable_all_done))
             }
-            if (action == SectionSelectionAction.ALL && targets.any { (uid, patches) ->
+            if (action == SectionSelectionAction.ALL && targets.any { [uid, patches] ->
                     !holdsUniversalPatches(uid, patches) && patches.hasUniversalToEnable(lockStateOf)
                 }) pendingUniversalAction = apply
             else apply()
@@ -274,8 +284,8 @@ fun ExpertModeDialog(
         BackHandler(enabled = selectedOnly != null) { selectedOnly = null }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
             val riskySources = sourceFailureCounts(failureRecords, visibleRows.filter { it.selected }
-                .groupBy { it.bundleUid }.mapValues { (_, rows) -> rows.mapTo(mutableSetOf()) { it.patch.name } })
-                .map { (uid, count) -> "${allPatchesInfo.first { it.first.uid == uid }.first.name}: $count" }
+                .groupBy { it.bundleUid }.mapValues { [_, rows] -> rows.mapTo(mutableSetOf()) { it.patch.name } })
+                .map { [uid, count] -> "${allPatchesInfo.first { it.first.uid == uid }.first.name}: $count" }
             if (riskySources.isNotEmpty()) Notice(
                 text = stringResource(R.string.patch_source_failure_caution, riskySources.joinToString("; ")),
                 tone = SemanticTone.Warning, density = NoticeDensity.Compact)
@@ -345,7 +355,7 @@ fun ExpertModeDialog(
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 LazyColumn(state = state, modifier = Modifier.fillMaxSize().verticalScrollFade(state),
                     verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)) {
-                    removedBlocks.forEach { (bundle, names) ->
+                    removedBlocks.forEach { [bundle, names] ->
                         val expanded = bundle.uid in expandedRemoved
                         item(key = "removed:${bundle.uid}") {
                             PatchGroupHeader(
@@ -384,7 +394,7 @@ fun ExpertModeDialog(
                                 val targets = sectionActionTargets(group.items, group.items.mapTo(mutableSetOf()) { it.bundleUid })
                                 BundlePatchControls(
                                     enabledCount = group.items.count { it.selected }, totalCount = group.items.size,
-                                    holdsUniversalPatches = targets.any { (uid, patches) -> holdsUniversalPatches(uid, patches) },
+                                    holdsUniversalPatches = targets.any { [uid, patches] -> holdsUniversalPatches(uid, patches) },
                                     onSelectAll = { chooseSectionSources(group, SectionSelectionAction.ALL) },
                                     onDeselectAll = { chooseSectionSources(group, SectionSelectionAction.NONE) },
                                     onResetToDefault = { chooseSectionSources(group, SectionSelectionAction.DEFAULTS) },
@@ -444,12 +454,12 @@ fun ExpertModeDialog(
         NamedPatchSetsDialog(configurationKey = configurationKey,
             bundles = allPatchesInfo.map { it.first }.filterNot { it.uid in hidden },
             selection = visibleRows.filter { it.selected }.groupBy { it.bundleUid }
-                .mapValues { (_, rows) -> rows.mapTo(mutableSetOf()) { it.patch.name } },
+                .mapValues { [_, rows] -> rows.mapTo(mutableSetOf()) { it.patch.name } },
             options = options.filterKeys { it !in hidden }, onApply = apply,
             onDismiss = { showSets = false })
         }
     }
-    pendingSectionAction?.let { (key, action) ->
+    pendingSectionAction?.let { [key, action] ->
         val group = groups.firstOrNull { it.key == key }
         val available = group?.items.orEmpty().map { it.bundleUid }.distinct()
         AlertDialog(onDismissRequest = { pendingSectionAction = null },
@@ -505,7 +515,7 @@ fun ExpertModeDialog(
         Text(stringResource(R.string.panel_scope_help), style = MaterialTheme.typography.bodySmall)
         } })
     if (showSources) AppDialog(onDismissRequest = { showSources = false }, title = stringResource(R.string.panel_sources)) {
-        allPatchesInfo.filter { it.second.isNotEmpty() }.forEach { (bundle, _) ->
+        allPatchesInfo.filter { it.second.isNotEmpty() }.forEach { [bundle, _] ->
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { sourceInfoUid = bundle.uid }, modifier = Modifier.size(48.dp)
@@ -557,7 +567,7 @@ fun ExpertModeDialog(
             }
             } })
     }
-    pendingWarning?.let { (keys, offending, action) ->
+    pendingWarning?.let { [keys, offending, action] ->
         ConfirmDialog(title = stringResource(if (offending.any { it.key in known }) R.string.patch_known_failure_title else R.string.panel_other_versions),
             message = stringResource(if (offending.any { it.key in known }) R.string.patch_known_failure_warning else R.string.panel_unsupported_warning),
             subject = {
@@ -591,7 +601,7 @@ fun ExpertModeDialog(
     // Options dialog
     val patchForOptions = selectedPatchForOptions.value
     if (patchForOptions != null) {
-        val (bundleUid, patch) = patchForOptions
+        val [bundleUid, patch] = patchForOptions
         val missingOptionsMessage = stringResource(R.string.patch_option_required_missing, patch.displayName)
         PatchOptionsDialog(
             patch = patch,
@@ -658,7 +668,7 @@ internal fun buildPanelPatchGroups(
     displayed.filter { it.scope == PatchVersionScope.UNRESTRICTED }
         .groupBy { UniversalPatchCategories.category(it.patch) }
         .toSortedMap(compareBy<String> { it == "Other" }.thenBy { it.lowercase(java.util.Locale.ROOT) })
-        .forEach { (category, patches) ->
+        .forEach { [category, patches] ->
             add(PatchGroup("universal:$category", "$universalTitle · $category", patches,
                 icon = Icons.Outlined.Public, selectedCount = patches.count { it.selected }, defaultExpanded = false))
         }
@@ -682,8 +692,8 @@ private fun SourceVisibilityControls(uid: Int, hidden: Set<Int>, global: Set<Int
 
 private inline fun List<Pair<PatchBundleInfo.Scoped, List<Pair<PatchInfo, Boolean>>>>.patchNamesWhere(
     predicate: (bundle: PatchBundleInfo.Scoped, patch: PatchInfo, isEnabled: Boolean) -> Boolean
-): Map<Int, Set<String>> = mapNotNull { (bundle, patches) ->
-    val names = patches.mapNotNullTo(mutableSetOf()) { (patch, isEnabled) ->
+): Map<Int, Set<String>> = mapNotNull { [bundle, patches] ->
+    val names = patches.mapNotNullTo(mutableSetOf()) { [patch, isEnabled] ->
         patch.name.takeIf { predicate(bundle, patch, isEnabled) }
     }
     if (names.isEmpty()) null else bundle.uid to names
@@ -706,7 +716,7 @@ private fun BundleControls(
     }
 
     BundlePatchControls(
-        enabledCount = patches.count { (_, isEnabled) -> isEnabled },
+        enabledCount = patches.count { [_, isEnabled] -> isEnabled },
         totalCount = patches.size,
         holdsUniversalPatches = holdsUniversal,
         // The second "Enable all" tap applies every universal patch at once; warn first

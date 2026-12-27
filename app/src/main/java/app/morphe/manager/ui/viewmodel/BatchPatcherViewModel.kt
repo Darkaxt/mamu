@@ -19,11 +19,23 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.morphe.manager.R
+import app.morphe.manager.domain.selection.KnownPatchFailure
+import app.morphe.manager.domain.selection.KnownPatchFailures
+import app.morphe.manager.domain.selection.PatchFailureContext
+import app.morphe.manager.domain.selection.PatchReleaseAgeWarning
+import app.morphe.manager.domain.selection.forApk
+import app.morphe.manager.domain.selection.knownFailureRetryKey
+import app.morphe.manager.domain.selection.knownFailures
+import app.morphe.manager.domain.selection.preserveKnownFailureChoices
+import app.morphe.manager.domain.selection.selectedPatchReleaseAgeWarnings
+import app.morphe.manager.domain.selection.withoutAgeWarnings
+import app.morphe.manager.domain.selection.withoutKnownFailures
 import app.morphe.manager.downloaders.ApkPublications
 import app.morphe.manager.data.platform.Filesystem
 import app.morphe.manager.data.room.apps.installed.InstallType
 import app.morphe.manager.domain.apk.InstalledApkInfo
 import app.morphe.manager.domain.apk.LocalApkSources
+import app.morphe.manager.domain.apk.PM
 import app.morphe.manager.domain.apk.SavedApkInfo
 import app.morphe.manager.domain.batch.*
 import app.morphe.manager.domain.bundles.AppVersionCatalog
@@ -41,25 +53,28 @@ import app.morphe.manager.domain.repository.InstalledAppRepository
 import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.domain.repository.SourceMuteRepository
 import app.morphe.manager.domain.repository.PatchSelectionRepository
+import app.morphe.manager.domain.selection.CopySelectionCandidate
+import app.morphe.manager.domain.selection.PatchSelectionUtils.applyAvailability
+import app.morphe.manager.domain.selection.PatchSelectionUtils.listedWith
+import app.morphe.manager.domain.selection.PatchSelectionUtils.mergeBundleOptions
+import app.morphe.manager.domain.selection.PatchSelectionUtils.spansMultipleBundles
 import app.morphe.manager.notification.UpdateNotificationDelivery
+import app.morphe.manager.notification.UserMessages
 import app.morphe.manager.patcher.patch.*
-import app.morphe.manager.ui.model.renamesByDefault
+import app.morphe.manager.domain.selection.renamesByDefault
 import app.morphe.manager.ui.model.ApkDownloadHelperHost
+import app.morphe.manager.ui.model.PatchReleaseAgeGate
 import app.morphe.manager.ui.model.PostPatchPrompts
 import app.morphe.manager.ui.model.createApkDownloadHelperRequest
 import app.morphe.manager.ui.model.helperSignatureCheckAvailable
-import app.morphe.manager.ui.screen.shared.CopySelectionCandidate
 import app.morphe.manager.util.*
-import app.morphe.manager.util.PatchSelectionUtils.applyAvailability
-import app.morphe.manager.util.PatchSelectionUtils.bulkEnableHoldsUniversal
-import app.morphe.manager.util.PatchSelectionUtils.bulkEnablePatches
-import app.morphe.manager.util.PatchSelectionUtils.mergeBundleOptions
-import app.morphe.manager.util.PatchSelectionUtils.resetOptionsForPatch
-import app.morphe.manager.util.PatchSelectionUtils.spansMultipleBundles
-import app.morphe.manager.util.PatchSelectionUtils.togglePatch
-import app.morphe.manager.util.PatchSelectionUtils.updateOption
-import app.morphe.manager.util.PatchSelectionUtils.withBundle
-import app.morphe.manager.util.PatchSelectionUtils.withBundleScope
+import app.morphe.manager.domain.selection.PatchSelectionUtils.bulkEnableHoldsUniversal
+import app.morphe.manager.domain.selection.PatchSelectionUtils.bulkEnablePatches
+import app.morphe.manager.domain.selection.PatchSelectionUtils.resetOptionsForPatch
+import app.morphe.manager.domain.selection.PatchSelectionUtils.togglePatch
+import app.morphe.manager.domain.selection.PatchSelectionUtils.updateOption
+import app.morphe.manager.domain.selection.PatchSelectionUtils.withBundle
+import app.morphe.manager.domain.selection.PatchSelectionUtils.withBundleScope
 import app.morphe.patcher.patch.ApkArchitecture
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.InstallerType
@@ -133,7 +148,7 @@ class BatchPatchEdit(
             val selected = selection[bundle.uid].orEmpty()
             val patches = bundle.patchSequence(true)
                 .map { patch -> patch to (patch.name in selected) }
-                .sortedBy { (patch, _) -> patch.name }
+                .sortedBy { [patch, _] -> patch.name }
                 .toList()
             bundle to patches
         }.filter { it.second.isNotEmpty() }
@@ -193,8 +208,8 @@ class BatchPatchEdit(
 
     fun deselectAll(bundleUid: Int, patches: List<Pair<PatchInfo, Boolean>>) {
         val removed = patches
-            .filterNot { (patch, _) -> lockStateOf(patch) == PatchLockState.LockedOn }
-            .mapTo(mutableSetOf()) { (patch, _) -> patch.name }
+            .filterNot { [patch, _] -> lockStateOf(patch) == PatchLockState.LockedOn }
+            .mapTo(mutableSetOf()) { [patch, _] -> patch.name }
         replaceBundle(bundleUid, selection[bundleUid].orEmpty() - removed)
     }
 
@@ -243,7 +258,7 @@ class BatchPatchEdit(
 
     fun applySet(snapshot: app.morphe.manager.domain.repository.SelectionSnapshot) {
         val safe = snapshot.copy(patches = snapshot.patches.filterValues { it.isNotEmpty() }
-            .mapValues { (uid, patches) -> patches.filterNotTo(mutableSetOf()) { "$uid:$it" in failed } })
+            .mapValues { [uid, patches] -> patches.filterNotTo(mutableSetOf()) { "$uid:$it" in failed } })
         val result = app.morphe.manager.domain.repository.applyVisibleSelectionSet(
             app.morphe.manager.domain.repository.SelectionSnapshot(selection, options), safe,
             visibleBundles.mapTo(mutableSetOf()) { it.uid })
@@ -588,7 +603,9 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
             // A patch counts as new when it was absent from the snapshot taken at the last
             // run. Without a snapshot there is no "last run" to compare against, so nothing
             // is badged rather than everything
-            val newPatches = bundles.associate { bundle ->
+            // Only expert mode reads what is saved for the app
+            val expertMode = prefs.useExpertMode.get()
+            val newPatches = if (!expertMode) emptyMap() else bundles.associate { bundle ->
                 val seen = patchSelectionRepository.getSeenPatches(item.configurationKey, bundle.uid)
                 bundle.uid to bundle.patches
                     .filter { seen != null && it.name !in seen }
@@ -603,11 +620,11 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
                 packageName = item.packageName,
                 appName = item.appName,
                 bundles = bundles,
-                savedSelection = patchSelectionRepository.getAllSelectionsForPackage(item.configurationKey) +
+                savedSelection = (if (expertMode) patchSelectionRepository.getAllSelectionsForPackage(item.configurationKey) else emptyMap()) +
                     (item.resolvedSelection ?: emptyMap()) + item.selection,
                 newPatches = newPatches,
-                initialOptions = patchOptionsRepository.getAllOptionsForPackage(item.configurationKey,
-                    bundles.associate { it.uid to it.patches.associateBy { patch -> patch.name } }) + item.options,
+                initialOptions = (if (expertMode) patchOptionsRepository.getAllOptionsForPackage(item.configurationKey,
+                    bundles.associate { it.uid to it.patches.associateBy { patch -> patch.name } }) else emptyMap()) + item.options,
                 // The queue resolved its plan against one install target, so the editor has to
                 // lock patches by the same rules the run will be executed with
                 installerType = installerTypeFor(item.useMount),
@@ -716,7 +733,7 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
             if (edit !== current) return@launch
             coordinator.updateSelection(current.itemId, current.runSelection, current.options, current.allowUnsupported,
                 rememberedSelection = current.selection,
-                knownFailureRetries = if (current.allowUnsupported) knownFailures(current.failureContext, knownPatchFailures.records.value).keys.intersect(current.runSelection.flatMap { (uid, names) -> names.map { "$uid:$it" } }.toSet()).mapTo(mutableSetOf()) { knownFailureRetryKey(current.failureContext, it) } else emptySet(),
+                knownFailureRetries = if (current.allowUnsupported) knownFailures(current.failureContext, knownPatchFailures.records.value).keys.intersect(current.runSelection.flatMap { [uid, names] -> names.map { "$uid:$it" } }.toSet()).mapTo(mutableSetOf()) { knownFailureRetryKey(current.failureContext, it) } else emptySet(),
                 sourceBundles = current.bundles.map { bundle -> BatchBundleRef(bundle.uid, bundle.name, bundle.version,
                     bundle.patches.mapTo(mutableSetOf()) { it.name },
                     bundle.patches.filter { it.renamesByDefault }.mapTo(mutableSetOf()) { it.name }) })
@@ -802,7 +819,7 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
                 val context = item.source?.let { knownPatchFailures.prepare(it.failureInput(item.packageName)) }
                 if (state.value != current) return@launch
                 val failed = knownFailures(context, knownPatchFailures.records.value)
-                val filtered = item.selection.mapValues { (uid, names) -> names.filterTo(linkedSetOf()) {
+                val filtered = item.selection.mapValues { [uid, names] -> names.filterTo(linkedSetOf()) {
                     "$uid:$it" !in failed || knownFailureRetryKey(context, "$uid:$it") in item.knownFailureRetries
                 } }
                 if (filtered != item.selection) {
@@ -874,7 +891,7 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
             if (cursor.moveToFirst() && index != -1) cursor.getString(index) else null
         }
         val extension = displayName?.substringAfterLast('.', "apk")?.lowercase() ?: "apk"
-        val (target, use) = coordinator.reserveImport(extension)
+        val [target, use] = coordinator.reserveImport(extension)
         try {
             target.parentFile?.mkdirs()
             val copied = app.contentResolver.openInputStream(uri)?.use { input ->

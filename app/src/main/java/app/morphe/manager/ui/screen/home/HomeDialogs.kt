@@ -44,6 +44,8 @@ import app.morphe.manager.patcher.patch.customPatchCount as countCustomPatches
 import app.morphe.manager.ui.model.HomeAppItem
 import app.morphe.manager.ui.screen.patcher.UnusableOptionPathsDialog
 import app.morphe.manager.ui.screen.shared.*
+import app.morphe.manager.ui.theme.AppCardColorDefaults
+import app.morphe.manager.ui.theme.downloadColor
 import app.morphe.manager.ui.viewmodel.HomeViewModel
 import app.morphe.manager.ui.viewmodel.InstalledAppInfoViewModel
 import app.morphe.manager.util.*
@@ -422,7 +424,7 @@ fun HomeDialogs(
             .groupBy { it.bundleUid }
         SimpleBundleSelectDialog(
             packageName = homeViewModel.patchFlow.pendingPackageName,
-            candidates = candidates.map { (bundle, patches) ->
+            candidates = candidates.map { [bundle, patches] ->
                 val source = homeViewModel.getPatchSource(bundle.uid)
                 SimpleBundleCandidate(
                     uid = bundle.uid,

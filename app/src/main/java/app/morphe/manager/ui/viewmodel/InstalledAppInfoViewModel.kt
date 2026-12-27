@@ -21,13 +21,15 @@ import androidx.lifecycle.viewModelScope
 import app.morphe.manager.R
 import app.morphe.manager.data.room.apps.installed.InstallType
 import app.morphe.manager.data.room.apps.installed.InstalledApp
+import app.morphe.manager.domain.apk.ApkFormFactorResolver
 import app.morphe.manager.domain.apk.InstalledPatchState
 import app.morphe.manager.domain.bundles.supportedFor
 import app.morphe.manager.domain.apk.LocalApkSources
+import app.morphe.manager.domain.apk.PM
 import app.morphe.manager.domain.apk.canRemoveTrackedRecord
+import app.morphe.manager.domain.apk.readableLabel
 import app.morphe.manager.domain.bundles.AppVersionCatalog
 import app.morphe.manager.domain.bundles.forBuild
-import app.morphe.manager.domain.bundles.supportedFor
 import app.morphe.manager.domain.installer.InstallerManager
 import app.morphe.manager.domain.installer.RootInstaller
 import app.morphe.manager.domain.installer.UninstallCancelledException
@@ -37,12 +39,14 @@ import app.morphe.manager.domain.manager.PreferencesManager
 import app.morphe.manager.domain.repository.InstalledAppRepository
 import app.morphe.manager.domain.repository.OriginalApkRepository
 import app.morphe.manager.domain.repository.PatchBundleRepository
-import app.morphe.manager.patcher.patch.ApkFormFactorResolver
+import app.morphe.manager.domain.selection.appliedPatches
+import app.morphe.manager.notification.UserMessages
 import app.morphe.manager.patcher.util.NativeLibs
+import app.morphe.manager.ui.model.AppliedPatchBundleUi
 import app.morphe.manager.ui.model.displayedPackageInfo
+import app.morphe.manager.ui.model.patchEntries
+import app.morphe.manager.ui.model.resolveAppliedBundleAttribution
 import app.morphe.manager.ui.model.trackedInstallPresentation
-import app.morphe.manager.ui.screen.home.AppliedPatchBundleUi
-import app.morphe.manager.ui.screen.home.resolveAppliedBundleAttribution
 import app.morphe.manager.util.*
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.FormFactor
@@ -390,7 +394,7 @@ class InstalledAppInfoViewModel(
         ) { app, bundleInfo, sources, patches ->
             if (patches.isNullOrEmpty()) return@combine emptyList()
 
-            patches.entries.mapNotNull { (bundleUid, bundlePatches) ->
+            patches.entries.mapNotNull { [bundleUid, bundlePatches] ->
                 if (bundlePatches.isEmpty()) return@mapNotNull null
                 val info = bundleInfo[bundleUid]
                 val source = sources.firstOrNull { it.uid == bundleUid }

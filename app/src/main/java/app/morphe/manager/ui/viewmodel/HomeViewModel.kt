@@ -5,6 +5,7 @@
 
 package app.morphe.manager.ui.viewmodel
 
+import app.morphe.manager.domain.selection.KnownPatchFailures
 import org.koin.core.component.inject
 
 import android.annotation.SuppressLint
@@ -12,7 +13,6 @@ import android.app.Application
 import android.content.*
 import android.net.Uri
 import android.os.Build
-import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
@@ -23,6 +23,7 @@ import app.morphe.manager.data.platform.NetworkInfo
 import app.morphe.manager.data.room.apps.installed.InstallType
 import app.morphe.manager.data.room.apps.installed.InstalledApp
 import app.morphe.manager.domain.apk.*
+import app.morphe.manager.domain.apk.PM
 import app.morphe.manager.domain.batch.BatchPatchCoordinator
 import app.morphe.manager.domain.batch.BatchRunState
 import app.morphe.manager.domain.bundles.*
@@ -32,7 +33,10 @@ import app.morphe.manager.domain.installer.UninstallCancelledException
 import app.morphe.manager.domain.manager.*
 import app.morphe.manager.domain.repository.*
 import app.morphe.manager.domain.repository.PatchBundleRepository.LocalFileCheck
+import app.morphe.manager.domain.selection.appliedPatches
 import app.morphe.manager.network.dto.AppUpdateCheck
+import app.morphe.manager.notification.UserMessages
+import app.morphe.manager.notification.reportingFailure
 import app.morphe.manager.patcher.patch.*
 import app.morphe.manager.ui.model.*
 import app.morphe.manager.util.*
@@ -86,7 +90,6 @@ class HomeViewModel(
     /** The app list on the home screen. */
     val apps = HomeApps(
         scope = viewModelScope,
-        app = app,
         patchBundleRepository = patchBundleRepository,
         installedAppRepository = installedAppRepository,
         originalApkRepository = originalApkRepository,
@@ -114,7 +117,7 @@ class HomeViewModel(
 
     /** Whether a source download is held up by the device being offline. */
     val bundleDownloadWaiting: StateFlow<Boolean> = networkInfo
-        .offlineWhile(bundleUpdateProgress.map { it?.phase == PatchBundleRepository.BundleUpdatePhase.Downloading })
+        .offlineWhile(bundleUpdateProgress.map { it?.phase == BundleUpdatePhase.Downloading })
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     private val contentResolver: ContentResolver = app.contentResolver
 
@@ -377,7 +380,7 @@ class HomeViewModel(
                 availablePatches
             ) { progress, sources, installedApps, patchCount ->
                 val isBundleUpdateInProgress =
-                    progress?.result == PatchBundleRepository.BundleUpdateResult.None
+                    progress?.result == BundleUpdateResult.None
                 val hasEnabledSources = sources.any { it.enabled }
                 // Guard: sources list is empty on the very first emission before the DB is read.
                 // Treat that transient state as "still loading" so we never flash the empty-state
@@ -406,14 +409,14 @@ class HomeViewModel(
                     showBundleUpdateSnackbar = false
                     return@collect
                 }
-                showBundleUpdateSnackbar = progress.result != PatchBundleRepository.BundleUpdateResult.UpdatesAvailable
+                showBundleUpdateSnackbar = progress.result != BundleUpdateResult.UpdatesAvailable
                 snackbarStatus = when (progress.result) {
-                    PatchBundleRepository.BundleUpdateResult.Success,
-                    PatchBundleRepository.BundleUpdateResult.NoUpdates -> BundleUpdateStatus.Success
-                    PatchBundleRepository.BundleUpdateResult.NoInternet -> BundleUpdateStatus.Offline
-                    PatchBundleRepository.BundleUpdateResult.Error -> BundleUpdateStatus.Error
-                    PatchBundleRepository.BundleUpdateResult.None -> BundleUpdateStatus.Updating
-                    PatchBundleRepository.BundleUpdateResult.UpdatesAvailable -> BundleUpdateStatus.Warning
+                    BundleUpdateResult.Success,
+                    BundleUpdateResult.NoUpdates -> BundleUpdateStatus.Success
+                    BundleUpdateResult.NoInternet -> BundleUpdateStatus.Offline
+                    BundleUpdateResult.Error -> BundleUpdateStatus.Error
+                    BundleUpdateResult.None -> BundleUpdateStatus.Updating
+                    BundleUpdateResult.UpdatesAvailable -> BundleUpdateStatus.Warning
                 }
 
             }
@@ -540,7 +543,7 @@ class HomeViewModel(
     private fun importLocalSources(imports: List<Pair<Uri, Int?>>, chooseApps: Boolean) = viewModelScope.launch {
         val added = withContext(NonCancellable) {
             withPersistentImportToast {
-                imports.mapNotNull { (uri, replacingUid) ->
+                imports.mapNotNull { [uri, replacingUid] ->
                     importLocalFile(uri, replacingUid).takeIf { replacingUid == null }
                 }
             }
@@ -576,7 +579,7 @@ class HomeViewModel(
             combine(patchBundleRepository.allBundlesInfoFlow,
                 patchBundleRepository.sources, patchBundleRepository.metadataFetchErrors) { info, sources, errors ->
                 Triple(info, sources.associateBy { it.uid }, errors)
-            }.first { (info, sources, errors) ->
+            }.first { [info, sources, errors] ->
                 pending.removeAll { uid ->
                     val loaded = info[uid]
                     if (loaded != null) {
@@ -601,21 +604,6 @@ class HomeViewModel(
     private suspend fun importLocalFile(patchBundle: Uri, replacingUid: Int?): Int? {
         val permissionFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION
         var persistedPermission = false
-        val size = runCatching {
-            contentResolver.openFileDescriptor(patchBundle, "r")
-                ?.use { it.statSize.takeIf { sz -> sz > 0 } }
-                ?: contentResolver.query(
-                    patchBundle,
-                    arrayOf(OpenableColumns.SIZE),
-                    null,
-                    null,
-                    null
-                )
-                    ?.use { cursor ->
-                        val index = cursor.getColumnIndex(OpenableColumns.SIZE)
-                        if (index != -1 && cursor.moveToFirst()) cursor.getLong(index) else null
-                    }
-        }.getOrNull()?.takeIf { it > 0L }
         try {
             contentResolver.takePersistableUriPermission(patchBundle, permissionFlags)
             persistedPermission = true
@@ -629,9 +617,9 @@ class HomeViewModel(
         }
         return try {
             if (replacingUid != null) {
-                patchBundleRepository.replaceLocal(replacingUid, size, openStream)
+                patchBundleRepository.replaceLocal(replacingUid, openStream)
             } else {
-                patchBundleRepository.createLocal(size, openStream)
+                patchBundleRepository.createLocal(openStream)
             }
         } finally {
             if (persistedPermission) {
@@ -733,8 +721,8 @@ class HomeViewModel(
         val bundleInfo = allBundlesInfoState.value
         return buildMap {
             bundleInfo
-                .filter { (_, info) -> info.enabled }
-                .forEach { (uid, info) ->
+                .filter { [_, info] -> info.enabled }
+                .forEach { [uid, info] ->
                     val patches = info.forPackage(packageName, null).patches
                     if (patches.isNotEmpty()) put(uid, patches)
                 }
@@ -750,7 +738,7 @@ class HomeViewModel(
     suspend fun getAppliedPatchesForPackage(packageName: String): Map<Int, List<PatchInfo>> {
         val bundleInfo = allBundlesInfoState.value
         val applied = installedAppRepository.get(packageName)?.appliedPatches.orEmpty()
-        return applied.entries.mapNotNull { (uid, patchNames) ->
+        return applied.entries.mapNotNull { [uid, patchNames] ->
             if (patchNames.isEmpty()) return@mapNotNull null
             val patchInfos = bundleInfo[uid]?.forPackage(packageName, null)?.patches
                 ?.filter { it.name in patchNames }
@@ -772,7 +760,9 @@ class HomeViewModel(
      * "Experimental" badges on specific versions.
      */
     fun getExperimentalVersionsForPackage(packageName: String): Set<String> =
-        patchFlow.compatibleVersions[packageName].orEmpty().offered().experimentalVersions()
+        patchFlow.compatibleVersions[packageName].orEmpty().offered()
+            .filter { it.target.isExperimental }
+            .mapNotNullTo(mutableSetOf()) { it.target.version }
 
     suspend fun persistReinstalledApp(
         app: InstalledApp,
@@ -866,16 +856,10 @@ class HomeViewModel(
         patchFlow.showPatchDialog(packageName)
     }
 
-    /**
-     * Show patch dialog.
-     *
-     * Resolve any necessary patch-source choice, then reuse a matching retained original
-     * or start its download. Manual APK/version selection remains on the progress surface.
-     *
-     * @param repatchedPackageName The tracked install to rebuild. Null starts an install of its
-     *   own, which is how an app that is already patched gets a second, cloned copy.
-     */
-    override fun onCleared() { patchFlow.close(); apps.close() }
+    override fun onCleared() {
+        // The system can destroy the ViewModel while a temporary APK is still held for a run
+        patchFlow.close()
+    }
 
 }
 

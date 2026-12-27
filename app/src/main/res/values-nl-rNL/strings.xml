@@ -60,6 +60,7 @@
     <string name="home_update_success">Bronnen zijn bijgewerkt</string>
     <string name="home_update_success_subtitle">Uw bronnen zijn up-to-date</string>
     <string name="home_sources_are_loading">Bronnen worden ingeladen, even geduld…</string>
+    <string name="home_sources_no_patches">Geen van de ingeschakelde bronnen heeft patches</string>
     <string name="home_search_apps">Apps zoeken</string>
     <string name="list_options_title">Sorteren en filteren</string>
     <string name="list_options_state_description">Gesorteerd op %1$s, gefilterd op %2$s</string>
@@ -93,7 +94,6 @@
     <string name="home_category_name">Categorienaam</string>
     <string name="home_category_name_description">Het startscherm groepeert apps onder deze naam</string>
     <string name="home_category_move_to">Verplaatsen naar categorie</string>
-    <string name="home_category_move_selected_title">Verplaats geselecteerde apps</string>
     <string name="home_category_delete_title">%s verwijderen?</string>
     <string name="home_category_delete_moves_apps">De apps ervan worden teruggeplaatst naar &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="home_category_actions_unavailable">Acties zijn niet beschikbaar voor deze categorie</string>
@@ -141,6 +141,10 @@
     <string name="sources_sort_manual_hint">Houd een bron ingedrukt om de volgorde te wijzigen</string>
     <string name="sources_sort_last_updated">Laatst bijgewerkt</string>
     <string name="sources_sort_enabled_first">Eerst ingeschakeld</string>
+    <string name="sources_group_categories_hint">Houd een bron ingedrukt om deze naar een categorie te verplaatsen</string>
+    <string name="sources_category_name_description">De bronnenpagina groepeert de bronnen onder deze naam</string>
+    <!-- %s is the name of the category the sources fall back to -->
+    <string name="sources_category_delete_moves_sources">De bronnen worden teruggezet naar &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="sources_patches_source_disabled_hint">Deze bron is uitgeschakeld. De patches ervan worden ter referentie weergegeven en worden niet toegepast.</string>
     <string name="sources_management_open_in_browser">Openen in browser</string>
     <string name="sources_management_report_issue">Een probleem melden</string>
@@ -751,6 +755,7 @@ Deïnstalleren wist alle app-gegevens permanent."</string>
     <string name="mini_game_pairs_picker_subtitle">Draai kaarten om, vind het paar</string>
     <string name="appearance">Uiterlijk</string>
     <string name="system">Systeem</string>
+    <string name="automatic">Automatisch</string>
     <string name="settings_appearance_background">Achtergrondanimatie</string>
     <string name="settings_appearance_background_description">De animatie die achter de schermen van de app wordt afgespeeld</string>
     <string name="settings_appearance_background_circles">Cirkels</string>
@@ -795,6 +800,9 @@ Deïnstalleren wist alle app-gegevens permanent."</string>
     <string name="settings_appearance_blur_description">Vervaagt wat onder kopteksten, balken en panelen verschuift</string>
     <string name="settings_appearance_app_language">App-taal</string>
     <string name="settings_appearance_app_language_current">Huidige taal</string>
+    <!-- The language that changelogs and patch descriptions, written in English, are translated into -->
+    <string name="settings_appearance_translation_language">Vertaal inhoud naar</string>
+    <string name="settings_appearance_translation_language_automatic_description">App-taal, of de apparaattaal wanneer de app in het Engels staat</string>
     <string name="settings_appearance_translate">Help mee met het vertalen van Mamu</string>
     <string name="settings_appearance_translations_info_title">Vertalingen voor sommige talen kunnen ontbreken of onvolledig zijn</string>
     <string name="settings_appearance_ui_scale">Interfaceschaal</string>
@@ -1066,7 +1074,7 @@ De afmetingen van de afbeelding moeten als volgt zijn:
     <string name="settings_auto_uninstall_warning_title">Automatisch verwijderen inschakelen?</string>
     <string name="settings_auto_uninstall_warning_message">Als Android een handtekeningconflict meldt tijdens de automatische installatie via Shizuku, verwijdert Mamu de bestaande app voordat de gepatchte APK wordt geïnstalleerd.</string>
     <string name="settings_auto_uninstall_warning_risk">Dit kan app-gegevens verwijderen. Als de gepatchte APK na het verwijderen niet kan worden geïnstalleerd, is de vorige app mogelijk al verwijderd.</string>
-    <string name="installer_shizuku_status_action">Controleer de Shizuku-status</string>
+    <string name="installer_shizuku_status_action">Status</string>
     <string name="installer_shizuku_status_title">Shizuku-status</string>
     <string name="installer_shizuku_status_ready">Klaar</string>
     <string name="installer_shizuku_status_issue">Aandacht nodig</string>
@@ -1529,13 +1537,9 @@ Details: %2$s"</string>
     <string name="onboarding_restart_title">Functietour</string>
     <string name="onboarding_restart_desc">Een begeleide rondleiding langs de belangrijkste functies</string>
     <string name="home_unpatched_badge">Ongepatcht</string>
-    <string name="home_metered_skipped_title">Updates gepauzeerd op mobiele data</string>
-    <string name="home_metered_skipped_subtitle">Tik om updates via mobiele data toe te staan</string>
     <string name="home_update_skipped_metered">Updates overgeslagen</string>
     <string name="home_update_skipped_metered_subtitle">Mobiele gegevens zijn actief</string>
     <string name="sources_sort_manual">Handmatige volgorde</string>
-    <string name="settings_advanced_updates_allow_metered">Mobiele data-updates</string>
-    <string name="settings_advanced_updates_allow_metered_description">Downloads Mamu- en patch-updates via mobiel data</string>
     <string name="file_picker_sort_name_asc">Naam (A–Z)</string>
     <string name="file_picker_sort_name_desc">Naam (Z–A)</string>
     <string name="home_app_filter_all_description">Elke app op het startscherm</string>

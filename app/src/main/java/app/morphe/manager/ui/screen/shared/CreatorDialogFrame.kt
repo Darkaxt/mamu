@@ -128,7 +128,7 @@ private fun CreatorGuideDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            sections.forEach { (sectionTitle, body) ->
+            sections.forEach { [sectionTitle, body] ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = sectionTitle,

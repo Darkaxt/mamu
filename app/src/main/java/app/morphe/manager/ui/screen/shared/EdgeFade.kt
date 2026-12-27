@@ -6,7 +6,7 @@
 package app.morphe.manager.ui.screen.shared
 
 import androidx.compose.foundation.gestures.ScrollableState
-import app.morphe.manager.util.isRtl
+import app.morphe.manager.ui.screen.shared.isRtl
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation

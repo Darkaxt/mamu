@@ -87,7 +87,7 @@ fun windowSizeDp(): DpSize {
  */
 @Composable
 fun rememberWindowSize(): WindowSize {
-    val (widthDp, heightDp) = windowSizeDp()
+    val [widthDp, heightDp] = windowSizeDp()
 
     return remember(widthDp, heightDp) {
         WindowSize(

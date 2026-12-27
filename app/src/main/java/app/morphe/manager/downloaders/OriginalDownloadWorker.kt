@@ -125,7 +125,7 @@ class OriginalDownloadWorker(context: Context, params: WorkerParameters) : Corou
                         val saved = originals.saveOriginalApk(target.packageName, target.version, prepared.file, forceRetention = true)
                             ?: throw IOException("The validated original could not be saved.")
                         val result = local.saved(target.packageName)
-                        if (result?.filePath != saved.absolutePath || result.version != target.version)
+                        if (result == null || result.filePath != saved.absolutePath || result.version != target.version)
                             throw IOException("The saved original could not be read for later patching.")
                         downloads.discardOwned()
                         data("ready", applicationContext.getString(R.string.queue_ready))

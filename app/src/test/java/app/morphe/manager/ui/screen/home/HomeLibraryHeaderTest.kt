@@ -26,6 +26,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.morphe.manager.network.PlayStoreListing
+import app.morphe.manager.ui.model.HomeAppFilterMode
 import app.morphe.manager.ui.model.HomeAppItem
 import app.morphe.manager.ui.viewmodel.*
 import org.junit.Rule
@@ -284,11 +285,11 @@ class HomeLibraryHeaderTest {
     @Test fun `phone observed versions project to compact supported labels and accessible verdicts`() {
         val samples = listOf("6.1.2" to "6.5", "32.18.0.100" to "32.18.0.100",
             "2.0.3-rc0" to "2.2.1-rc0", "21.20.405" to null)
-        val targets = samples.mapIndexed { index, (version, _) -> "com.example.app$index" to listOf(
+        val targets = samples.mapIndexed { index, [version, _] -> "com.example.app$index" to listOf(
             app.morphe.manager.domain.bundles.BundledAppTarget(
                 app.morphe.patcher.patch.AppTarget(version = version,
                     versionCodes = mapOf(app.morphe.patcher.patch.SupportedAbi.entries.first() to 42)), 1, "Source")) }.toMap()
-        val observed = samples.mapIndexed { index, (_, official) -> "com.example.app$index" to
+        val observed = samples.mapIndexed { index, [_, official] -> "com.example.app$index" to
             PlayStoreListing("com.example.app$index", null, null, version = official,
                 versionSource = "ds5.application.version", versionObservedAt = 123L, versionVerified = true) }.toMap()
         val versions = projectHomePlayVersions(targets, observed)
@@ -304,7 +305,7 @@ class HomeLibraryHeaderTest {
                 }
             }
         } }
-        samples.forEachIndexed { index, (supported, _) ->
+        samples.forEachIndexed { index, [supported, _] ->
             val version = rule.onNodeWithText("v$supported").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             val name = rule.onNodeWithText("Application $index").fetchSemanticsNode().boundsInRoot
             assertTrue(version.top >= name.bottom, "Only version belongs directly below the app name")
@@ -365,7 +366,7 @@ class HomeLibraryHeaderTest {
     @Test fun `tile badges distinguish patched unpatched and uncertain without status text rows`() {
         rule.setContent { MaterialTheme(colorScheme = darkColorScheme()) { Surface {
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                for ((state, label) in listOf(true to "Patched", false to "Not patched", null to "Unverified")) {
+                for ([state, label] in listOf(true to "Patched", false to "Not patched", null to "Unverified")) {
                     HomeTileIcon(state, label) { Box(Modifier.size(40.dp).background(Color.Gray)) }
                 }
             }

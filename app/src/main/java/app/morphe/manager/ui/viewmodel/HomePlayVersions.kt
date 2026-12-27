@@ -44,7 +44,7 @@ internal fun comparePlayVersion(supported: String?, listing: PlayStoreListing?):
 
 /** Default-dispatcher projection; use the existing source gates and strictly installable targets. */
 internal fun projectHomePlayVersions(targets: Map<String, List<BundledAppTarget>>,
-    listings: Map<String, PlayStoreListing>): Map<String, HomePlayVersion> = targets.mapValues { (pkg, entries) ->
+    listings: Map<String, PlayStoreListing>): Map<String, HomePlayVersion> = targets.mapValues { [pkg, entries] ->
     val selected = entries.offered().filter { it.target.version != null && it.installableOnDevice() }.maxByOrNull { it.target }
     val supported = selected?.target?.version
     val listing = listings[pkg]?.takeIf { it.packageName == pkg }

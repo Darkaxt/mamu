@@ -78,7 +78,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val isTV = remember { context.isAndroidTv() }
+    val isTV = rememberIsAndroidTv()
     val wrongCredentialsText = stringResource(R.string.settings_system_import_keystore_wrong_credentials)
 
     // Pager state for swipeable tabs

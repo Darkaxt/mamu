@@ -11,7 +11,7 @@
 package app.morphe.manager
 
 import app.morphe.manager.ui.model.BundleChangelogRequest
-import app.morphe.manager.ui.screen.shared.UserMessages
+import app.morphe.manager.notification.UserMessages
 
 import android.content.Context
 import android.content.Intent
@@ -21,6 +21,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
 import android.util.Log
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
@@ -49,10 +50,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.morphe.manager.domain.manager.BackgroundType
 import app.morphe.manager.domain.manager.HomeAppButtonPreferences
 import app.morphe.manager.domain.manager.PreferencesManager
+import app.morphe.manager.domain.manager.Theme
+import app.morphe.manager.domain.manager.ThemeStyle
+import app.morphe.manager.domain.manager.UI_SCALE_DEFAULT
 import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.notification.UpdateNotifications
+import app.morphe.manager.service.ForegroundWork
 import app.morphe.manager.ui.model.navigation.*
 import app.morphe.manager.ui.screen.BatchPatcherScreen
 import app.morphe.manager.ui.screen.HomeScreen
@@ -62,8 +68,8 @@ import app.morphe.manager.ui.screen.games.MiniGamesPage
 import app.morphe.manager.ui.screen.home.*
 import app.morphe.manager.ui.screen.shared.AnimatedBackground
 import app.morphe.manager.ui.screen.shared.Animations
-import app.morphe.manager.ui.screen.shared.BackgroundType
 import app.morphe.manager.ui.screen.shared.RandomBackground
+import app.morphe.manager.ui.screen.shared.getAsState
 import app.morphe.manager.ui.screen.shared.rememberRandomBackground
 import app.morphe.manager.ui.theme.*
 import app.morphe.manager.ui.viewmodel.HomeViewModel
@@ -75,13 +81,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.koin.android.ext.android.inject
 import org.koin.androidx.compose.koinViewModel
+import org.koin.androidx.viewmodel.ext.android.getViewModel as getActivityViewModel
 import org.koin.compose.koinInject
 import org.koin.core.context.GlobalContext
 import org.koin.core.parameter.parametersOf
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import org.koin.androidx.viewmodel.ext.android.getViewModel as getActivityViewModel
 
 private enum class OnboardingPhase { HOME, SHEET, SETTINGS, DONE }
 
@@ -89,6 +96,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     /** Language the activity was attached in, to tell when it has to be recreated. */
     private var attachedLanguage = AppLocale.SYSTEM
+
+    private val foregroundWork: ForegroundWork by inject()
 
     /**
      * Applies the interface scale to the activity context, so every window it opens is drawn at
@@ -130,6 +139,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 AppLocale.selected.first { it != attachedLanguage }
                 recreate()
             }
+        }
+
+        // The screen timeout would push the app into the background, where some systems end it
+        lifecycleScope.launch {
+            foregroundWork.underWay.collect { keepScreenOn(it) }
         }
 
         val vm: MainViewModel = getActivityViewModel()
@@ -195,6 +209,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
                 MorpheManager(vm)
             }
         }
+    }
+
+    private fun keepScreenOn(enabled: Boolean) {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (enabled) window.addFlags(flag) else window.clearFlags(flag)
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -36,7 +36,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import app.morphe.manager.R
 import app.morphe.manager.domain.batch.BatchRunState
-import app.morphe.manager.domain.repository.PatchBundleRepository
+import app.morphe.manager.domain.bundles.BundleUpdatePhase
+import app.morphe.manager.domain.bundles.BundleUpdateProgress
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.viewmodel.BundleUpdateStatus
 import app.morphe.manager.util.formatMegabytes
@@ -61,7 +62,7 @@ data class BatchQueueAlertState(val run: BatchRunState?, val preparedCount: Int 
 data class BundleUpdateState(
     val visible: Boolean,
     val status: BundleUpdateStatus,
-    val progress: PatchBundleRepository.BundleUpdateProgress?,
+    val progress: BundleUpdateProgress?,
     /** Whether a download is held up by the device being offline. */
     val waitingForNetwork: Boolean = false
 )
@@ -322,7 +323,7 @@ fun AlertSnackbar(
 fun BundleUpdateSnackbar(
     visible: Boolean,
     status: BundleUpdateStatus,
-    progress: PatchBundleRepository.BundleUpdateProgress?,
+    progress: BundleUpdateProgress?,
     waitingForNetwork: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -356,7 +357,7 @@ private const val FAILED_NAMES_SHOWN = 3
 @Composable
 private fun BundleUpdateCard(
     status: BundleUpdateStatus,
-    progress: PatchBundleRepository.BundleUpdateProgress?,
+    progress: BundleUpdateProgress?,
     waitingForNetwork: Boolean
 ) {
     val sourcesByUid = rememberSourcesByUid()
@@ -364,7 +365,7 @@ private fun BundleUpdateCard(
     val downloadFraction = progress?.bytesTotal
         ?.takeIf { it > 0L }
         ?.let { progress.bytesRead.toFloat() / it }
-    val isDownloading = progress?.phase == PatchBundleRepository.BundleUpdatePhase.Downloading &&
+    val isDownloading = progress?.phase == BundleUpdatePhase.Downloading &&
             downloadFraction != null && downloadFraction > 0f
     val countFraction = progress
         ?.takeIf { it.total > 1 && it.completed > 0 }
@@ -390,7 +391,7 @@ private fun BundleUpdateCard(
 
     // One line names the source at work and how much of it has arrived, while the badge carries
     // how far along the whole update is: its share, or how many sources are done when several run
-    val activeName = progress?.activeNames?.firstOrNull() ?: progress?.currentBundleName
+    val activeName = progress?.activeNames?.firstOrNull()
     // A download held up by the device being offline says so instead of a stalled size
     val arrived = if (waitingForNetwork) {
         stringResource(R.string.download_waiting_for_network)

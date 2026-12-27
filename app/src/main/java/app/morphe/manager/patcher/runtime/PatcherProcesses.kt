@@ -23,8 +23,6 @@ import android.util.Log
 import androidx.work.ForegroundInfo
 import app.morphe.manager.BuildConfig
 import app.morphe.manager.data.platform.Filesystem
-import app.morphe.manager.domain.manager.PreferencesManager
-import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.patcher.PatchingListener
 import app.morphe.manager.patcher.host.HostCommand
 import app.morphe.manager.patcher.host.HostEvent
@@ -81,12 +79,14 @@ enum class PatcherVm {
  * A large run can take more memory than the device has to spare, and the system then ends the
  * process that holds it, or the heap of the run fills up wherever it happens to allocate. Kept
  * apart from the app, either ends the run alone, and the app lives on to say so.
+ *
+ * @param jvmEnabled Whether the user left the JVM on.
  */
 class PatcherProcesses(
     private val app: Application,
     private val fs: Filesystem,
     private val installation: JvmInstallation,
-    private val prefs: PreferencesManager
+    private val jvmEnabled: suspend () -> Boolean
 ) {
     private val runLock = Mutex()
 
@@ -118,7 +118,7 @@ class PatcherProcesses(
 
     /** The JVM where the user left it on and the device can run it, ART otherwise. */
     suspend fun preferredVm() =
-        if (installation.isAvailable && prefs.useJvmRuntime.get()) PatcherVm.JVM else PatcherVm.ART
+        if (installation.isAvailable && jvmEnabled()) PatcherVm.JVM else PatcherVm.ART
 
     /** Each run owns a fresh process until its binder confirms death, including cancellation. */
     suspend fun run(
@@ -168,8 +168,8 @@ class PatcherProcesses(
     private suspend fun startHost(vm: PatcherVm, tuning: List<String>, scratch: File, heapLimitMb: Int): PatcherProcess {
         val launch = if (vm == PatcherVm.JVM) jvmLaunch(tuning, scratch, heapLimitMb) else null
         val connection = PatcherConnection.connect(app)
-        val (commands, commandsSink) = ParcelFileDescriptor.createPipe()
-        val (events, eventsSink) = ParcelFileDescriptor.createPipe()
+        val [commands, commandsSink] = ParcelFileDescriptor.createPipe()
+        val [events, eventsSink] = ParcelFileDescriptor.createPipe()
         val started = try {
             // Ends the process gets copies of, closed here so that its end closes the pipes
             commands.use {

@@ -60,6 +60,7 @@
     <string name="home_update_success">Atualização das fontes concluída</string>
     <string name="home_update_success_subtitle">As tuas fontes estão atualizadas</string>
     <string name="home_sources_are_loading">A carregar fontes, por favor aguarda…</string>
+    <string name="home_sources_no_patches">Nenhuma das fontes ativadas possui patches</string>
     <string name="home_search_apps">Pesquisar aplicações</string>
     <string name="list_options_title">Ordenar e filtrar</string>
     <string name="list_options_state_description">Ordenado por %1$s, filtrado por %2$s</string>
@@ -93,7 +94,6 @@
     <string name="home_category_name">Nome da categoria</string>
     <string name="home_category_name_description">A tela inicial agrupa seus aplicativos sob este nome</string>
     <string name="home_category_move_to">Mover para categoria</string>
-    <string name="home_category_move_selected_title">Mover aplicações selecionadas</string>
     <string name="home_category_delete_title">Eliminar %s?</string>
     <string name="home_category_delete_moves_apps">As suas aplicações voltam para &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="home_category_actions_unavailable">Ações indisponíveis para esta categoria</string>
@@ -141,6 +141,10 @@
     <string name="sources_sort_manual_hint">Mantenha pressionado uma fonte para reorganizar</string>
     <string name="sources_sort_last_updated">Última atualização</string>
     <string name="sources_sort_enabled_first">Ativados primeiro</string>
+    <string name="sources_group_categories_hint">Pressione e segure uma fonte para movê-la para uma categoria</string>
+    <string name="sources_category_name_description">A página de fontes agrupa suas fontes sob este nome</string>
+    <!-- %s is the name of the category the sources fall back to -->
+    <string name="sources_category_delete_moves_sources">Suas fontes voltam para &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="sources_patches_source_disabled_hint">Esta fonte está desativada. Os seus patches são listados para referência e não são aplicados</string>
     <string name="sources_management_open_in_browser">Abrir no navegador</string>
     <string name="sources_management_report_issue">Comunicar um problema</string>
@@ -751,6 +755,7 @@ Desinstalar vai apagar permanentemente todos os dados da aplicação."</string>
     <string name="mini_game_pairs_picker_subtitle">Vire as cartas, encontre o par</string>
     <string name="appearance">Aparência</string>
     <string name="system">Sistema</string>
+    <string name="automatic">Automático</string>
     <string name="settings_appearance_background">Animação de fundo</string>
     <string name="settings_appearance_background_description">A animação que é reproduzida atrás dos ecrãs da aplicação</string>
     <string name="settings_appearance_background_circles">Círculos</string>
@@ -795,6 +800,9 @@ Desinstalar vai apagar permanentemente todos os dados da aplicação."</string>
     <string name="settings_appearance_blur_description">Desfoca o conteúdo que desliza sob os cabeçalhos, barras e painéis</string>
     <string name="settings_appearance_app_language">Idioma da aplicação</string>
     <string name="settings_appearance_app_language_current">Idioma atual</string>
+    <!-- The language that changelogs and patch descriptions, written in English, are translated into -->
+    <string name="settings_appearance_translation_language">Traduzir conteúdo para</string>
+    <string name="settings_appearance_translation_language_automatic_description">Idioma do app, ou o idioma do dispositivo enquanto o app estiver em inglês</string>
     <string name="settings_appearance_translate">Ajude a traduzir o Mamu</string>
     <string name="settings_appearance_translations_info_title">As traduções para alguns idiomas podem estar ausentes ou incompletas</string>
     <string name="settings_appearance_ui_scale">Escala da interface</string>
@@ -1066,7 +1074,7 @@ As dimensões da imagem devem ser as seguintes:
     <string name="settings_auto_uninstall_warning_title">Ativar desinstalação automática?</string>
     <string name="settings_auto_uninstall_warning_message">Se o Android reportar um conflito de assinatura durante a instalação automática do Shizuku, o Mamu desinstalará a aplicação existente antes de instalar o APK corrigido</string>
     <string name="settings_auto_uninstall_warning_risk">Isto pode remover dados da aplicação. Se o APK corrigido falhar na instalação após a desinstalação, a aplicação anterior poderá já ter sido removida</string>
-    <string name="installer_shizuku_status_action">Verificar estado do Shizuku</string>
+    <string name="installer_shizuku_status_action">Status</string>
     <string name="installer_shizuku_status_title">Estado do Shizuku</string>
     <string name="installer_shizuku_status_ready">Pronto</string>
     <string name="installer_shizuku_status_issue">Precisa de atenção</string>
@@ -1529,13 +1537,9 @@ Detalhes: %2$s"</string>
     <string name="onboarding_restart_title">Visita às funcionalidades</string>
     <string name="onboarding_restart_desc">Uma visita guiada pelas principais funcionalidades</string>
     <string name="home_unpatched_badge">Não modificado</string>
-    <string name="home_metered_skipped_title">Atualizações pausadas em dados móveis</string>
-    <string name="home_metered_skipped_subtitle">Toque para permitir atualizações usando dados móveis</string>
     <string name="home_update_skipped_metered">Atualizações ignoradas</string>
     <string name="home_update_skipped_metered_subtitle">Dados móveis estão ativados</string>
     <string name="sources_sort_manual">Ordem manual</string>
-    <string name="settings_advanced_updates_allow_metered">Dados móveis estão ativados</string>
-    <string name="settings_advanced_updates_allow_metered_description">Baixa o Mamu e as atualizações das modificações por dados móveis</string>
     <string name="file_picker_sort_name_asc">Nome (A–Z)</string>
     <string name="file_picker_sort_name_desc">Nome (Z–A)</string>
     <string name="home_app_filter_all_description">Todos os apps na tela inicial</string>

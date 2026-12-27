@@ -56,7 +56,7 @@ class PlayStoreVersionsTest {
     @Test fun `captured live listings extract versions without mistaking ratings or SDKs for YouTube version`() {
         val path = System.getenv("MORPHE_PLAY_EVIDENCE")
         org.junit.Assume.assumeNotNull(path)
-        for ((id, expected) in listOf("com.amazon.mShop.android.shopping" to "32.18.0.100",
+        for ([id, expected] in listOf("com.amazon.mShop.android.shopping" to "32.18.0.100",
             "com.cloudflare.onedotonedotonedotone" to "6.38.10", "com.google.android.youtube" to null)) {
             assertEquals(expected, parsePlayStoreListing(id, File(path, "$id.html").readText())?.version)
         }

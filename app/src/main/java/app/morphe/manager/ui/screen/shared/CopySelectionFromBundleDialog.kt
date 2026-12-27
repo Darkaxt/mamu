@@ -5,6 +5,7 @@
 
 package app.morphe.manager.ui.screen.shared
 
+import app.morphe.manager.domain.selection.CopySelectionCandidate
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -30,25 +31,6 @@ data class CopySelectionTarget(
     val bundleUid: Int,
     val bundleName: String,
     val appDisplayName: String
-)
-
-/**
- * A (bundle + package) pair the user can copy from.
- * [applicableCount] is the count of source patches that survive intersection
- * with the target bundle's patch names.
- */
-@Immutable
-data class CopySelectionCandidate(
-    val bundleUid: Int,
-    val bundleName: String,
-    val packageName: String,
-    val packageDisplayName: String,
-    val sourceCount: Int,
-    val applicableCount: Int,
-    val isSameSource: Boolean,
-    val isSamePackage: Boolean,
-    val setUid: Int? = null,
-    val setName: String? = null
 )
 
 /**
@@ -152,8 +134,8 @@ private fun ColumnScope.CandidateList(
     ) {
         items(
             items = candidates.withIndex().toList(),
-            key = { (_, c) -> "${c.bundleUid}:${c.packageName}:${c.setUid}" }
-        ) { (index, candidate) ->
+            key = { [_, c] -> "${c.bundleUid}:${c.packageName}:${c.setUid}" }
+        ) { [index, candidate] ->
             CandidateRow(
                 candidate = candidate,
                 selected = index == selectedIndex,

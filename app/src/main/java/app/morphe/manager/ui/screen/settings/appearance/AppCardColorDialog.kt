@@ -24,11 +24,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
+import app.morphe.manager.domain.manager.AppCardColorMode
 import app.morphe.manager.patcher.patch.BundleAppMetadata
 import app.morphe.manager.ui.screen.home.AppCardContent
 import app.morphe.manager.ui.screen.home.AppCardLayout
 import app.morphe.manager.ui.screen.shared.*
+import app.morphe.manager.ui.theme.AppCardColorDefaults
+import app.morphe.manager.ui.theme.AppCardColorResolver
+import app.morphe.manager.ui.theme.AppCardColorStop
 import app.morphe.manager.ui.theme.LocalAppCardColorResolver
+import app.morphe.manager.ui.theme.gradientColors
+import app.morphe.manager.ui.theme.toColorOrNull
+import app.morphe.manager.ui.theme.toHexString
 import app.morphe.manager.util.*
 
 private const val MODE_COLUMNS = 2
@@ -148,7 +155,7 @@ fun AppCardColorDialog(
                 items = MODE_OPTIONS,
                 columns = MODE_COLUMNS,
                 spacing = Defaults.ItemSpacing
-            ) { (optionMode, icon), itemModifier ->
+            ) { [optionMode, icon], itemModifier ->
                 ModernIconOptionCard(
                     selected = draftMode == optionMode,
                     onClick = { draftMode = optionMode },

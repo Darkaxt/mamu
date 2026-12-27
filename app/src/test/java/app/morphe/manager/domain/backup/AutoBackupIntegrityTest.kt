@@ -7,7 +7,7 @@ import app.morphe.manager.data.room.AppDatabase
 import app.morphe.manager.di.*
 import app.morphe.manager.domain.manager.PreferencesManager
 import app.morphe.manager.domain.repository.PatchBundleRepository
-import app.morphe.manager.ui.viewmodel.ManagerSettingsExportFile
+import app.morphe.manager.domain.backup.ManagerSettingsExportFile
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.*
 import org.junit.Before

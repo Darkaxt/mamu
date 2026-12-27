@@ -17,12 +17,14 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
 import app.morphe.manager.domain.installer.InstallerManager
@@ -152,7 +154,11 @@ private fun InstallerSettingsItem(
     // Build supporting text from description and availability reason
     val supportingText = remember(entry, availabilityReasonText) {
         buildList {
-            entry.description?.takeIf { it.isNotBlank() }?.let { add(it) }
+            if (entry.token is InstallerManager.Token.Component) {
+                add(listOfNotNull(entry.label, entry.activityLabel).joinToString(" • "))
+            } else {
+                entry.description?.takeIf { it.isNotBlank() }?.let { add(it) }
+            }
             availabilityReasonText?.let { add(it) }
         }.joinToString("\n")
     }
@@ -209,15 +215,14 @@ fun InstallerSelectionDialog(
     ignoreTargetRules: Boolean = false,
     onIgnoreTargetRulesChange: ((Boolean) -> Unit)? = null
 ) {
-    val shizukuPromptReasons = remember {
-        setOf(
-            R.string.installer_status_shizuku_not_running,
-            R.string.installer_status_shizuku_permission
-        )
-    }
-
     val visibleOptions = remember(options) {
         options.filterNot { it.token.isPlayStoreModeToken() }
+    }
+    // One block per app, as a single app can offer several activities to install with
+    val optionsByApp = remember(visibleOptions) {
+        visibleOptions.groupBy {
+            (it.token as? InstallerManager.Token.Component)?.componentName?.packageName ?: it.token
+        }
     }
     val currentSelection = remember(selected) { mutableStateOf(selected.baseInstallerToken()) }
     val selectedToken = currentSelection.value
@@ -285,14 +290,21 @@ fun InstallerSelectionDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
         ) {
-            visibleOptions.forEach { option ->
+            optionsByApp.forEach { [app, appOptions] ->
+                if (appOptions.size > 1) {
+                    key(app) {
+                        InstallerActivitiesItem(
+                            options = appOptions,
+                            selected = selectedToken,
+                            onSelect = { currentSelection.value = it }
+                        )
+                    }
+                    return@forEach
+                }
+                val option = appOptions.single()
                 val enabled = option.availability.available
                 val isSelected = selectedToken == option.token
                 val isShizukuOption = option.token.isShizukuToken()
-                val showShizukuAction = isShizukuOption &&
-                        option.availability.reason in shizukuPromptReasons &&
-                        onOpenShizuku != null
-
                 // Build state description for accessibility
                 val stateDesc = buildString {
                     append(if (isSelected) selectedState else notSelectedState)
@@ -302,14 +314,14 @@ fun InstallerSelectionDialog(
                     }
                 }
 
-                val shizukuFooterText = if (isSelected &&
-                    isShizukuOption &&
-                    inlineShizukuStatus != null &&
-                    !inlineShizukuStatus!!.availability.available
-                ) {
-                    inlineShizukuStatus!!.availability.reason?.let { stringResource(it) }
-                        ?: stringResource(R.string.installer_shizuku_status_issue)
-                } else null
+                // The entry only tells whether Shizuku is installed, its status tells the rest
+                val shizukuIssue = inlineShizukuStatus
+                    ?.takeIf { isSelected && isShizukuOption && !it.availability.available }
+                val shizukuFooterText = shizukuIssue?.let {
+                    stringResource(it.availability.reason ?: R.string.installer_shizuku_status_issue)
+                }
+                // Its app starts the server and grants access, but can't replace a version too old
+                val showShizukuAction = shizukuIssue?.supported == true && onOpenShizuku != null
 
                 val showStatusAction =
                     isSelected && isShizukuOption && shizukuStatusProvider != null
@@ -328,7 +340,7 @@ fun InstallerSelectionDialog(
                         {
                             if (showShizukuAction) {
                                 ActionPillButton(
-                                    onClick = { runCatching { onOpenShizuku.invoke() } },
+                                    onClick = { runCatching { onOpenShizuku?.invoke() } },
                                     icon = Icons.AutoMirrored.Outlined.OpenInNew,
                                     contentDescription = openLabel,
                                     label = openLabel,
@@ -779,6 +791,84 @@ private fun statusYesNo(value: Boolean): String =
     } else {
         stringResource(R.string.no)
     }
+
+/**
+ * An app offering several activities to install with, as a row unfolding them. It never picks one by
+ * itself, as nothing tells which of them installs, and names the picked one while folded.
+ */
+@Composable
+private fun InstallerActivitiesItem(
+    options: List<InstallerManager.Entry>,
+    selected: InstallerManager.Token,
+    onSelect: (InstallerManager.Token) -> Unit
+) {
+    val app = options.first()
+    val picked = options.find { it.token == selected }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val activities = remember(options) {
+        val namesakes = options.groupingBy { it.activityLabel }.eachCount()
+        options.map { option ->
+            val component = (option.token as? InstallerManager.Token.Component)?.componentName
+            option.copy(
+                label = option.activityLabel ?: option.label,
+                // The app's row already says the rest
+                description = component?.shortClassName?.takeIf { namesakes.getValue(option.activityLabel) > 1 },
+                iconPackageName = null
+            )
+        }
+    }
+    val appIcon = rememberInstallerIcon(app.iconPackageName)
+
+    RadioSelectionCard(
+        // Unfolded, the picked activity carries the mark itself
+        selected = picked != null && !expanded,
+        onSelect = { expanded = !expanded },
+        role = Role.Button,
+        stateDescription = stringResource(if (expanded) R.string.expanded else R.string.collapsed),
+        leadingContent = appIcon?.let { icon ->
+            {
+                SelectionLeadingBox(selected = picked != null && !expanded, enabled = true) {
+                    Image(
+                        painter = rememberDrawablePainter(drawable = icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(Defaults.IconSize)
+                    )
+                }
+            }
+        }
+    ) {
+        IconTextRow(
+            modifier = Modifier.weight(1f),
+            leadingContent = null,
+            title = app.label,
+            description = picked?.activityLabel ?: app.description,
+            trailingContent = { ExpandChevron(expanded = expanded) }
+        )
+    }
+    FoldingVisibility(visible = expanded) {
+        // Set in from the app's row, so they read as its own rather than as the next installers
+        Column(
+            modifier = Modifier.padding(start = Defaults.ContentPadding),
+            verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
+        ) {
+            activities.forEach { activity ->
+                val isSelected = activity.token == selected
+                InstallerOptionItem(
+                    option = activity,
+                    selected = isSelected,
+                    enabled = activity.availability.available,
+                    onSelect = {
+                        if (activity.availability.available) {
+                            onSelect(activity.token)
+                            expanded = false
+                        }
+                    },
+                    stateDescription = stringResource(if (isSelected) R.string.selected else R.string.not_selected)
+                )
+            }
+        }
+    }
+}
 
 /**
  * Single installer option item in dialog.

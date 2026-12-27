@@ -23,7 +23,7 @@ class UptodownContractTest {
     private fun resolve(value: JSONObject) = Uptodown.resolved(value, RemotePage.parse(url, html), url, "fixture browser")
 
     @Test fun verifiedAbortedRequestUsesOnlyItsScopedBrowserHeaders() {
-        val (page, headers) = resolve(reply())
+        val [page, headers] = resolve(reply())
         assertEquals("https://dw.uptodown.com/dwn/fixture-key", page.next)
         assertTrue(page.isAttachment(page.next!!))
         assertEquals(setOf("accept", "referer"), headers.keys)

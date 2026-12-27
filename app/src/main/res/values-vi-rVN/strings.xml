@@ -94,7 +94,6 @@
     <string name="home_category_name">Tên danh mục</string>
     <string name="home_category_name_description">Màn hình chính nhóm các ứng dụng của nó dưới tên này</string>
     <string name="home_category_move_to">Di chuyển đến danh mục</string>
-    <string name="home_category_move_selected_title">Di chuyển ứng dụng đã chọn</string>
     <string name="home_category_delete_title">Xóa %s?</string>
     <string name="home_category_delete_moves_apps">Các ứng dụng của nó sẽ quay trở lại &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="home_category_actions_unavailable">Không khả dụng cho danh mục này</string>
@@ -146,6 +145,10 @@
     <string name="sources_sort_manual_hint">Bấm giữ một nguồn để sắp xếp lại</string>
     <string name="sources_sort_last_updated">Cập nhật lần cuối</string>
     <string name="sources_sort_enabled_first">Ưu tiên đã kích hoạt trước</string>
+    <string name="sources_group_categories_hint">Nhấn giữ một nguồn để chuyển nó vào một danh mục</string>
+    <string name="sources_category_name_description">Nhấn giữ một nguồn để chuyển nó vào một danh mục</string>
+    <!-- %s is the name of the category the sources fall back to -->
+    <string name="sources_category_delete_moves_sources">Các nguồn của nó chuyển về &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="sources_patches_source_disabled_hint">Nguồn này đã bị tắt. Các bản vá của nó được liệt kê để tham khảo và không được áp dụng</string>
     <string name="sources_management_open_in_browser">Mở trong trình duyệt</string>
     <string name="sources_management_report_issue">Báo cáo sự cố</string>
@@ -757,6 +760,7 @@ Gỡ cài đặt sẽ xóa vĩnh viễn toàn bộ dữ liệu ứng dụng"</st
     <string name="mini_game_pairs_picker_subtitle">Lật bài, tìm cặp giống nhau</string>
     <string name="appearance">Giao diện</string>
     <string name="system">Hệ thống</string>
+    <string name="automatic">Tự động</string>
     <string name="settings_appearance_background">Hiệu ứng nền</string>
     <string name="settings_appearance_background_description">Hoạt ảnh phát phía sau màn hình của ứng dụng</string>
     <string name="settings_appearance_background_circles">Hình tròn</string>
@@ -801,6 +805,9 @@ Gỡ cài đặt sẽ xóa vĩnh viễn toàn bộ dữ liệu ứng dụng"</st
     <string name="settings_appearance_blur_description">Làm mờ nội dung cuộn dưới tiêu đề, thanh và bảng điều khiển</string>
     <string name="settings_appearance_app_language">Ngôn ngữ</string>
     <string name="settings_appearance_app_language_current">Ngôn ngữ hiện tại</string>
+    <!-- The language that changelogs and patch descriptions, written in English, are translated into -->
+    <string name="settings_appearance_translation_language">Dịch nội dung sang</string>
+    <string name="settings_appearance_translation_language_automatic_description">Ngôn ngữ ứng dụng, hoặc ngôn ngữ thiết bị khi ứng dụng đang ở tiếng Anh</string>
     <string name="settings_appearance_translate">Giúp dịch Mamu</string>
     <string name="settings_appearance_translations_info_title">Một số ngôn ngữ có thể bị thiếu hoặc chưa hoàn thiện</string>
     <string name="settings_appearance_ui_scale">Tỷ lệ giao diện</string>
@@ -1075,7 +1082,7 @@ Kết quả thực tế có thể khác nhau tùy theo phiên bản Android, ROM
     <string name="settings_auto_uninstall_warning_title">Bật tính năng gỡ cài đặt tự động?</string>
     <string name="settings_auto_uninstall_warning_message">Nếu Android phát hiện xung đột chữ ký trong quá trình tự động cài đặt bằng Shizuku, Mamu sẽ gỡ ứng dụng đang có trước khi cài đặt APK đã vá</string>
     <string name="settings_auto_uninstall_warning_risk">Việc này có thể làm mất dữ liệu ứng dụng. Nếu APK đã vá không cài đặt được sau khi gỡ ứng dụng, ứng dụng trước đó có thể đã bị xóa và không thể khôi phục được</string>
-    <string name="installer_shizuku_status_action">Kiểm tra trạng thái Shizuku</string>
+    <string name="installer_shizuku_status_action">Trạng thái</string>
     <string name="installer_shizuku_status_title">Trạng thái Shizuku</string>
     <string name="installer_shizuku_status_ready">Sẵn sàng</string>
     <string name="installer_shizuku_status_issue">Cần xử lý</string>
@@ -1538,13 +1545,9 @@ Chi tiết: %2$s"</string>
     <string name="onboarding_restart_title">Khám phá tính năng</string>
     <string name="onboarding_restart_desc">Chuyến tham quan có hướng dẫn về các tính năng chính</string>
     <string name="home_unpatched_badge">Chưa vá</string>
-    <string name="home_metered_skipped_title">Tạm dừng cập nhật qua dữ liệu di động</string>
-    <string name="home_metered_skipped_subtitle">Bấm để tiếp tục cập nhật qua dữ liệu di động</string>
     <string name="home_update_skipped_metered">Đã bỏ qua bản cập nhật</string>
     <string name="home_update_skipped_metered_subtitle">Đang bật dữ liệu di động</string>
     <string name="sources_sort_manual">Sắp xếp thủ công</string>
-    <string name="settings_advanced_updates_allow_metered">Cập nhật bằng dữ liệu di động</string>
-    <string name="settings_advanced_updates_allow_metered_description">Tải Mamu và cập nhật bản vá qua dữ liệu di động</string>
     <string name="file_picker_sort_name_asc">Tên (A–Z)</string>
     <string name="file_picker_sort_name_desc">Tên (Z–A)</string>
     <string name="home_app_filter_all_description">Mọi ứng dụng trên màn hình chính</string>

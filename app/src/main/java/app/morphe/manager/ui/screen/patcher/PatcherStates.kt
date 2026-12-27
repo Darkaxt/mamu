@@ -58,41 +58,25 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
 import app.morphe.manager.patcher.patch.PatchSourceRef
-import app.morphe.manager.patcher.worker.PatcherWorker.Companion.LOG_WORKER_PREFIX_BUILD
-import app.morphe.manager.patcher.worker.PatcherWorker.Companion.LOG_WORKER_PREFIX_DEVICE
-import app.morphe.manager.patcher.worker.PatcherWorker.Companion.LOG_WORKER_PREFIX_SOURCE
+import app.morphe.manager.patcher.progress.PatchRunLog
+import app.morphe.manager.ui.model.PatcherErrorInfo
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.viewmodel.InstallViewModel.InstallState
 import app.morphe.manager.ui.viewmodel.PatcherViewModel
 import app.morphe.manager.ui.viewmodel.labelRes
-import app.morphe.manager.util.contrastingContent
+import app.morphe.manager.ui.theme.contrastingContent
 import app.morphe.manager.util.withVersionPrefix
 
-/**
- * Snapshot of patched-app metadata shown in the error dialog.
- */
-data class PatcherErrorInfo(
-    val appName: String,
-    val packageName: String,
-    val appVersion: String,
-    val patchCount: Int,
-    /** The patch the run failed on, null when it failed outside of one. */
-    val failedPatch: String?,
-    val bundles: List<PatchSourceRef>,
-    /** Null where the setting the run used is no longer known, as in a batch run. */
-    val stripsNativeLibs: Boolean?
-)
 
 /**
  * Log lines the error dialog already spells out field by field in its diagnostics card, dropped
  * from the log it falls back to so the same values are not read twice.
  */
 private val SummarisedLogPrefixes = listOf(
-    LOG_WORKER_PREFIX_BUILD,
-    LOG_WORKER_PREFIX_DEVICE,
-    LOG_WORKER_PREFIX_SOURCE
+    PatchRunLog.PREFIX_BUILD,
+    PatchRunLog.PREFIX_DEVICE,
+    PatchRunLog.PREFIX_SOURCE
 )
-
 /** Enum for patcher states. */
 enum class PatcherState {
     IN_PROGRESS,
@@ -127,9 +111,9 @@ class PatcherScreenState(
     val effectiveErrorMessage: String
         get() {
             if (errorMessage.isNotBlank()) return errorMessage
-            val logText = viewModel.patchRun.logs
-                .filterNot { (_, message) -> SummarisedLogPrefixes.any { message.startsWith(it) } }
-                .joinToString("\n") { (level, msg) -> "[$level] $msg" }
+            val logText = viewModel.patchRun.report().log
+                .filterNot { [_, message] -> SummarisedLogPrefixes.any { message.startsWith(it) } }
+                .joinToString("\n") { [level, msg] -> "[$level] $msg" }
             return logText.ifBlank { errorMessage }
         }
 

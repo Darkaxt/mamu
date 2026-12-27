@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
+import app.morphe.manager.domain.bundles.PatchBundleSource
 import app.morphe.manager.patcher.patch.CompatiblePackage
 import app.morphe.manager.patcher.patch.PatchInfo
 import app.morphe.manager.ui.screen.shared.*
@@ -61,6 +62,8 @@ internal class PatchListSection(
  * @param accentColor Brand color of the app the list belongs to, when its source declares one.
  * @param notice Shown above the list, for what the user should know before reading it.
  * @param onExpertBadgeClick Marks the patches left out by default, and explains the mark.
+ * @param sources The source each block stands for by its key, in a list with a block for each
+ *   source. The list is then filtered by a tab for each block in place of the filter button.
  * @param headerActions What the list's owner offers in the header, ahead of the filter.
  */
 @Composable
@@ -76,6 +79,7 @@ internal fun PatchListDialog(
     accentColor: Color? = null,
     notice: (@Composable () -> Unit)? = null,
     onExpertBadgeClick: (() -> Unit)? = null,
+    sources: Map<String, PatchBundleSource?>? = null,
     headerActions: @Composable RowScope.() -> Unit = {}
 ) {
     val search = rememberSearchFieldState()
@@ -105,7 +109,7 @@ internal fun PatchListDialog(
         sections
             .filter { selected == null || it.key == selected }
             .mapNotNull { section ->
-                val kept = section.patches.withIndex().filter { (_, patch) -> matchesPatch(patch) }
+                val kept = section.patches.withIndex().filter { [_, patch] -> matchesPatch(patch) }
                 when {
                     kept.isEmpty() -> null
                     // A block of universal patches already is the universal tail, which grouping would
@@ -169,13 +173,40 @@ internal fun PatchListDialog(
             ) {
                 headerActions()
                 // A source can patch dozens of apps, more than a row of chips could hold
-                if (hasSections) {
+                if (hasSections && sources == null) {
                     TitleAction(
                         icon = Icons.Outlined.FilterList,
                         contentDescription = stringResource(R.string.filter),
                         onClick = { showFilterSheet = true },
                         style = TitleActionStyle.Toggle,
                         active = selected != null
+                    )
+                }
+            }
+
+            if (sources != null && hasSections && !isLoading) SourceTabRow(
+                selectedTabIndex = 1 + sections.indexOfFirst { it.key == selected },
+                modifier = Modifier.padding(top = Defaults.SpaceSmall)
+            ) {
+                SourceTab(
+                    source = null,
+                    name = stringResource(R.string.all),
+                    detail = sections.sumOf { it.patches.size }.let { count ->
+                        pluralStringResource(R.plurals.patch_count, count, count.toString())
+                    },
+                    selected = selected == null,
+                    onClick = { selectedKey = null }
+                )
+                sections.forEach { section ->
+                    SourceTab(
+                        source = sources[section.key],
+                        name = section.title,
+                        detail = pluralStringResource(
+                            R.plurals.patch_count, section.patches.size, section.patches.size.toString()
+                        ),
+                        selected = selected == section.key,
+                        onClick = { selectedKey = section.key },
+                        universalOnly = section.patches.all { it.isUniversal }
                     )
                 }
             }
@@ -233,7 +264,7 @@ internal fun PatchListDialog(
                         }
                     }
 
-                    shownSections.forEach { (section, groups) ->
+                    shownSections.forEach { [section, groups] ->
                         // A filter narrows the list far enough that a fold would only hide results
                         val isFolded = !isFiltering && section.key in foldedKeys
 
@@ -275,12 +306,12 @@ internal fun PatchListDialog(
                             patchGroupRows(
                                 sectionKey = section.key,
                                 groups = groups,
-                                key = { (index, _): IndexedValue<PatchInfo> -> "${section.key}:$index" },
+                                key = { [index, _]: IndexedValue<PatchInfo> -> "${section.key}:$index" },
                                 isFiltering = isFiltering,
                                 folds = patchFolds,
                                 onToggle = { group -> patchSections.toggle(section.key, group) },
                                 accentColor = section.accentColor
-                            ) { (_, patch) ->
+                            ) { [_, patch] ->
                                 PatchItemCard(
                                     patch = patch,
                                     saveStateKey = "$saveStateKey:${section.key}",
@@ -579,7 +610,7 @@ private fun commonTargetOf(patches: List<PatchInfo>, packageName: String?): Comp
         .mapNotNull { patch -> patch.compatiblePackages?.firstOrNull { it.packageName == packageName } }
         .filter { !it.versions.isNullOrEmpty() }
         .groupBy { it.versions }
-        .maxByOrNull { (_, entries) -> entries.size }
+        .maxByOrNull { [_, entries] -> entries.size }
         ?.value
         ?.first()
 }

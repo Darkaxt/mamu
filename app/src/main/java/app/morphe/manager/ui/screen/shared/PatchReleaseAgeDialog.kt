@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
-import app.morphe.manager.patcher.patch.PatchReleaseAgeGate
+import app.morphe.manager.ui.model.PatchReleaseAgeGate
 
 @Composable
 fun PatchReleaseAgeDialog(gate: PatchReleaseAgeGate, onHome: () -> Unit = { gate.home() }) {
@@ -24,7 +24,7 @@ fun PatchReleaseAgeDialog(gate: PatchReleaseAgeGate, onHome: () -> Unit = { gate
                 { gate.proceed() }, Icons.Outlined.WarningAmber, emphasis = DialogActionEmphasis.Outlined)
         )) }) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            pending.warnings.groupBy { listOf(it.packageName, it.apkVersion, it.apkDay) }.forEach { (_, appWarnings) ->
+            pending.warnings.groupBy { listOf(it.packageName, it.apkVersion, it.apkDay) }.forEach { [_, appWarnings] ->
                 val app = appWarnings.first()
                 Text("${app.packageName} · ${app.apkVersion.orEmpty()}", style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(R.string.patch_age_apk_date, app.apkDay), style = MaterialTheme.typography.bodySmall)

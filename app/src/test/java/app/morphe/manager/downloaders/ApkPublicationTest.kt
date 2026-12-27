@@ -1,5 +1,7 @@
 package app.morphe.manager.downloaders
 
+import app.morphe.manager.domain.selection.PatchReleaseAgeSource
+import app.morphe.manager.domain.selection.patchReleaseAgeWarnings
 import org.jsoup.Jsoup
 import kotlin.test.*
 import android.content.SharedPreferences

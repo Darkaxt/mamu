@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -25,27 +24,26 @@ import app.morphe.manager.ui.screen.shared.*
 
 /**
  * Language picker dialog with searchable list.
+ *
+ * @param current The one of [languages] in effect.
  */
 @Composable
 fun LanguagePickerDialog(
-    currentLanguage: String,
+    title: String,
+    languages: List<LanguageOption>,
+    current: LanguageOption,
     onLanguageSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
     val search = rememberSearchFieldState()
 
-    val allLanguages = remember(context) {
-        LanguageRepository.getSupportedLanguages(context)
-    }
-
-    val filteredLanguages = remember(search.query, allLanguages) {
+    val filteredLanguages = remember(search.query, languages) {
         if (search.query.isBlank()) {
-            allLanguages
+            languages
         } else {
-            allLanguages.filter { language ->
+            languages.filter { language ->
                 language.displayName.contains(search.query, ignoreCase = true) ||
-                        language.nativeName.contains(search.query, ignoreCase = true) ||
+                        language.description.contains(search.query, ignoreCase = true) ||
                         language.code.contains(search.query, ignoreCase = true)
             }
         }
@@ -75,9 +73,9 @@ fun LanguagePickerDialog(
             icon = { modifier ->
                 ListDialogHeaderIcon(icon = Icons.Outlined.Language, color = accent, modifier = modifier)
             },
-            title = stringResource(R.string.settings_appearance_app_language),
+            title = title,
             // The language in effect, so the choice reads before the list is scrolled to it
-            subtitle = LanguageRepository.getLanguage(currentLanguage, context).displayName,
+            subtitle = current.displayName,
             search = search,
             searchLabel = stringResource(R.string.search),
             accentColor = accent
@@ -117,7 +115,7 @@ fun LanguagePickerDialog(
             items(items = filteredLanguages, key = { it.code }) { language ->
                 LanguageItem(
                     language = language,
-                    isSelected = currentLanguage == language.code,
+                    isSelected = current.code == language.code,
                     onClick = { onLanguageSelected(language.code) },
                     modifier = Modifier.animatedListItem(this)
                 )
@@ -162,7 +160,7 @@ private fun LanguageItem(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = language.nativeName,
+                text = language.description,
                 style = MaterialTheme.typography.bodyMedium,
                 color = dialogSecondaryTextColor(),
                 maxLines = 1,

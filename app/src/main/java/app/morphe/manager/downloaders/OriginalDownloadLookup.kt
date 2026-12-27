@@ -156,7 +156,7 @@ class OriginalDownloadLookup(private val target: OriginalDownloadTarget) {
         if (failures.values.all { it.startsWith("no ") })
             IOException("No matching ${target.version} release was found in ${attempted.joinToString { it.label }}. Choose another APK/version or Open in Browser.")
         else IOException("No download site provided ${target.version ?: "this app"}. " +
-            failures.entries.joinToString(" ") { (source, why) -> "${source.label}: $why" } +
+            failures.entries.joinToString(" ") { [source, why] -> "${source.label}: $why" } +
             " Choose another APK/version or Open in Browser.")
 
     fun fetch(client: ByparrClient, endpoint: String, url: String, abis: List<String>, report: (Progress) -> Unit): Result {

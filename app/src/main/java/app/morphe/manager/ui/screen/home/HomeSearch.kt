@@ -40,7 +40,9 @@ import app.morphe.manager.ui.model.HomeAppItem
 import app.morphe.manager.ui.model.LeftOutApp
 import app.morphe.manager.ui.screen.shared.AppDialogTextField
 import app.morphe.manager.ui.screen.shared.Defaults
+import app.morphe.manager.ui.screen.shared.GlassCategoryRow
 import app.morphe.manager.ui.screen.shared.LocalDialogTextColor
+import app.morphe.manager.ui.theme.gradientColors
 
 /**
  * Wraps [AppDialogTextField] with [LocalDialogTextColor] set to onSurface
@@ -90,7 +92,7 @@ private fun ShowHiddenAppsButton(
     modifier: Modifier = Modifier
 ) {
     val mutedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-    HomeGlassCategoryRow(
+    GlassCategoryRow(
         title = stringResource(R.string.hidden),
         count = pluralStringResource(R.plurals.home_category_app_count, count, count.toString()),
         onClick = onClick,

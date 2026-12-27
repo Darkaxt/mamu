@@ -16,28 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
-import kotlin.random.Random
-
-/**
- * A user-defined home-screen category. [id] is a stable opaque key; [name] is the
- * user-visible label; [collapsed] mirrors the last expand/collapse state.
- */
-data class HomeAppCategory(
-    val id: String,
-    val name: String,
-    val collapsed: Boolean = false
-)
-
-/**
- * Snapshot of the custom-grouping state: ordered user categories, package assignments, and
- * the uncategorized bucket's collapse flag. Packages not in [assignments] are uncategorized;
- * the bucket flag rides here so it persists alongside the rest of the category state.
- */
-data class HomeAppCategoryState(
-    val categories: List<HomeAppCategory>,
-    val assignments: Map<String, String>,
-    val uncategorizedCollapsed: Boolean = false
-)
 
 /**
  * How the home app list is grouped. [ALL_APPS] is a flat list; [SOURCES] groups by patch
@@ -56,16 +34,6 @@ enum class HomeAppCategoryViewMode {
 }
 
 /**
- * Serializable projection of a single [HomeAppCategory] for backup/restore.
- */
-@Serializable
-data class HomeAppCategorySnapshot(
-    val id: String,
-    val name: String,
-    val collapsed: Boolean = false
-)
-
-/**
  * Portable snapshot of [HomeAppButtonPreferences] for the settings export/import flow.
  * All fields are nullable so partial or older backups apply cleanly: missing fields are
  * left as the current on-device value. Per-device-random keys (e.g. source group uids)
@@ -76,7 +44,7 @@ data class HomeAppButtonSnapshot(
     val hiddenPackages: Set<String>? = null,
     val customOrder: List<String>? = null,
     val sortMode: String? = null,
-    val categories: List<HomeAppCategorySnapshot>? = null,
+    val categories: List<Category>? = null,
     val assignments: Map<String, String>? = null,
     val uncategorizedCollapsed: Boolean? = null,
     val categoryViewMode: String? = null,
@@ -122,8 +90,8 @@ class HomeAppButtonPreferences(context: Context) {
     private val _filterMode = MutableStateFlow(prefs.getString(KEY_FILTER_MODE, null))
     val filterMode: StateFlow<String?> = _filterMode.asStateFlow()
 
-    private val _categoryState = MutableStateFlow(loadCategoryState())
-    val categoryState: StateFlow<HomeAppCategoryState> = _categoryState.asStateFlow()
+    /** The user's own categories, whose items are the ids of the app cards. */
+    val categories = CategoryStore(prefs)
 
     private val _categoryViewMode = MutableStateFlow(loadCategoryViewMode())
     val categoryViewMode: StateFlow<HomeAppCategoryViewMode> = _categoryViewMode.asStateFlow()
@@ -152,7 +120,7 @@ class HomeAppButtonPreferences(context: Context) {
      */
     private val ignoredPatchReleaseStore = IgnoredPerPackage(KEY_IGNORED_PATCH_RELEASES)
     val ignoredPatchReleases: Flow<Map<String, Set<String>>> = ignoredPatchReleaseStore.values.map { values ->
-        values.mapValues { (_, releases) -> releases.split(PATCH_RELEASE_SEPARATOR).toSet() }
+        values.mapValues { [_, releases] -> releases.split(PATCH_RELEASE_SEPARATOR).toSet() }
     }
 
     private fun loadHiddenPackages(): Set<String> {
@@ -165,10 +133,8 @@ class HomeAppButtonPreferences(context: Context) {
     }
 
     private fun loadSourceOrders(): Map<Int, List<String>> {
-        val raw = prefs.getString(KEY_SOURCE_ORDERS, null) ?: return emptyMap()
-        return raw.lineSequence()
-            .mapNotNull { line ->
-                val parts = line.split(CATEGORY_SEPARATOR)
+        return prefs.getString(KEY_SOURCE_ORDERS, null).persistedLines()
+            .mapNotNull { parts ->
                 val uid = parts.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
                 val packageNames = parts.drop(1)
                     .filter { it.isNotBlank() }
@@ -230,10 +196,8 @@ class HomeAppButtonPreferences(context: Context) {
         fun stopIgnoring(packageName: String) = save(_values.value - packageName)
 
         private fun load(): Map<String, String> {
-            val raw = prefs.getString(key, null) ?: return emptyMap()
-            return raw.lineSequence()
-                .mapNotNull { line ->
-                    val parts = line.split(CATEGORY_SEPARATOR)
+            return prefs.getString(key, null).persistedLines()
+                .mapNotNull { parts ->
                     val packageName = parts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                     val value = parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                     packageName to value
@@ -245,8 +209,8 @@ class HomeAppButtonPreferences(context: Context) {
             prefs.edit {
                 putString(
                     key,
-                    values.entries.joinToString("\n") { (packageName, value) ->
-                        "$packageName$CATEGORY_SEPARATOR$value"
+                    values.entries.joinToString("\n") { [packageName, value] ->
+                        persistedLine(packageName, value)
                     }
                 )
             }
@@ -324,83 +288,6 @@ class HomeAppButtonPreferences(context: Context) {
     }
 
     /**
-     * Create a new custom category with the given user-entered [name]. Returns the new
-     * category's opaque id, or an empty string if [name] is blank after normalization.
-     */
-    fun createCategory(name: String): String {
-        val trimmed = normalizeCategoryName(name) ?: return ""
-        val current = _categoryState.value
-        // Random suffix guards against millisecond-level collisions from rapid programmatic creation
-        val existingIds = current.categories.mapTo(mutableSetOf()) { it.id }
-        var id: String
-        do {
-            id = "cat_${System.currentTimeMillis().toString(36)}_${
-                Random.nextInt(0, Int.MAX_VALUE).toString(36)
-            }"
-        } while (id in existingIds)
-        saveCategoryState(
-            current.copy(categories = current.categories + HomeAppCategory(id, trimmed))
-        )
-        return id
-    }
-
-    /** Rename an existing category. No-op if [categoryId] is unknown or [name] is blank. */
-    fun renameCategory(categoryId: String, name: String) {
-        val trimmed = normalizeCategoryName(name) ?: return
-        val current = _categoryState.value
-        saveCategoryState(
-            current.copy(
-                categories = current.categories.map { category ->
-                    if (category.id == categoryId) category.copy(name = trimmed) else category
-                }
-            )
-        )
-    }
-
-    /**
-     * Delete a custom category and drop any package assignments that pointed to it, so those
-     * apps fall back to uncategorized.
-     */
-    fun deleteCategory(categoryId: String) {
-        val current = _categoryState.value
-        saveCategoryState(
-            current.copy(
-                categories = current.categories.filterNot { it.id == categoryId },
-                assignments = current.assignments.filterValues { it != categoryId }
-            )
-        )
-    }
-
-    /**
-     * Reorder categories to match [categoryIds]. Unknown ids are ignored; categories missing
-     * from [categoryIds] are appended at the end in their original order.
-     */
-    fun saveCategoryOrder(categoryIds: List<String>) {
-        val current = _categoryState.value
-        val byId = current.categories.associateBy { it.id }
-        val ordered = categoryIds.mapNotNull { byId[it] }
-        val orderedIds = ordered.mapTo(mutableSetOf()) { it.id }
-        saveCategoryState(
-            current.copy(categories = ordered + current.categories.filter { it.id !in orderedIds })
-        )
-    }
-
-    /** Flip a custom category's collapsed state, or the Uncategorized buckets when [categoryId] is null. */
-    fun toggleCategoryCollapsed(categoryId: String?) {
-        val current = _categoryState.value
-        val next = if (categoryId == null) {
-            current.copy(uncategorizedCollapsed = !current.uncategorizedCollapsed)
-        } else {
-            current.copy(
-                categories = current.categories.map { category ->
-                    if (category.id == categoryId) category.copy(collapsed = !category.collapsed) else category
-                }
-            )
-        }
-        saveCategoryState(next)
-    }
-
-    /**
      * Flip the collapse state of a source group. The default (Morphe) source is always kept
      * expanded, so calls with its uid are ignored.
      */
@@ -413,29 +300,14 @@ class HomeAppButtonPreferences(context: Context) {
         saveExpandedSourceGroups(current)
     }
 
-    /**
-     * Assign [packageNames] to [categoryId], or clear their assignment (uncategorize) when
-     * [categoryId] is null or refers to an unknown category.
-     */
-    fun assignToCategory(packageNames: Set<String>, categoryId: String?) {
-        val current = _categoryState.value
-        val validCategoryId = categoryId?.takeIf { id -> current.categories.any { it.id == id } }
-        val nextAssignments = current.assignments.toMutableMap()
-        packageNames.forEach { packageName ->
-            if (validCategoryId == null) nextAssignments.remove(packageName)
-            else nextAssignments[packageName] = validCategoryId
-        }
-        saveCategoryState(current.copy(assignments = nextAssignments))
-    }
-
     /** Serialize the full state for the settings backup file. */
     fun exportState(): HomeAppButtonSnapshot {
-        val category = _categoryState.value
+        val category = categories.state.value
         return HomeAppButtonSnapshot(
             hiddenPackages = _hiddenPackages.value,
             customOrder = _customOrder.value,
             sortMode = _sortMode.value.name,
-            categories = category.categories.map { HomeAppCategorySnapshot(it.id, it.name, it.collapsed) },
+            categories = category.categories,
             assignments = category.assignments,
             uncategorizedCollapsed = category.uncategorizedCollapsed,
             categoryViewMode = _categoryViewMode.value.name,
@@ -465,22 +337,14 @@ class HomeAppButtonPreferences(context: Context) {
         snapshot.showCategoryViewSwitcher?.let { _showCategoryViewSwitcher.value = it }
         snapshot.showSortButton?.let { _showSortButton.value = it }
 
-        // Route category state through saveCategoryState so persist + StateFlow stay in sync
-        val hasCategoryData = snapshot.categories != null ||
-                snapshot.assignments != null ||
-                snapshot.uncategorizedCollapsed != null
-        if (hasCategoryData) {
-            val current = _categoryState.value
-            saveCategoryState(
-                HomeAppCategoryState(
-                    categories = snapshot.categories
-                        ?.map { HomeAppCategory(it.id, it.name, it.collapsed) }
-                        ?: current.categories,
-                    assignments = snapshot.assignments ?: current.assignments,
-                    uncategorizedCollapsed = snapshot.uncategorizedCollapsed ?: current.uncategorizedCollapsed
-                )
+        val current = categories.state.value
+        categories.replace(
+            CategoryState(
+                categories = snapshot.categories ?: current.categories,
+                assignments = snapshot.assignments ?: current.assignments,
+                uncategorizedCollapsed = snapshot.uncategorizedCollapsed ?: current.uncategorizedCollapsed
             )
-        }
+        )
     }
 
     private fun saveHiddenPackages(packages: Set<String>) {
@@ -488,37 +352,6 @@ class HomeAppButtonPreferences(context: Context) {
             putStringSet(KEY_HIDDEN, packages)
         }
         _hiddenPackages.value = packages
-    }
-
-    private fun loadCategoryState(): HomeAppCategoryState {
-        val categories = prefs.getString(KEY_CATEGORIES, null)
-            ?.lineSequence()
-            ?.mapNotNull { line ->
-                val parts = line.split(CATEGORY_SEPARATOR)
-                val id = parts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val name = parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                HomeAppCategory(id, name, parts.getOrNull(2)?.toBooleanStrictOrNull() == true)
-            }
-            ?.toList()
-            ?: emptyList()
-
-        val validCategoryIds = categories.mapTo(mutableSetOf()) { it.id }
-        val assignments = prefs.getString(KEY_CATEGORY_ASSIGNMENTS, null)
-            ?.lineSequence()
-            ?.mapNotNull { line ->
-                val parts = line.split(CATEGORY_SEPARATOR)
-                val packageName = parts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val categoryId = parts.getOrNull(1)?.takeIf { it in validCategoryIds } ?: return@mapNotNull null
-                packageName to categoryId
-            }
-            ?.toMap()
-            ?: emptyMap()
-
-        return HomeAppCategoryState(
-            categories = categories,
-            assignments = assignments,
-            uncategorizedCollapsed = prefs.getBoolean(KEY_UNCATEGORIZED_COLLAPSED, false)
-        )
     }
 
     // A grouping saved while the switcher was hidden has no way back on the home screen
@@ -541,38 +374,6 @@ class HomeAppButtonPreferences(context: Context) {
             ?.toSet()
             ?: emptySet()
 
-    private fun saveCategoryState(state: HomeAppCategoryState) {
-        val validIds = state.categories.mapTo(mutableSetOf()) { it.id }
-        val cleanAssignments = state.assignments.filterValues { it in validIds }
-        prefs.edit {
-            putString(
-                KEY_CATEGORIES,
-                state.categories.joinToString("\n") { category ->
-                    listOf(
-                        category.id,
-                        category.name.sanitizePersistedField(),
-                        category.collapsed.toString()
-                    ).joinToString(CATEGORY_SEPARATOR)
-                }
-            )
-            putString(
-                KEY_CATEGORY_ASSIGNMENTS,
-                cleanAssignments.entries.joinToString("\n") { (packageName, categoryId) ->
-                    listOf(
-                        packageName.sanitizePersistedField(),
-                        categoryId
-                    ).joinToString(CATEGORY_SEPARATOR)
-                }
-            )
-            putBoolean(KEY_UNCATEGORIZED_COLLAPSED, state.uncategorizedCollapsed)
-        }
-        _categoryState.value = HomeAppCategoryState(
-            categories = state.categories,
-            assignments = cleanAssignments,
-            uncategorizedCollapsed = state.uncategorizedCollapsed
-        )
-    }
-
     private fun saveExpandedSourceGroups(sourceUids: Set<Int>) {
         val cleanSourceUids = sourceUids - DEFAULT_SOURCE_UID
         prefs.edit {
@@ -583,7 +384,7 @@ class HomeAppButtonPreferences(context: Context) {
 
     private fun saveSourceOrders(sourceOrders: Map<Int, List<String>>) {
         val cleanSourceOrders = sourceOrders
-            .mapValues { (_, packageNames) -> packageNames.filter { it.isNotBlank() }.distinct() }
+            .mapValues { [_, packageNames] -> packageNames.filter { it.isNotBlank() }.distinct() }
             .filterValues { it.isNotEmpty() }
         prefs.edit {
             if (cleanSourceOrders.isEmpty()) {
@@ -591,9 +392,8 @@ class HomeAppButtonPreferences(context: Context) {
             } else {
                 putString(
                     KEY_SOURCE_ORDERS,
-                    cleanSourceOrders.entries.joinToString("\n") { (uid, packageNames) ->
-                        (listOf(uid.toString()) + packageNames.map { it.sanitizePersistedField() })
-                            .joinToString(CATEGORY_SEPARATOR)
+                    cleanSourceOrders.entries.joinToString("\n") { [uid, packageNames] ->
+                        persistedLine(uid.toString(), *packageNames.map { it.sanitizePersistedField() }.toTypedArray())
                     }
                 )
             }
@@ -603,14 +403,6 @@ class HomeAppButtonPreferences(context: Context) {
         _sortMode.value = HomeAppSortMode.MANUAL
     }
 
-    private fun normalizeCategoryName(name: String): String? =
-        name.trim().replace(Regex("\\s+"), " ").takeIf { it.isNotEmpty() }
-
-    private fun String.sanitizePersistedField(): String =
-        replace(CATEGORY_SEPARATOR, " ")
-            .replace("\n", " ")
-            .replace("\r", " ")
-
     companion object {
         private const val PREFS_NAME = "home_app_buttons"
         private const val KEY_HIDDEN = "hidden_packages"
@@ -618,16 +410,12 @@ class HomeAppButtonPreferences(context: Context) {
         private const val KEY_SOURCE_ORDERS = "source_orders"
         private const val KEY_SORT_MODE = "sort_mode"
         private const val KEY_FILTER_MODE = "filter_mode"
-        private const val KEY_CATEGORIES = "categories"
-        private const val KEY_CATEGORY_ASSIGNMENTS = "category_assignments"
         private const val KEY_CATEGORY_VIEW_MODE = "category_view_mode"
         private const val KEY_SHOW_CATEGORY_VIEW_SWITCHER = "show_category_view_switcher"
         private const val KEY_SHOW_SORT_BUTTON = "show_sort_button"
         private const val KEY_EXPANDED_SOURCE_GROUPS = "expanded_source_groups"
-        private const val KEY_UNCATEGORIZED_COLLAPSED = "uncategorized_collapsed"
         private const val KEY_IGNORED_VERSIONS = "ignored_versions"
         private const val KEY_IGNORED_PATCH_RELEASES = "ignored_patch_releases"
-        private const val CATEGORY_SEPARATOR = "\t"
 
         // Between the releases held for one package, which a version never holds
         private const val PATCH_RELEASE_SEPARATOR = " "

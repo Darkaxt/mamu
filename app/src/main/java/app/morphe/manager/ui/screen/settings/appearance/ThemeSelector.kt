@@ -16,9 +16,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
+import app.morphe.manager.domain.manager.Theme
+import app.morphe.manager.domain.manager.ThemeStyle
 import app.morphe.manager.ui.screen.shared.SectionCard
-import app.morphe.manager.ui.theme.Theme
-import app.morphe.manager.ui.theme.ThemeStyle
 
 /**
  * Theme mode and color style, each a single row of compact tiles in one card, since both are a

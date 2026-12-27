@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -43,9 +44,12 @@ import app.morphe.manager.R
 import app.morphe.manager.domain.apk.InstalledApkInfo
 import app.morphe.manager.domain.apk.SavedApkInfo
 import app.morphe.manager.domain.bundles.*
+import app.morphe.manager.ui.model.buildText
 import app.morphe.manager.ui.screen.shared.*
+import app.morphe.manager.ui.theme.AppCardColorDefaults
+import app.morphe.manager.ui.theme.gradientColors
 import app.morphe.manager.util.androidVersionName
-import app.morphe.manager.util.htmlAnnotatedString
+import app.morphe.manager.util.getRelativeTimeString
 import app.morphe.manager.util.officialPlayStoreUrl
 import compose.icons.FontAwesomeIcons
 import compose.icons.fontawesomeicons.Brands
@@ -101,6 +105,14 @@ internal fun ApkAvailabilityDialog(
             compatibleVersions.any { it.target.version == savedApkInfo.version }
     }
 
+    val savedIsPicked = remember(savedApkInfo, selectedDownloadVersion, selectedSourceUid, compatibleVersions) {
+        savedApkInfo?.isCopyOf(compatibleVersions.firstOrNull {
+            it.target == selectedDownloadVersion && (selectedSourceUid == null || it.bundleUid == selectedSourceUid)
+        }) == true
+    }
+    // Settled as the dialog opens, so picking another version does not move the buttons
+    val savedLeads = remember { savedIsPicked }
+
     // What the list below prints: the version on the device is called out under it only when
     // the list is not already showing that version
     val listedVersions = remember(isExpertMode, offeredVersions, recommendedVersion) {
@@ -132,66 +144,78 @@ internal fun ApkAvailabilityDialog(
         },
         padding = DialogPadding.Compact,
         footer = {
+            // When saved and installed APKs share the same version, prefer the saved copy.
+            // Hide the installed button in that case to avoid showing two equivalent sources
+            val preferSavedOverInstalled = savedApkInfo != null &&
+                savedApkInfo.version == installedApkInfo?.version
+            val savedAction = savedApkInfo?.let {
+                DialogAction(
+                    text = stringResource(R.string.home_apk_use_saved),
+                    textSuffix = if (savedApkBuildRefused) {
+                        buildVersionSuffix(it.version, it.versionCode)
+                    } else {
+                        "v${it.version}"
+                    },
+                    onClick = onUseSaved,
+                    icon = Icons.Outlined.History,
+                    emphasis = if (savedIsPicked) DialogActionEmphasis.Filled
+                    else DialogActionEmphasis.Outlined
+                )
+            }
+            val findAction = DialogAction(
+                text = stringResource(R.string.home_apk_availability_yes),
+                onClick = onNeedApk,
+                icon = Icons.Outlined.Download,
+                emphasis = if (savedIsPicked) DialogActionEmphasis.Outlined
+                else DialogActionEmphasis.Filled
+            )
+            val haveAction = DialogAction(
+                text = stringResource(R.string.home_apk_availability_no),
+                onClick = onHaveApk,
+                icon = Icons.Outlined.Check
+            )
+            // Installed APK button - hidden when saved mono-APK covers the same split version
+            val installedAction = installedApkInfo?.takeUnless { preferSavedOverInstalled }?.let {
+                DialogAction(
+                    text = stringResource(R.string.home_apk_use_installed),
+                    // Never the wrong build: an installed APK the patches do not target is
+                    // dropped before it reaches this dialog
+                    textSuffix = "v${it.version}",
+                    onClick = onUseInstalled,
+                    icon = Icons.Outlined.PhoneAndroid,
+                    emphasis = DialogActionEmphasis.Outlined
+                )
+            }
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Main action buttons
-                AppDialogButtonRow(
-                    primaryText = stringResource(R.string.home_apk_availability_yes),
-                    onPrimaryClick = onNeedApk,
-                    primaryIcon = Icons.Outlined.Download,
-                    secondaryText = stringResource(R.string.home_apk_availability_no),
-                    onSecondaryClick = onHaveApk,
-                    secondaryIcon = Icons.Outlined.Check,
+                AppDialogActions(
+                    actions = if (savedLeads) {
+                        listOfNotNull(savedAction, findAction, haveAction)
+                    } else {
+                        listOfNotNull(findAction, haveAction, savedAction)
+                    },
                     layout = DialogButtonLayout.Vertical
                 )
 
-                // When saved and installed APKs share the same version, prefer the saved copy.
-                // Hide the installed button in that case to avoid showing two equivalent sources
-                val preferSavedOverInstalled = savedApkInfo != null &&
-                    savedApkInfo.version == installedApkInfo?.version
-
-                // Saved APK button - always shown when a saved APK exists
-                if (savedApkInfo != null) {
-                    AppDialogOutlinedButton(
-                        text = stringResource(R.string.home_apk_use_saved),
-                        textSuffix = if (savedApkBuildRefused) {
-                            buildVersionSuffix(savedApkInfo.version, savedApkInfo.versionCode)
-                        } else {
-                            "v${savedApkInfo.version}"
-                        },
-                        onClick = onUseSaved,
-                        icon = Icons.Outlined.History,
-                        modifier = Modifier.fillMaxWidth()
+                // Taking the saved copy leads to the unsupported-version dialog, which is a wasted
+                // tap unless the user is told here what is wrong with the copy they kept. A copy
+                // that leads is one the patches take, so this always follows its button
+                if (!savedApkMatchesTargets) {
+                    Notice(
+                        text = stringResource(R.string.home_apk_use_saved_unsupported),
+                        tone = SemanticTone.Warning,
+                        icon = Icons.Outlined.Warning,
+                        density = NoticeDensity.Compact
                     )
-
-                    // Taking it leads to the unsupported-version dialog, which is a wasted tap
-                    // unless the user is told here what is wrong with the copy they kept
-                    if (!savedApkMatchesTargets) {
-                        Notice(
-                            text = stringResource(R.string.home_apk_use_saved_unsupported),
-                            tone = SemanticTone.Warning,
-                            icon = Icons.Outlined.Warning,
-                            density = NoticeDensity.Compact
-                        )
-                    }
                 }
 
-                // Installed APK button - hidden when saved mono-APK covers the same split version
-                if (installedApkInfo != null && !preferSavedOverInstalled) {
-                    AppDialogOutlinedButton(
-                        text = stringResource(R.string.home_apk_use_installed),
-                        // Never the wrong build: an installed APK the patches do not target is
-                        // dropped before it reaches this dialog
-                        textSuffix = "v${installedApkInfo.version}",
-                        onClick = onUseInstalled,
-                        icon = Icons.Outlined.PhoneAndroid,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                if (installedAction != null) {
+                    AppDialogActions(actions = listOf(installedAction), layout = DialogButtonLayout.Vertical)
 
                     // The certificate check could not run, so the installed app may already be patched
-                    if (installedApkInfo.patchStateUnknown) {
+                    if (installedApkInfo?.patchStateUnknown == true) {
                         Notice(
                             text = stringResource(R.string.home_apk_use_installed_unverified),
                             tone = SemanticTone.Warning,
@@ -212,10 +236,15 @@ internal fun ApkAvailabilityDialog(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (isExpertMode && offeredVersions.isNotEmpty()) {
-                // Expert mode: selectable version list
+                // A lone version leaves nothing to pick, so it is asked for in the singular and only read
+                val picksVersion = offeredVersions.size > 1
                 Text(
                     text = htmlAnnotatedString(stringResource(
-                        R.string.home_apk_availability_dialog_expert,
+                        if (picksVersion) {
+                            R.string.home_apk_availability_dialog_expert
+                        } else {
+                            R.string.home_apk_availability_dialog_simple
+                        },
                         appName
                     )),
                     style = MaterialTheme.typography.bodyLarge,
@@ -223,37 +252,16 @@ internal fun ApkAvailabilityDialog(
                     textAlign = TextAlign.Center
                 )
 
-                if (offeredVersions.size > 1) {
-                    SelectableVersionListCard(
-                        versions = offeredVersions,
-                        selectedVersion = selectedDownloadVersion,
-                        selectedSourceUid = selectedSourceUid,
-                        onVersionSelect = onVersionSelect,
-                        anyString = anyString,
-                        hasMultipleBundles = offeredVersions.map { it.bundleUid }.distinct().size > 1,
-                        incompatibleSdkVersions = incompatibleSdkVersions,
-                        savedVersion = savedApkInfo?.version,
-                        installedVersion = installedAppVersion,
-                    )
-                } else {
-                    VersionListCard(
-                        versions = offeredVersions.map { it.target.version ?: anyString },
-                        experimentalVersions = offeredVersions.experimentalVersions(),
-                        descriptions = offeredVersions
-                            .mapNotNull { b -> b.target.version?.let { v -> b.target.description?.let { d -> v to d } } }
-                            .toMap(),
-                        incompatibleSdkVersions = incompatibleSdkVersions,
-                        versionCodes = offeredVersions
-                            .mapNotNull { b ->
-                                val v = b.target.version ?: return@mapNotNull null
-                                val codes = b.buildCodes ?: return@mapNotNull null
-                                v to codes
-                            }
-                            .toMap(),
-                        savedVersion = savedApkInfo?.version,
-                        installedVersion = installedAppVersion,
-                    )
-                }
+                SourceVersionListCard(
+                    versions = offeredVersions,
+                    selectedVersion = selectedDownloadVersion,
+                    selectedSourceUid = selectedSourceUid,
+                    onVersionSelect = onVersionSelect.takeIf { picksVersion },
+                    anyString = anyString,
+                    incompatibleSdkVersions = incompatibleSdkVersions,
+                    savedVersion = savedApkInfo?.version,
+                    installedVersion = installedAppVersion,
+                )
             } else {
                 // Simple mode: single static version, no selection
                 Text(
@@ -680,32 +688,34 @@ internal fun NoCompatibleVersionsDialog(
 }
 
 /**
- * Version list card where each row is tappable.
- * The selected version gets a checkmark; the recommended version is labeled when not selected.
+ * The versions the sources offer, in a card for each source headed by it, a lone source included.
+ * With [onVersionSelect] each row is tappable and the selected version gets a checkmark, without
+ * it the versions are only read.
  * Experimental versions are always labeled regardless of selection state.
  * Versions whose [AppTarget.minSdk] exceeds the current device SDK are shown greyed-out
  * and cannot be selected.
  */
 @Composable
-private fun SelectableVersionListCard(
+private fun SourceVersionListCard(
     modifier: Modifier = Modifier,
     versions: List<BundledAppTarget>,
     selectedVersion: AppTarget?,
-    onVersionSelect: (BundledAppTarget) -> Unit,
+    onVersionSelect: ((BundledAppTarget) -> Unit)?,
     selectedSourceUid: Int? = null,
     anyString: String,
-    hasMultipleBundles: Boolean,
     incompatibleSdkVersions: Set<String> = emptySet(),
     savedVersion: String? = null,
     installedVersion: String? = null
 ) {
     if (versions.isEmpty()) return
 
+    val hasMultipleBundles = remember(versions) { versions.distinctBy { it.bundleUid }.size > 1 }
+
     // The version each source stands behind, experimental ones aside: a source does not
     // recommend a version it marks experimental, whatever the toggle promotes above it
     val recommendedByBundle = remember(versions) {
         versions.groupBy { it.bundleUid }
-            .mapValues { (_, section) ->
+            .mapValues { [_, section] ->
                 section.installable().firstOrNull { !it.target.isExperimental }?.target?.version
             }
     }
@@ -713,14 +723,14 @@ private fun SelectableVersionListCard(
     val selectedLabel = stringResource(R.string.home_selected_version)
 
     // A card of its own for each source, headed by it and edged in its color, as the patch list
-    // blocks out its sources. A lone source needs no heading, the dialog is about it already
+    // blocks out its sources
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .selectableGroup(),
+            .then(if (onVersionSelect != null) Modifier.selectableGroup() else Modifier),
         verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing)
     ) {
-        versions.groupBy { it.bundleUid }.forEach { (bundleUid, section) ->
+        versions.groupBy { it.bundleUid }.forEach { [bundleUid, section] ->
             key(bundleUid) {
                 val source = sourcesByUid[bundleUid]
                 val sourceColor = source?.let { rememberBundleAccent(it) }
@@ -733,23 +743,28 @@ private fun SelectableVersionListCard(
                     } else {
                         CardBorder.neutral
                     },
-                    header = if (hasMultipleBundles) {
-                        {
-                            CardHeader(
-                                title = section.first().bundleName,
-                                accentColor = edgeColor,
-                                leading = source?.let {
-                                    { BundleIcon(bundle = it, modifier = Modifier.size(24.dp)) }
-                                }
-                            )
-                        }
-                    } else null
+                    header = {
+                        // A version picked here picks its source too, so the sources are told
+                        // apart by more than their names
+                        val first = section.first()
+                        CardHeader(
+                            title = first.bundleName,
+                            description = listOfNotNull(
+                                pluralStringResource(R.plurals.patch_count, first.patchCount, first.patchCount.toString()),
+                                source?.releasedAt?.let(::getRelativeTimeString)
+                            ).joinToString(" • "),
+                            accentColor = edgeColor,
+                            leading = source?.let {
+                                { BundleIcon(bundle = it, modifier = Modifier.size(24.dp)) }
+                            }
+                        )
+                    }
                 ) {
                     section.forEachIndexed { index, bundled ->
                         val target = bundled.target
                         val versionString = target.version ?: anyString
                         val isIncompatibleSdk = target.version != null && target.version in incompatibleSdkVersions
-                        val isSelected = !isIncompatibleSdk && target.version != null &&
+                        val isSelected = onVersionSelect != null && !isIncompatibleSdk && target.version != null &&
                                 target.version == selectedVersion?.version &&
                                 (selectedSourceUid == null || selectedSourceUid == bundleUid)
                         val tags = versionTagsOf(
@@ -763,19 +778,21 @@ private fun SelectableVersionListCard(
                         )
                         val rowContentDescription = buildString {
                             append(versionString)
+                            append(", ${bundled.bundleName}")
                             tags.labels().forEach { append(", $it") }
                             if (isSelected) append(", $selectedLabel")
                             target.description?.let { append(", $it") }
-                            if (hasMultipleBundles) append(", ${bundled.bundleName}")
                         }
 
                         VersionRow(
                             version = versionString,
                             tags = tags,
+                            buildCode = bundled.buildCodes?.firstOrNull()?.toLong().takeIf { onVersionSelect == null },
                             description = target.description,
-                            selected = isSelected,
+                            selected = isSelected.takeIf { onVersionSelect != null },
                             enabled = !isIncompatibleSdk,
-                            onClick = { onVersionSelect(bundled) },
+                            emphasized = onVersionSelect == null || isSelected,
+                            onClick = onVersionSelect?.let { select -> { select(bundled) } },
                             contentDescription = rowContentDescription
                         )
                         if (index < section.lastIndex) {
@@ -887,7 +904,7 @@ private fun VersionRow(
     onClick: (() -> Unit)? = null,
     contentDescription: String? = null
 ) {
-    val (onHandTags, badgeTags) = tags.partition { it.isOnHand }
+    val [onHandTags, badgeTags] = tags.partition { it.isOnHand }
 
     Row(
         modifier = modifier

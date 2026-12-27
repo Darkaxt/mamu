@@ -27,7 +27,7 @@ import app.morphe.manager.downloaders.DownloadSource
 import app.morphe.manager.downloaders.OriginalDownloadLookup
 import app.morphe.manager.downloaders.RemotePage
 import app.morphe.manager.patcher.logger.LogLevel
-import app.morphe.manager.ui.screen.shared.UserMessages
+import app.morphe.manager.notification.UserMessages
 import app.morphe.manager.ui.viewmodel.NativeOriginalDownloadViewModel
 import app.morphe.manager.util.AppCoroutineScope
 import kotlinx.coroutines.Job

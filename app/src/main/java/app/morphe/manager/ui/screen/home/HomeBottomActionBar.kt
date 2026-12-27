@@ -17,6 +17,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import app.morphe.manager.R
 import app.morphe.manager.domain.manager.HomeAppSortMode
+import app.morphe.manager.ui.model.HomeAppFilterMode
 import app.morphe.manager.ui.screen.shared.BottomActionBar
 import app.morphe.manager.ui.screen.shared.BottomActionButton
 import app.morphe.manager.ui.screen.shared.BottomActionTone

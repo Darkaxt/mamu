@@ -7,6 +7,7 @@ package app.morphe.manager.domain.bundles
 
 import android.os.Build
 import app.morphe.manager.domain.apk.InstalledApkInfo
+import app.morphe.manager.domain.apk.SavedApkInfo
 import app.morphe.manager.domain.manager.PreferencesManager
 import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.domain.repository.SourceMuteRepository
@@ -92,6 +93,15 @@ fun InstalledApkInfo?.patchableBy(targets: List<BundledAppTarget>): InstalledApk
     this?.takeIf { targets.patchableAt(it.version, it.versionCode) }
 
 /**
+ * Whether the saved copy is the version [picked] names, in a build it takes. A target carrying no
+ * version is matched by nothing, since the user may be after a newer APK than the one kept.
+ */
+fun SavedApkInfo.isCopyOf(picked: BundledAppTarget?): Boolean {
+    val target = picked?.target ?: return false
+    return target.version == version && target.supports(version, versionCode)
+}
+
+/**
  * Whether [version] is newer than every version these targets name, which is how far behind the
  * app the patches have fallen. A target carrying no version takes any, so nothing is past it.
  */
@@ -99,13 +109,6 @@ fun List<BundledAppTarget>.isPastEveryTarget(version: String): Boolean =
     isNotEmpty() && all { entry ->
         entry.target.version?.let { compareVersions(version, it) > 0 } == true
     }
-
-/**
- * Versions any source marks experimental. The single definition every experimental badge and
- * warning is drawn from, so a version cannot read as stable in one place and not in another.
- */
-fun List<BundledAppTarget>.experimentalVersions(): Set<String> =
-    filter { it.target.isExperimental }.mapNotNullTo(mutableSetOf()) { it.target.version }
 
 /**
  * The versions worth putting in front of the user, out of everything the sources cover.
@@ -217,7 +220,7 @@ internal fun visibleVersionTargets(
     muted: Map<String, Set<Int>>,
     global: Set<String>,
     perApp: Set<String>
-): Map<String, List<BundledAppTarget>> = versions.mapValues { (packageName, targets) ->
+): Map<String, List<BundledAppTarget>> = versions.mapValues { [packageName, targets] ->
     val hidden = muted[packageName].orEmpty() + global.mapNotNull { it.toIntOrNull() } + panelHiddenFor(packageName, perApp)
     targets.filterNot { it.bundleUid in hidden }
 }.filterValues { it.isNotEmpty() }
@@ -254,7 +257,7 @@ class AppVersionCatalog(
             bundleInfo = snapshot.enabledInfo,
             bundleNames = snapshot.enabledSources.associate { it.uid to it.displayTitle },
             // The order the user arranged the sources in, which the source list keeps
-            sourceOrder = snapshot.enabledSources.withIndex().associate { (index, source) -> source.uid to index },
+            sourceOrder = snapshot.enabledSources.withIndex().associate { [index, source] -> source.uid to index },
             experimentalEnabledUids = experimentalEnabledUids
         ), mutedSources, panelHidden.first, panelHidden.second)
     }.stateIn(scope, SharingStarted.Eagerly, null)
@@ -276,7 +279,7 @@ class AppVersionCatalog(
     val recommendedVersions: Flow<Map<String, AppTarget>> =
         compatibleVersions.map { versionData ->
             buildMap {
-                versionData.forEach { (packageName, bundledTargets) ->
+                versionData.forEach { [packageName, bundledTargets] ->
                     bundledTargets.recommended()?.let { put(packageName, it) }
                 }
             }
@@ -295,7 +298,7 @@ class AppVersionCatalog(
         // bundleUid → packageName → patches
         val patchCounts = mutableMapOf<Int, Map<String, Int>>()
 
-        bundleInfo.forEach { (bundleUid, info) ->
+        bundleInfo.forEach { [bundleUid, info] ->
             if (bundleUid !in sourceOrder) return@forEach
             patchCounts[bundleUid] = info.patchCountsByApp()
 
@@ -330,10 +333,10 @@ class AppVersionCatalog(
 
         // Flatten: bundles in the user's source order, versions newest→oldest within each bundle
         return targetsByPackage
-            .mapValues { (packageName, byBundle) ->
+            .mapValues { [packageName, byBundle] ->
                 byBundle.entries
                     .sortedBy { sourceOrder[it.key] }
-                    .flatMap { (uid, versionMap) ->
+                    .flatMap { [uid, versionMap] ->
                         val builds = versionBuilds[packageName]?.get(uid).orEmpty()
                         val splitsBuilds = bundleInfo[uid]?.patches?.splitsBuildsOf(packageName) == true
                         val patchCount = patchCounts[uid]?.get(packageName) ?: 0

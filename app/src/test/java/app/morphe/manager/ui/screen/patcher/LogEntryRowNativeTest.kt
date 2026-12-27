@@ -32,10 +32,10 @@ class LogEntryRowNativeTest {
         val cases = LogLevel.entries.map { it.name to (it to false) } + ("subdued" to (LogLevel.INFO to true))
         val observed = mutableMapOf<String, Color>()
         rule.setContent { MaterialTheme(colorScheme = darkColorScheme()) { Surface { Column {
-            for ((key, value) in cases) LogEntryRow(value.first, "$key text", subdued = value.second,
+            for ([key, value] in cases) LogEntryRow(value.first, "$key text", subdued = value.second,
                 trailing = { observed[key] = LocalContentColor.current })
         } } } }
-        for ((key, _) in cases) {
+        for ([key, _] in cases) {
             val layouts = mutableListOf<TextLayoutResult>()
             rule.onNodeWithText("$key text", useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }

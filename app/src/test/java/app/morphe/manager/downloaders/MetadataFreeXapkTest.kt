@@ -12,7 +12,7 @@ import java.util.zip.ZipOutputStream
 class MetadataFreeXapkTest {
     private fun zip(vararg entries: Pair<String, ByteArray>): ByteArray = ByteArrayOutputStream().also { bytes ->
         ZipOutputStream(bytes).use { archive ->
-            entries.forEach { (name, content) ->
+            entries.forEach { [name, content] ->
                 archive.putNextEntry(ZipEntry(name))
                 archive.write(content)
                 archive.closeEntry()

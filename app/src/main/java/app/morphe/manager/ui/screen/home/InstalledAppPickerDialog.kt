@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.morphe.manager.R
+import app.morphe.manager.domain.apk.isSystemApp
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.viewmodel.InstalledAppPickerItem
 
@@ -69,7 +70,7 @@ fun InstalledAppPickerDialog(
     ) {
         SearchFieldBackHandler(search)
 
-        val (filterIcon, filterLabel) = when (appFilter) {
+        val [filterIcon, filterLabel] = when (appFilter) {
             AppFilter.All -> Icons.Outlined.FilterList to stringResource(R.string.home_category_all_apps)
             AppFilter.UserOnly -> Icons.Outlined.Person to stringResource(R.string.home_installed_app_picker_filter_user)
             AppFilter.SystemOnly -> Icons.Outlined.Android to stringResource(R.string.home_installed_app_picker_filter_system)

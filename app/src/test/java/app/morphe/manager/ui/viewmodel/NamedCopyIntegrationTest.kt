@@ -5,7 +5,7 @@ import androidx.room.Room
 import app.morphe.manager.data.room.AppDatabase
 import app.morphe.manager.domain.repository.SelectionSetRepository
 import app.morphe.manager.patcher.patch.PatchInfo
-import app.morphe.manager.ui.screen.shared.CopySelectionCandidate
+import app.morphe.manager.domain.selection.CopySelectionCandidate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CoroutineScope

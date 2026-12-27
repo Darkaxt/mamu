@@ -77,7 +77,7 @@ fun StorageManagementDialog(
                 Triple(Icons.Outlined.Share, R.string.settings_system_storage_installer_cache_title, stats.installerShareBytes),
                 Triple(Icons.Outlined.Build, R.string.settings_system_storage_patcher_workspace_title, stats.patcherWorkspaceBytes),
                 Triple(Icons.Outlined.HourglassEmpty, R.string.settings_system_storage_temporary_title, stats.temporaryBytes)
-            ).filter { (_, _, bytes) -> bytes > 0 }.map { (icon, title, bytes) ->
+            ).filter { [_, _, bytes] -> bytes > 0 }.map { [icon, title, bytes] ->
                 ConfirmItem(icon, stringResource(title), context.formatBytes(bytes))
             }
         )

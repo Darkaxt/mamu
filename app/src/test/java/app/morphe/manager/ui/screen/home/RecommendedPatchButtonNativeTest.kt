@@ -8,7 +8,7 @@ import app.morphe.manager.data.room.AppDatabase
 import app.morphe.manager.di.*
 import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.patcher.patch.*
-import app.morphe.manager.ui.model.SelectedApp
+import app.morphe.manager.domain.apk.SelectedApp
 import app.morphe.manager.ui.viewmodel.ExpertModeSelection
 import app.morphe.patcher.patch.*
 import io.ktor.client.HttpClient

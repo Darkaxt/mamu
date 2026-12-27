@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import app.morphe.manager.R
 import app.morphe.manager.network.PlayStoreListing
 import app.morphe.manager.ui.model.HomeAppItem
-import app.morphe.manager.ui.screen.home.HomeAppFilterMode
+import app.morphe.manager.ui.model.HomeAppFilterMode
 
 enum class StoreAppType(@param:StringRes val label: Int) {
     ALL(R.string.library_all), APPS(R.string.library_apps), GAMES(R.string.library_games), OTHERS(R.string.library_others)

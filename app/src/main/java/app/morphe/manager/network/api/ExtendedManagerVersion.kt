@@ -13,7 +13,7 @@ internal fun compareExtendedManagerVersions(first: String, second: String): Int?
     }
     val a = parse(first) ?: return null
     val b = parse(second) ?: return null
-    for ((left, right) in (a.first + a.second).zip(b.first + b.second)) {
+    for ([left, right] in (a.first + a.second).zip(b.first + b.second)) {
         val comparison = left.compareTo(right)
         if (comparison != 0) return comparison
     }

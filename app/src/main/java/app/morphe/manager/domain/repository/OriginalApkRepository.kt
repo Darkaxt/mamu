@@ -10,16 +10,23 @@ import android.util.Log
 import app.morphe.manager.data.platform.Filesystem
 import app.morphe.manager.data.room.AppDatabase
 import app.morphe.manager.data.room.apps.original.OriginalApk
+import app.morphe.manager.domain.apk.ApkFileStamp
+import app.morphe.manager.domain.apk.ApkIdentity
+import app.morphe.manager.domain.apk.PM
+import app.morphe.manager.domain.apk.SavedApkInfo
+import app.morphe.manager.domain.apk.apkFileStampOrNull
 import app.morphe.manager.domain.manager.PreferencesManager
+import app.morphe.manager.patcher.split.SplitApkInspector
 import app.morphe.manager.patcher.util.NativeLibs
 import app.morphe.manager.util.FilenameUtils
-import app.morphe.patcher.patch.compareVersions
 import app.morphe.manager.util.sha256OrNull
-import kotlinx.coroutines.CancellationException
-import app.morphe.manager.util.PM
 import app.morphe.manager.util.UNSPECIFIED_VERSION
+import app.morphe.manager.util.moveOver
 import app.morphe.patcher.apk.SplitArchive
+import app.morphe.patcher.patch.compareVersions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -27,8 +34,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 private const val TAG = "Morphe OriginalApkRepository"
 
@@ -48,9 +53,7 @@ private inline fun writeThroughStaging(target: File, write: (staging: File) -> B
     val staging = File(target.path + STAGING_SUFFIX)
     try {
         if (!write(staging)) return false
-        // Files.move replaces the archive in one step and reports why it could not, which
-        // File.renameTo neither guarantees nor tells
-        Files.move(staging.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        staging.moveOver(target)
         return true
     } catch (e: Exception) {
         staging.delete()
@@ -78,12 +81,7 @@ internal fun stripThroughStaging(source: File, target: File, supportedAbis: List
  */
 internal fun moveIntoPlace(source: File, target: File) {
     try {
-        Files.move(
-            source.toPath(),
-            target.toPath(),
-            StandardCopyOption.ATOMIC_MOVE,
-            StandardCopyOption.REPLACE_EXISTING
-        )
+        source.moveOver(target)
     } catch (_: AtomicMoveNotSupportedException) {
         copyThroughStaging(source, target)
     }
@@ -103,7 +101,7 @@ internal fun retainOriginalApk(source: File, target: File, moveSource: Boolean) 
 
 class OriginalApkRepository(
     db: AppDatabase,
-    fs: Filesystem,
+    private val fs: Filesystem,
     private val prefs: PreferencesManager,
     private val pm: PM
 ) {
@@ -112,27 +110,90 @@ class OriginalApkRepository(
     // Use permanent directory from Filesystem instead of temporary directory
     private val originalApksDir: File = fs.originalApksDir
 
+    // A split archive is unpacked to be read, so each revision of a file is read only once
+    private val identities = HashMap<ApkFileStamp, ApkIdentity>()
+
+    // One archive at a time, as each take the space of its base module while it is read
+    private val identityMutex = Mutex()
+
     fun getAll() = dao.getAll().distinctUntilChanged()
 
     suspend fun get(packageName: String) = dao.get(packageName)
 
+    /** The kept original of [packageName] as its file describes it, null when there is none on disk. */
+    suspend fun saved(packageName: String): SavedApkInfo? = get(packageName)?.let { describe(it) }
+
     /**
-     * Whether the saved original of [packageName] already stands for [file] of [version]. A split
-     * archive still replaces a merged APK, which a mount cannot restore the stock app from, and a
-     * signed APK replaces one saved without its signing block.
+     * [record] as its file describes it, null when the file is gone. A record naming another
+     * version than its file, as archives were once recorded under the version of the run, is
+     * corrected on the way.
      */
-    suspend fun hasOriginal(packageName: String, version: String, file: File): Boolean {
-        val existing = get(packageName)?.takeIf { it.version == version } ?: return false
-        val saved = File(existing.filePath).takeIf { it.exists() } ?: return false
-        if (saved.length() != file.length()) return false
-        val expected = file.sha256OrNull() ?: return false
-        return saved.sha256OrNull() == expected
+    private suspend fun describe(record: OriginalApk): SavedApkInfo? = withContext(Dispatchers.IO) {
+        val file = File(record.filePath).takeIf { it.exists() } ?: return@withContext null
+        val identity = identityOf(file)
+        // Never offered for an app it is not
+        if (identity != null && identity.packageName != record.packageName) return@withContext null
+        val version = identity.declaredVersion() ?: record.version
+        if (version != record.version) {
+            Log.i(TAG, "Original APK of ${record.packageName} is v$version, not v${record.version} as recorded")
+            try {
+                dao.correctVersion(
+                    packageName = record.packageName,
+                    filePath = record.filePath,
+                    recorded = record.version,
+                    fileSize = record.fileSize,
+                    version = version
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The copy is usable all the same, as on full storage, and is corrected another time
+                Log.w(TAG, "Failed to correct the version of ${record.packageName}", e)
+            }
+        }
+        SavedApkInfo(file.absolutePath, version, identity?.versionCode)
+    }
+
+    /** Corrects every record that names another version than its file, see [describe]. */
+    suspend fun correctVersions() = dao.getAll().first().forEach { describe(it) }
+
+    /** Package and version of [file], a split archive read through its base module. */
+    private suspend fun identityOf(file: File): ApkIdentity? = identityMutex.withLock {
+        val stamp = file.apkFileStampOrNull() ?: return null
+        identities[stamp]?.let { return it }
+        val identity = try {
+            // Unpacking does not stop halfway, so a caller that gives up leaves the result for the next
+            withContext(NonCancellable) {
+                SplitApkInspector.withRepresentativeApk(file, fs.uiTempDir) { apk -> pm.getApkIdentity(apk) }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to read the version of ${file.name}", e)
+            null
+        }
+        identity?.also { identities[stamp] = it }
+    }
+
+    private fun ApkIdentity?.declaredVersion(): String? = this?.versionName?.takeUnless { it.isBlank() }
+
+    /** The version [file] declares, a split archive read through its base module. Null when it has none to read. */
+    suspend fun versionOf(file: File): String? = withContext(Dispatchers.IO) { identityOf(file) }.declaredVersion()
+
+    /**
+     * Whether the saved original of [packageName] is [file], of the same [version] and content.
+     */
+    suspend fun hasOriginal(packageName: String, version: String, file: File): Boolean = withContext(Dispatchers.IO) {
+        val saved = saved(packageName)?.takeIf { it.version == version }
+            ?.let { File(it.filePath) }
+            ?: return@withContext false
+        if (saved.length() != file.length()) return@withContext false
+        val expected = file.sha256OrNull() ?: return@withContext false
+        saved.sha256OrNull() == expected
     }
 
     /**
      * Keeps [sourceFile] as the original of [packageName] unless that version is kept already,
      * see [saveOriginalApk]. Recorded under the file's own version, which a patch may have
-     * renamed in the patched build, or [fallbackVersion] where it declares none, as an archive.
+     * renamed in the patched build, or [fallbackVersion] where it declares none.
      *
      * @return The kept file, null where nothing was saved.
      */
@@ -143,11 +204,9 @@ class OriginalApkRepository(
         moveSource: Boolean,
         forMount: Boolean
     ): File? {
-        val version = withContext(Dispatchers.IO) {
-            pm.getPackageInfo(sourceFile)?.versionName?.takeUnless { it.isBlank() }
-        } ?: fallbackVersion
+        val version = versionOf(sourceFile) ?: fallbackVersion
         if (hasOriginal(packageName, version, sourceFile)) return null
-        return saveOriginalApk(packageName, version, sourceFile, moveSource, forMount)
+        return saveOriginalApk(packageName, version, sourceFile, moveSource, forMount = forMount)
     }
 
     /**

@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import app.morphe.manager.domain.batch.BatchPatchCoordinator
 import app.morphe.manager.domain.batch.BatchPlanResolver
 import app.morphe.manager.domain.batch.BatchTarget
+import app.morphe.manager.domain.bundles.targetsFor
 import app.morphe.manager.domain.manager.PreferencesManager
 import kotlinx.coroutines.launch
 

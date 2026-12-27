@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.morphe.manager.R
 import app.morphe.manager.domain.manager.HomeAppSortMode
+import app.morphe.manager.ui.model.HomeAppFilterMode
 import app.morphe.manager.ui.screen.shared.*
 
 /**
@@ -96,9 +97,9 @@ internal fun HomeAppListOptionsDialog(
                                 stringResource(mode.descriptionRes)
                             )
                         }.sortedWith(
-                            compareBy(String.CASE_INSENSITIVE_ORDER) { (_, label, _) -> label }
+                            compareBy(String.CASE_INSENSITIVE_ORDER) { [_, label, _] -> label }
                         )
-                        filters.forEach { (mode, label, description) ->
+                        filters.forEach { [mode, label, description] ->
                             RadioSelectionCard(
                                 selected = filterMode == mode,
                                 onSelect = { onFilterModeChange(mode) },

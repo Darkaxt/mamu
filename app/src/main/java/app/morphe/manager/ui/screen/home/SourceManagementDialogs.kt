@@ -53,12 +53,14 @@ import app.morphe.manager.domain.bundles.PatchBundleSource.Extensions.usesPrerel
 import app.morphe.manager.domain.bundles.RemotePatchBundle
 import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.domain.repository.PatchBundleRepository.LocalFileCheck
-import app.morphe.manager.domain.repository.PatchBundleRepository.RemoteSourceRejection
-import app.morphe.manager.domain.repository.PatchBundleRepository.RemoteUrlCheck
+import app.morphe.manager.domain.bundles.RemoteSourceRejection
+import app.morphe.manager.domain.bundles.RemoteUrlCheck
 import app.morphe.manager.domain.repository.SourceMuteRepository
 import app.morphe.manager.patcher.patch.PatchInfo
-import app.morphe.manager.patcher.patch.appIconColorOf
+import app.morphe.manager.ui.theme.AppCardColorDefaults
+import app.morphe.manager.ui.theme.appIconColorOf
 import app.morphe.manager.ui.screen.shared.*
+import app.morphe.manager.ui.theme.gradientColors
 import app.morphe.manager.ui.viewmodel.HomeViewModel.PickedBundle
 import app.morphe.manager.util.*
 import compose.icons.FontAwesomeIcons
@@ -393,7 +395,7 @@ private fun RemoteTabContent(state: RemoteLinksState) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                val (icon, color, text) = when (inputCheck) {
+                val [icon, color, text] = when (inputCheck) {
                     is RemoteUrlCheck.Rejected -> Triple(
                         Icons.Outlined.ErrorOutline,
                         MaterialTheme.colorScheme.error,
@@ -700,7 +702,7 @@ fun BundlePatchesDialog(
  */
 private fun patchesByApp(patches: List<PatchInfo>, universalTitle: String): List<PatchListSection> {
     val sorted = patches.sortedBy { it.displayName }
-    val (universal, specific) = sorted.partition { it.isUniversal }
+    val [universal, specific] = sorted.partition { it.isUniversal }
     val apps = specific
         .flatMap { it.compatiblePackages.orEmpty() }
         .filter { it.packageName != null }
@@ -849,7 +851,7 @@ fun AppChangelogHost(
     key(request) {
         val single = pages.singleOrNull()
         if (single != null) {
-            val (page, bundle) = single
+            val [page, bundle] = single
             BundleChangelogDialog(
                 src = bundle,
                 onDismissRequest = onDismissRequest,
@@ -877,8 +879,8 @@ private fun AppChangelogDialog(
     var selectedUid by remember { mutableIntStateOf(pages.first().first.bundleUid) }
     // A source deleted under its open tab leaves the first one open
     val index = pages.indexOfFirst { it.first.bundleUid == selectedUid }.coerceAtLeast(0)
-    val (page, bundle) = pages[index]
-    val loaders = pages.associate { (tabPage, tabBundle) ->
+    val [page, bundle] = pages[index]
+    val loaders = pages.associate { [tabPage, tabBundle] ->
         tabPage.bundleUid to key(tabPage) {
             rememberBundleChangelogLoader(tabBundle, tabPage.sinceVersion, tabPage.subject)
         }
@@ -911,7 +913,7 @@ private fun AppChangelogDialog(
             subtitle = stringResource(R.string.changelog_for_app, request.appName)
         )
         SourceTabRow(selectedTabIndex = index) {
-            pages.forEach { (tabPage, tabBundle) ->
+            pages.forEach { [tabPage, tabBundle] ->
                 SourceTab(
                     source = tabBundle,
                     name = tabBundle.displayTitle,
@@ -1230,13 +1232,13 @@ fun SourceAppsDialog(
     val apps = remember(bundleInfo, appMetadata, src.uid) {
         bundleInfo[src.uid]?.listedApps.orEmpty()
             .map { packageName -> packageName to (appMetadata[packageName]?.displayName ?: packageName) }
-            .sortedBy { (_, label) -> label.lowercase(Locale.ROOT) }
+            .sortedBy { [_, label] -> label.lowercase(Locale.ROOT) }
     }
 
     val search = rememberSearchFieldState(searchable = apps.size > 1, initialQuery = initialQuery)
     val filtered = remember(apps, search.query) {
         if (search.query.isBlank()) apps
-        else apps.filter { (packageName, label) ->
+        else apps.filter { [packageName, label] ->
             label.contains(search.query, ignoreCase = true) ||
                     packageName.contains(search.query, ignoreCase = true)
         }
@@ -1278,7 +1280,7 @@ fun SourceAppsDialog(
                         selectedCount = selection.size,
                         // Scoped to the search so "select all" never reaches apps out of view
                         totalCount = filtered.size,
-                        onSelectAll = { selection.setAll(filtered.map { (packageName, _) -> packageName }) },
+                        onSelectAll = { selection.setAll(filtered.map { [packageName, _] -> packageName }) },
                         onDeselectAll = { selection.clear() },
                         actions = listOf(
                             SelectionAction(
@@ -1365,7 +1367,7 @@ fun SourceAppsDialog(
                 }
             }
 
-            items(items = filtered, key = { (packageName, _) -> packageName }) { (packageName, label) ->
+            items(items = filtered, key = { [packageName, _] -> packageName }) { [packageName, label] ->
                 val brought = src.uid !in keptFrom[packageName].orEmpty()
                 val gradientColors = appMetadata[packageName]?.gradientColors
                     ?: AppCardColorDefaults.defaultGradientColors

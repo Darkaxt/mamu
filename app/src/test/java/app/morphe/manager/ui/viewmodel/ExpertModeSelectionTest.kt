@@ -1,7 +1,9 @@
 package app.morphe.manager.ui.viewmodel
 
+import app.morphe.manager.domain.selection.KnownPatchFailure
+import app.morphe.manager.domain.selection.PatchFailureContext
 import app.morphe.manager.patcher.patch.*
-import app.morphe.manager.ui.model.SelectedApp
+import app.morphe.manager.domain.apk.SelectedApp
 import app.morphe.patcher.patch.ApkArchitecture
 import app.morphe.patcher.patch.InstallerType
 import kotlinx.coroutines.*
@@ -14,7 +16,7 @@ class ExpertModeSelectionTest {
     private val universal = patch("Universal", false)
     // Each source has its own patch: a patch name selected in two sources is kept in one only
     private val own = patch("Own")
-    private val sources = listOf(1 to custom, 2 to own).map { (uid, mine) -> PatchBundleInfo.Scoped("Source $uid", "release", uid, true,
+    private val sources = listOf(1 to custom, 2 to own).map { [uid, mine] -> PatchBundleInfo.Scoped("Source $uid", "release", uid, true,
         listOf(mine, universal), listOf(mine), emptyList(), listOf(universal)) }
     private val context = PatchFailureContext("exact-apk", mapOf(1 to "release", 2 to "release"))
     private val app = SelectedApp.Installed("app", "2", 20)

@@ -102,7 +102,7 @@ internal fun MultiSelectBar(
     }
 }
 
-/** What [CategoryActionBar] renders, frozen as one value while the bar slides out. */
+/** What [HomeCategoryBar] renders, frozen as one value while the bar slides out. */
 private data class CategoryDisplay(
     val title: String?,
     val inReorderMode: Boolean,
@@ -117,7 +117,7 @@ private data class CategoryDisplay(
  * @param onBack Closes the panel from either mode, dropping a reorder that was not saved.
  */
 @Composable
-internal fun CategoryActionBar(
+internal fun HomeCategoryBar(
     activeCategoryTitle: String?,
     visible: Boolean,
     isReorderMode: Boolean,

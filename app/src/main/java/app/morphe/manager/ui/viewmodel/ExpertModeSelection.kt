@@ -8,24 +8,31 @@ package app.morphe.manager.ui.viewmodel
 import android.content.*
 import androidx.compose.runtime.*
 import app.morphe.manager.domain.apk.*
+import app.morphe.manager.domain.apk.SelectedApp
 import app.morphe.manager.domain.bundles.*
 import app.morphe.manager.domain.manager.*
 import app.morphe.manager.domain.repository.*
+import app.morphe.manager.domain.selection.CopySelectionCandidate
+import app.morphe.manager.domain.selection.KnownPatchFailure
+import app.morphe.manager.domain.selection.PatchFailureContext
+import app.morphe.manager.domain.selection.PatchSelectionUtils.listedWith
+import app.morphe.manager.domain.selection.PatchSelectionUtils.mergeBundleOptions
+import app.morphe.manager.domain.selection.PatchSelectionUtils.spansMultipleBundles
 import app.morphe.manager.domain.selection.PatchTarget
+import app.morphe.manager.domain.selection.knownFailures
+import app.morphe.manager.domain.selection.preserveKnownFailureChoices
+import app.morphe.manager.domain.selection.withoutKnownFailures
 import app.morphe.manager.patcher.patch.*
 import app.morphe.manager.ui.model.*
-import app.morphe.manager.ui.screen.shared.CopySelectionCandidate
 import app.morphe.manager.util.*
-import app.morphe.manager.util.PatchSelectionUtils.applyAvailability
-import app.morphe.manager.util.PatchSelectionUtils.bulkEnableHoldsUniversal
-import app.morphe.manager.util.PatchSelectionUtils.bulkEnablePatches
-import app.morphe.manager.util.PatchSelectionUtils.mergeBundleOptions
-import app.morphe.manager.util.PatchSelectionUtils.resetOptionsForPatch
-import app.morphe.manager.util.PatchSelectionUtils.spansMultipleBundles
-import app.morphe.manager.util.PatchSelectionUtils.togglePatch
-import app.morphe.manager.util.PatchSelectionUtils.updateOption
-import app.morphe.manager.util.PatchSelectionUtils.withBundle
-import app.morphe.manager.util.PatchSelectionUtils.withBundleScope
+import app.morphe.manager.domain.selection.PatchSelectionUtils.applyAvailability
+import app.morphe.manager.domain.selection.PatchSelectionUtils.bulkEnableHoldsUniversal
+import app.morphe.manager.domain.selection.PatchSelectionUtils.bulkEnablePatches
+import app.morphe.manager.domain.selection.PatchSelectionUtils.resetOptionsForPatch
+import app.morphe.manager.domain.selection.PatchSelectionUtils.togglePatch
+import app.morphe.manager.domain.selection.PatchSelectionUtils.updateOption
+import app.morphe.manager.domain.selection.PatchSelectionUtils.withBundle
+import app.morphe.manager.domain.selection.PatchSelectionUtils.withBundleScope
 import app.morphe.patcher.patch.ApkArchitecture
 import app.morphe.patcher.patch.InstallerType
 import kotlinx.coroutines.*
@@ -98,7 +105,7 @@ class ExpertModeSelection(
             val selected = patches[bundle.uid] ?: emptySet()
             val patches = bundle.patchSequence(true)
                 .map { patch -> patch to (patch.name in selected) }
-                .sortedBy { (patch, _) -> patch.name }
+                .sortedBy { [patch, _] -> patch.name }
                 .toList()
             bundle to patches
         }.filter { it.second.isNotEmpty() }
@@ -206,7 +213,7 @@ class ExpertModeSelection(
      */
     fun deselectAll(bundleUid: Int, patches: List<Pair<PatchInfo, Boolean>>) {
         val kept = this.patches[bundleUid]?.toMutableSet() ?: mutableSetOf()
-        patches.forEach { (patch, enabled) ->
+        patches.forEach { [patch, enabled] ->
             if (lockState(patch) == PatchLockState.LockedOn) return@forEach
             if (enabled) kept.remove(patch.name)
         }

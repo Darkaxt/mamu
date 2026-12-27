@@ -29,14 +29,17 @@ import app.morphe.manager.domain.bundles.APIPatchBundle
 import app.morphe.manager.domain.bundles.PatchBundleSource
 import app.morphe.manager.domain.bundles.PatchBundleSource.Extensions.usesPrerelease
 import app.morphe.manager.domain.bundles.RemotePatchBundle
+import app.morphe.manager.domain.bundles.RemoteUrlCheck
 import app.morphe.manager.domain.repository.InstalledAppRepository
 import app.morphe.manager.domain.repository.PatchBundleRepository
-import app.morphe.manager.domain.repository.PatchBundleRepository.RemoteUrlCheck
 import app.morphe.manager.domain.repository.appsBrought
+import app.morphe.manager.notification.UserMessages
 import app.morphe.manager.patcher.patch.PatchInfo
-import app.morphe.manager.patcher.patch.appIconColorOf
 import app.morphe.manager.ui.screen.home.*
 import app.morphe.manager.ui.screen.shared.*
+import app.morphe.manager.ui.theme.AppCardColorDefaults
+import app.morphe.manager.ui.theme.appIconColorOf
+import app.morphe.manager.ui.theme.gradientColors
 import app.morphe.manager.ui.viewmodel.SourceAppsViewModel
 import app.morphe.manager.util.*
 import com.composables.icons.materialsymbols.MaterialSymbols
@@ -294,7 +297,7 @@ fun DialogHostScope.BundlePatchesDialog(
  */
 private fun patchesByApp(patches: List<PatchInfo>, universalTitle: String): List<PatchListSection> {
     val sorted = patches.sortedBy { it.displayName }
-    val (universal, specific) = sorted.partition { it.isUniversal }
+    val [universal, specific] = sorted.partition { it.isUniversal }
     val apps = specific
         .flatMap { it.compatiblePackages.orEmpty() }
         .filter { it.packageName != null }
@@ -354,7 +357,7 @@ fun BundleChangelogHost(
     val shown = request?.let {
         sources.filterIsInstance<RemotePatchBundle>().find { it.uid == request.bundleUid }?.let { request to it }
     }
-    DialogHost(target = shown) { (request, bundle) ->
+    DialogHost(target = shown) { [request, bundle] ->
         // The notes are read against the version installed when the dialog opened, so only another
         // request starts the fetch over: an update landing underneath must not reset it
         key(request) {
@@ -705,9 +708,9 @@ fun DialogHostScope.SourceAppsDialog(
             .map { packageName -> packageName to (appMetadata[packageName]?.displayName ?: packageName) }
             .sortedWith(
                 compareBy(
-                    { (packageName, _) -> packageName !in newApps },
-                    { (packageName, _) -> packageName !in broughtAtOpen },
-                    { (_, label) -> label.lowercase(Locale.ROOT) }
+                    { [packageName, _] -> packageName !in newApps },
+                    { [packageName, _] -> packageName !in broughtAtOpen },
+                    { [_, label] -> label.lowercase(Locale.ROOT) }
                 )
             )
     }
@@ -715,7 +718,7 @@ fun DialogHostScope.SourceAppsDialog(
     val search = rememberSearchFieldState(searchable = apps.size > 1)
     val filtered = remember(apps, search.query) {
         if (search.query.isBlank()) apps
-        else apps.filter { (packageName, label) ->
+        else apps.filter { [packageName, label] ->
             label.contains(search.query, ignoreCase = true) ||
                     packageName.contains(search.query, ignoreCase = true)
         }
@@ -723,7 +726,7 @@ fun DialogHostScope.SourceAppsDialog(
 
     // Scoped to the search, so bringing or leaving out all never reaches apps out of view
     val allFilteredBrought = remember(filtered, broughtApps) {
-        filtered.all { (packageName, _) -> packageName in broughtApps }
+        filtered.all { [packageName, _] -> packageName in broughtApps }
     }
 
     fun bring(packageNames: Collection<String>, brought: Boolean) =
@@ -763,7 +766,7 @@ fun DialogHostScope.SourceAppsDialog(
                         // Only the apps that change, so a few left out of hundreds write a few rows
                         onClick = {
                             bring(
-                                filtered.mapNotNull { (packageName, _) ->
+                                filtered.mapNotNull { [packageName, _] ->
                                     packageName.takeIf { (it in broughtApps) == allFilteredBrought }
                                 },
                                 brought = !allFilteredBrought
@@ -829,7 +832,7 @@ fun DialogHostScope.SourceAppsDialog(
                 }
             }
 
-            items(items = filtered, key = { (packageName, _) -> packageName }) { (packageName, label) ->
+            items(items = filtered, key = { [packageName, _] -> packageName }) { [packageName, label] ->
                 val brought = packageName in broughtApps
                 val gradientColors = appMetadata[packageName]?.gradientColors
                     ?: AppCardColorDefaults.defaultGradientColors

@@ -7,6 +7,7 @@ import android.net.NetworkInfo
 import app.morphe.manager.data.redux.*
 import app.morphe.manager.data.room.AppDatabase
 import app.morphe.manager.di.*
+import app.morphe.manager.domain.bundles.BundleUpdateResult
 import app.morphe.manager.domain.bundles.JsonPatchBundle
 import app.morphe.manager.domain.manager.AutoUpdates
 import app.morphe.manager.domain.manager.PreferencesManager
@@ -136,7 +137,7 @@ class SourceUpdateFailureIntegrationTest {
     @Test fun failed_asset_delivery_is_error_and_keeps_the_pending_version() = runBlocking {
         val source = source()
         update(source, allowDownload = true)
-        assertEquals(PatchBundleRepository.BundleUpdateResult.Error, repository.bundleUpdateProgress.value?.result)
+        assertEquals(BundleUpdateResult.Error, repository.bundleUpdateProgress.value?.result)
         assertEquals(mapOf(22 to "v2"), repository.pendingUpdates.value)
         assertNotNull(repository.metadataFetchErrors.value[22])
         assertTrue(assetRequests.get() > 0)
@@ -148,7 +149,7 @@ class SourceUpdateFailureIntegrationTest {
         val source = source(installed = true)
         val before = source.patchesJarFile.readBytes()
         update(source, allowDownload = false)
-        assertEquals(PatchBundleRepository.BundleUpdateResult.Error, repository.bundleUpdateProgress.value?.result)
+        assertEquals(BundleUpdateResult.Error, repository.bundleUpdateProgress.value?.result)
         assertEquals(mapOf(22 to "v2"), repository.pendingUpdates.value)
         assertContentEquals(before, source.patchesJarFile.readBytes())
         assertEquals(0, assetRequests.get())
@@ -175,7 +176,7 @@ class SourceUpdateFailureIntegrationTest {
     @Test fun failure_names_the_source_and_stays_until_dismissed() = runBlocking {
         update(source(), allowDownload = true)
         val shown = repository.bundleUpdateProgress.value
-        assertEquals(PatchBundleRepository.BundleUpdateResult.Error, shown?.result)
+        assertEquals(BundleUpdateResult.Error, shown?.result)
         assertEquals(listOf("Fixture"), shown?.failedNames)
         // Longer than any timed result stays up
         delay(4_500)
@@ -187,9 +188,9 @@ class SourceUpdateFailureIntegrationTest {
         koin.get<PreferencesManager>().autoUpdates.update(AutoUpdates.WIFI_ONLY)
         val source = source(installed = true)
         update(source, allowDownload = false)
-        assertEquals(PatchBundleRepository.BundleUpdateResult.Error, repository.bundleUpdateProgress.value?.result)
+        assertEquals(BundleUpdateResult.Error, repository.bundleUpdateProgress.value?.result)
         update(source, allowDownload = false)
-        assertNotEquals(PatchBundleRepository.BundleUpdateResult.Error, repository.bundleUpdateProgress.value?.result)
+        assertNotEquals(BundleUpdateResult.Error, repository.bundleUpdateProgress.value?.result)
         // Source management still marks it
         assertNotNull(repository.metadataFetchErrors.value[22])
         assertEquals(2, metadataRequests.get())
@@ -199,7 +200,7 @@ class SourceUpdateFailureIntegrationTest {
         val source = source(installed = true)
         val before = source.patchesJarFile.readBytes()
         update(source, allowDownload = true)
-        assertEquals(PatchBundleRepository.BundleUpdateResult.NoUpdates, repository.bundleUpdateProgress.value?.result)
+        assertEquals(BundleUpdateResult.NoUpdates, repository.bundleUpdateProgress.value?.result)
         assertTrue(repository.pendingUpdates.value.isEmpty())
         assertContentEquals(before, source.patchesJarFile.readBytes())
         assertEquals(0, assetRequests.get())

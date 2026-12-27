@@ -97,13 +97,11 @@ fun rememberAppLinksControls(
 ): AppLinksControls {
     val context = LocalContext.current
     val appLinksManager: AppLinksManager = koinInject()
-    // Read again on a return to Morphe and on an answer to a Shizuku prompt, where the user
-    // starts Shizuku or grants access
+    // Read again on a return to Mamu and whenever Shizuku starts, stops or has its prompt answered
     var accessCheck by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { accessCheck++ }
-    DisposableEffect(appLinksManager) {
-        val observer = appLinksManager.observeShizukuPermission { accessCheck++ }
-        onDispose { observer.close() }
+    LaunchedEffect(appLinksManager) {
+        appLinksManager.shizukuChanges.collect { accessCheck++ }
     }
     val access by produceState(LinkSelectionAccess.NONE, accessCheck) {
         value = appLinksManager.getSelectionAccess()

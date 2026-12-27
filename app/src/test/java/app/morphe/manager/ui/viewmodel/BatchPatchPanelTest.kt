@@ -1,5 +1,8 @@
 package app.morphe.manager.ui.viewmodel
 
+import app.morphe.manager.domain.selection.KnownPatchFailure
+import app.morphe.manager.domain.selection.PatchFailureContext
+import app.morphe.manager.domain.selection.sourceFailureCounts
 import app.morphe.manager.patcher.patch.*
 import app.morphe.patcher.patch.ApkArchitecture
 import app.morphe.patcher.patch.InstallerType

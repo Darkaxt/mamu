@@ -24,8 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.morphe.manager.R
-import app.morphe.manager.ui.model.PatchProgressSource
-import app.morphe.manager.ui.model.State
+import app.morphe.manager.patcher.progress.PatchProgressSource
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.viewmodel.HomeAndPatcherMessages
 import app.morphe.manager.util.isSlowPatchingDevice
@@ -41,7 +40,6 @@ import kotlin.time.Duration.Companion.seconds
 @Composable
 fun SimplePatchingInProgress(
     progress: () -> Float,
-    patchesProgress: Pair<Int, Int>,
     patchProgress: PatchProgressSource,
     showLongStepWarning: Boolean = false,
     queueHeader: (@Composable () -> Unit)? = null,
@@ -49,7 +47,10 @@ fun SimplePatchingInProgress(
     onGamesClick: (() -> Unit)? = null
 ) {
     val windowSize = rememberWindowSize()
-    val (completed, total) = patchesProgress
+    val run = patchProgress.state.collectAsRunState()
+    // Only the counts, so the patcher getting on with a task leaves the screen as it is
+    val patchCounts by remember(run) { derivedStateOf { run.value.run { completedPatches to totalPatches } } }
+    val [completed, total] = patchCounts
     val context = LocalContext.current
 
     val currentMessage = remember {
@@ -364,12 +365,8 @@ fun CurrentStepIndicator(
     patchProgress: PatchProgressSource,
     windowSize: WindowSize
 ) {
-    // Keyed on the run: a queue swaps in a new source without leaving composition
-    val currentStep by remember(patchProgress) {
-        derivedStateOf {
-            patchProgress.steps.firstOrNull { it.state == State.RUNNING }
-        }
-    }
+    val run = patchProgress.state.collectAsRunState()
+    val currentStep by remember(run) { derivedStateOf { run.value.runningStep } }
     val reduceMotion = rememberAccessibilityEnabled() || isSlowPatchingDevice
     val stepName = currentStep?.name
     // In the app's color, as the ring above it is

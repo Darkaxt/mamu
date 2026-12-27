@@ -79,7 +79,7 @@ class OrderedPatchRetryIntegrationTest {
         val root=temp.newFolder()
         val request=PatchRequest("example.app",input.path,output.path,root.resolve("merged.apk").path,
             root.resolve("temp").path,root.resolve("workspace").path,
-            packs.map { (uid,patches) -> PatchRequest.Bundle(uid,"fixture-$uid.jar",patches.mapTo(linkedSetOf()) { it.name!! },emptyMap(),times[uid]) },
+            packs.map { [uid,patches] -> PatchRequest.Bundle(uid,"fixture-$uid.jar",patches.mapTo(linkedSetOf()) { it.name!! },emptyMap(),times[uid]) },
             false,DeviceConfig(listOf("arm64-v8a"),listOf("en-US"),420))
         PatchPipeline(request,logger,listener) { packs.getValue(it.uid) }.run()
     }
@@ -100,7 +100,7 @@ class OrderedPatchRetryIntegrationTest {
         val key = "Android/obb/example.app/main.1.example.app.obb"
         val archive = temp.root.resolve("original.xapk")
         ZipOutputStream(archive.outputStream()).use { zip ->
-            for ((name, bytes) in listOf("base.apk" to base.readBytes(), key to "owned expansion bytes".toByteArray())) {
+            for ([name, bytes] in listOf("base.apk" to base.readBytes(), key to "owned expansion bytes".toByteArray())) {
                 zip.putNextEntry(ZipEntry(name)); zip.write(bytes); zip.closeEntry()
             }
             zip.putNextEntry(ZipEntry("../outside.obb")); zip.write(byteArrayOf(1)); zip.closeEntry()
@@ -121,7 +121,7 @@ class OrderedPatchRetryIntegrationTest {
             val listener = Listener()
             val candidate = temp.root.resolve("obb-attempt-$attempt.apk")
             try {
-                run(archive, candidate, selected.mapValues { (uid, _) -> all.getValue(uid) },
+                run(archive, candidate, selected.mapValues { [uid, _] -> all.getValue(uid) },
                     mapOf(1 to 20L, 2 to 10L), listener)
                 candidate.copyTo(output)
                 null
@@ -156,7 +156,7 @@ class OrderedPatchRetryIntegrationTest {
             val bad=bytecodePatch("A conflicting") { execute { trace+="bad $attempt";conflictFp.method } }
             val extra=bytecodePatch("B extra") { execute { trace+="extra $attempt" } }
             val all=mapOf(1 to listOf(bad,extra),9 to listOf(recent))
-            val packs=selected.mapValues { (uid,keys) -> all.getValue(uid).filter { it.name in keys } }
+            val packs=selected.mapValues { [uid,keys] -> all.getValue(uid).filter { it.name in keys } }
             val listener=Listener();val candidate=temp.root.resolve("candidate-$attempt.apk")
             try { run(input,candidate,packs,mapOf(1 to 10L,9 to 20L),listener)
                 candidate.copyTo(output);null
@@ -180,7 +180,7 @@ class OrderedPatchRetryIntegrationTest {
             val all=mapOf(1 to listOf(bytecodePatch("Z successful") { execute { count++;goodFp.method.replaceInstruction(2,"const/4 v0, 0x1") } }),
                 2 to listOf(bytecodePatch("A broken") { execute { badFp.method.replaceInstruction(2,"const/4 v0, 0x0");error("broken after mutation") } }))
             val listener=Listener();val candidate=temp.root.resolve("dirty-$attempt.apk")
-            try { run(input,candidate,selected.mapValues { (uid,_) -> all.getValue(uid) },mapOf(1 to 20L,2 to 10L),listener)
+            try { run(input,candidate,selected.mapValues { [uid,_] -> all.getValue(uid) },mapOf(1 to 20L,2 to 10L),listener)
                 candidate.copyTo(output);null
             } catch(failure: IllegalStateException) { assertFalse(candidate.exists());listener.rejected.single() }
         }

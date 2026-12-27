@@ -26,11 +26,12 @@ import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.patcher.patch.BundleAppMetadata
 import app.morphe.manager.ui.theme.ThemeTraitsDefaults
 import androidx.compose.ui.graphics.compositeOver
-import app.morphe.manager.util.contrastingContent
-import app.morphe.manager.util.isDarkBackground
-import app.morphe.manager.util.isExtremeAccent
-import app.morphe.manager.util.raisedOn
-import app.morphe.manager.util.rememberSourceAccent
+import app.morphe.manager.ui.theme.compositeOpaqueOver
+import app.morphe.manager.ui.theme.contrastingContent
+import app.morphe.manager.ui.theme.downloadColor
+import app.morphe.manager.ui.theme.isDarkBackground
+import app.morphe.manager.ui.theme.isExtremeAccent
+import app.morphe.manager.ui.theme.raisedOn
 import org.koin.compose.koinInject
 
 /**
@@ -173,11 +174,14 @@ fun rememberAppMetadata(): Map<String, BundleAppMetadata> {
     return metadata
 }
 
-/** Color the sources declare [packageName] with, or null where none of them does or there is no app. */
+/**
+ * Color the sources declare [packageName] with, after [ThemeTraitsDefaults.accentColorOrNull]. Null
+ * where none of them declares one or there is no app.
+ */
 @Composable
 fun rememberAppColor(packageName: String?): Color? {
     val metadata = rememberAppMetadata()
-    return packageName?.let { metadata[it]?.downloadColor }
+    return packageName?.let { ThemeTraitsDefaults.accentColorOrNull(metadata[it]?.downloadColor) }
 }
 
 /**

@@ -13,35 +13,35 @@ import app.morphe.manager.ManagerApplication
 import app.morphe.manager.R
 import app.morphe.manager.data.platform.Filesystem
 import app.morphe.manager.data.room.apps.installed.InstallType
+import app.morphe.manager.domain.apk.ApkExportData
+import app.morphe.manager.domain.apk.PM
+import app.morphe.manager.domain.apk.SelectedApp
+import app.morphe.manager.domain.apk.exportData
 import app.morphe.manager.domain.installer.ApkInstaller
 import app.morphe.manager.domain.installer.InstallResult
 import app.morphe.manager.domain.installer.InstallerManager
 import app.morphe.manager.domain.manager.PreferencesManager
 import app.morphe.manager.domain.repository.*
+import app.morphe.manager.domain.selection.PatchSelectionUtils.sanitizeForPatcher
 import app.morphe.manager.domain.selection.SavedPatchConfiguration
+import app.morphe.manager.domain.selection.builtConfigurationKey
+import app.morphe.manager.domain.worker.PatcherWorker
 import app.morphe.manager.domain.worker.WorkerRepository
-import app.morphe.manager.patcher.patch.KnownPatchFailures
-import app.morphe.manager.patcher.patch.knownFailureRetryKey
-import app.morphe.manager.patcher.patch.knownFailures
+import app.morphe.manager.notification.CompletionSound
+import app.morphe.manager.domain.selection.KnownPatchFailures
+import app.morphe.manager.domain.selection.knownFailureRetryKey
+import app.morphe.manager.domain.selection.knownFailures
 import app.morphe.manager.notification.OngoingContent
 import app.morphe.manager.notification.PatchingNotifications
+import app.morphe.manager.patcher.progress.PatchRunProgress
 import app.morphe.manager.patcher.split.SplitApkPreparer
-import app.morphe.manager.patcher.worker.PatcherWorker
 import app.morphe.manager.patcher.runtime.readAppliedPatchRecipe
 import app.morphe.manager.service.ForegroundHoldService
 import app.morphe.manager.service.ForegroundWork
-import app.morphe.manager.ui.model.PatchRunProgress
-import app.morphe.manager.ui.model.SelectedApp
-import app.morphe.manager.ui.model.builtConfigurationKey
-import app.morphe.manager.util.ApkExportData
 import app.morphe.manager.util.AppCoroutineScope
-import app.morphe.manager.util.CompletionSound
 import app.morphe.manager.util.Options
-import app.morphe.manager.util.PM
 import app.morphe.manager.util.PatchSelection
-import app.morphe.manager.util.PatchSelectionUtils.sanitizeForPatcher
 import app.morphe.manager.util.UNSPECIFIED_VERSION
-import app.morphe.manager.util.exportData
 import app.morphe.patcher.apk.SplitArchive
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,6 +89,11 @@ class BatchPatchCoordinator(
     val state: StateFlow<BatchRunState?> = _state.asStateFlow()
 
     private var runJob: Job? = null
+
+    // Held by whatever plans or runs the queue until it is over, as a run stopped by the user still
+    // finishes the app it was on, and would write that into the queue after it
+    private val turn = Mutex()
+
     private var activeWorkId: UUID? = null
 
     private val queueJson = Json
@@ -139,7 +144,7 @@ class BatchPatchCoordinator(
     ) {
         if (_state.value?.isActive == true) return
         runJob?.cancel()
-        runJob = scope.launch {
+        runJob = launchInTurn {
             planFresh(targets, policy, excludedIds = emptySet(),
                 mountChoices = useMount?.let { mount -> targets.associate { it.id to mount } }.orEmpty())
         }
@@ -151,10 +156,8 @@ class BatchPatchCoordinator(
      */
     fun enqueue(targets: List<BatchTarget>) {
         if (_state.value?.isActive == true) return
-        val pending = runJob
-        runJob = scope.launch {
-            // Planning still under way finishes first, so its apps are there to add to
-            pending?.join()
+        // Planning still under way finishes first, so its apps are there to add to
+        runJob = launchInTurn {
             val current = _state.value
             when (current?.phase) {
                 BatchPhase.PREFLIGHT -> append(current, targets)
@@ -172,6 +175,8 @@ class BatchPatchCoordinator(
             }
         }
     }
+
+    private fun launchInTurn(block: suspend () -> Unit) = scope.launch { turn.withLock { block() } }
 
     private suspend fun planFresh(
         targets: List<BatchTarget>,
@@ -439,7 +444,7 @@ class BatchPatchCoordinator(
         hasPlanned = true
         val targets = current.items.filter { it.state == BatchItemState.FAILED || it.state == BatchItemState.CANCELLED }
         if (targets.isEmpty()) return
-        runJob = scope.launch {
+        runJob = launchInTurn {
             _state.value = current.copy(items = targets, phase = BatchPhase.PLANNING, activeIndex = null, activeRun = null)
             val refreshed = targets.map { item ->
                 val resolved = resolver.resolve(item.target, item.useMount, attachedFile = item.retryOriginalFile(),
@@ -448,7 +453,7 @@ class BatchPatchCoordinator(
                 // Reopen only the editor intent. Fresh source/actual APK validation still owns admission.
                 if (!item.selectionEdited || resolved.source == null) resolved else {
                     val allowed = resolved.bundles.associate { it.uid to it.patchNames }
-                    val kept = item.selection.mapValues { (uid, names) -> names.intersect(allowed[uid].orEmpty()) }
+                    val kept = item.selection.mapValues { [uid, names] -> names.intersect(allowed[uid].orEmpty()) }
                         .filterValues { it.isNotEmpty() }
                     resolved.copy(selection = kept, options = item.options,
                         selectedByHand = true, selectionEdited = true,
@@ -479,7 +484,7 @@ class BatchPatchCoordinator(
         val hold = foregroundWork.hold(
             OngoingContent(app.getText(R.string.batch_patch_title), app.getText(R.string.patcher_notification_text))
         ).also { foregroundHold = it }
-        runJob = scope.launch {
+        runJob = launchInTurn {
             try {
                 withContext(Dispatchers.IO) { persistPreparation() }
                 runQueue()
@@ -642,7 +647,7 @@ class BatchPatchCoordinator(
                 .mapTo(mutableSetOf()) { it.uid }
             val context = source?.let { knownPatchFailures.prepare(it.failureInput(planned.packageName)) }
             val failed = knownFailures(context, knownPatchFailures.records.value)
-            val selection = planned.selection.filterKeys { it in visible }.mapValues { (uid, names) ->
+            val selection = planned.selection.filterKeys { it in visible }.mapValues { [uid, names] ->
                 names.filterTo(linkedSetOf()) { "$uid:$it" !in failed || knownFailureRetryKey(context, "$uid:$it") in planned.knownFailureRetries }
             }
             if (selection.values.all { it.isEmpty() }) {
@@ -672,7 +677,7 @@ class BatchPatchCoordinator(
 
         val selectedApp = withContext(Dispatchers.IO) { materialize(item) }
         if (selectedApp == null) {
-            runProgress.finish()
+            runProgress.stopStallWatch()
             updateItem(index) {
                 it.copy(
                     state = BatchItemState.FAILED,
@@ -754,7 +759,7 @@ class BatchPatchCoordinator(
                         ?.lineSequence()
                         ?.firstOrNull { it.isNotBlank() }
                     updateItem(index) {
-                        it.copy(state = BatchItemState.FAILED, message = failure, failedPatch = runProgress.failedPatch)
+                        it.copy(state = BatchItemState.FAILED, message = failure, failedPatch = runProgress.state.value.failedPatch)
                     }
                 }
             }
@@ -766,7 +771,7 @@ class BatchPatchCoordinator(
                 workerRepository.workerInputs.remove(workId, args)
                 args.inputUse.awaitReleased()
                 activeWorkId = null
-                runProgress.finish()
+                runProgress.stopStallWatch()
                 // The log goes with the run, so what the summary has to say of it is taken now
                 val report = runProgress.report()
                 updateItem(index) { it.copy(report = report) }
@@ -869,19 +874,20 @@ class BatchPatchCoordinator(
         val configurationKey = builtConfigurationKey(item.packageName, currentPackageName, isClone)
 
         // What the user chose to patch with is recorded whether the APK is kept: the
-        // two are separate settings, and the summary can still install from the workspace
-        savedConfiguration.save(
-            configurationKey = configurationKey,
-            selection = item.selection,
-            // Scoped to every source the plan considered, so a source the user ended up taking
-            // nothing from has its stale selection cleared rather than left behind
-            scope = item.bundles.mapTo(mutableSetOf()) { it.uid }.ifEmpty { item.selection.keys },
-            // Options simple mode keeps on its preference screen stay there, rather than replacing
-            // the ones saved for the sources they name
-            options = item.options.takeIf { item.selectedByHand },
-            seenPatches = item.bundles.associate { it.uid to it.patchNames },
-            otherBuildPatches = item.bundles.associate { it.uid to it.otherBuildPatchNames }
-        )
+        // two are separate settings, and the summary can still install from the workspace.
+        // Only expert mode reads it back, so a run of simple mode leaves it as it is
+        if (item.selectedByHand && prefs.useExpertMode.get()) {
+            savedConfiguration.save(
+                configurationKey = configurationKey,
+                selection = item.selection,
+                // Scoped to every source the plan considered, so a source the user ended up taking
+                // nothing from has its stale selection cleared rather than left behind
+                scope = item.bundles.mapTo(mutableSetOf()) { it.uid }.ifEmpty { item.selection.keys },
+                options = item.options,
+                seenPatches = item.bundles.associate { it.uid to it.patchNames },
+                otherBuildPatches = item.bundles.associate { it.uid to it.otherBuildPatchNames }
+            )
+        }
 
         // A build that is not kept only lives long enough for the summary to install it and is
         // dropped together with the workspace

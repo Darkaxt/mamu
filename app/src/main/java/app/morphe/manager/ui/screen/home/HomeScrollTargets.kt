@@ -31,4 +31,24 @@ internal fun buildGroupedHomeScrollTargets(groups: List<HomeCategoryGroup>, colu
         }
     }
 
+/** Rows after a header that share a screen with it, a low one included. */
+private const val ROWS_NEAR_HEADER = 3
+
+/**
+ * The list row that brings the first of the apps [ids] in the group [groupKey] into view, together
+ * with the group's header when that is near, or null when the group is not listed.
+ */
+internal fun List<HomeCategoryGroup>.rowOf(groupKey: String, ids: Set<String>, columns: Int = 1): Int? {
+    var header = 0
+    forEach { group ->
+        val rows = if (group.collapsed) emptyList() else homeTileRows(group.items, columns, false)
+        if (group.selectionKey() == groupKey) {
+            val row = rows.indexOfFirst { row -> row.items.any { it.id in ids } }
+            return if (row < ROWS_NEAR_HEADER) header else header + 1 + row
+        }
+        header += 1 + rows.size
+    }
+    return null
+}
+
 private fun HomeAppItem.scrollLabelSource(): String = displayName.ifBlank { packageName }

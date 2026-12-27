@@ -16,7 +16,6 @@ import android.os.Build
 import androidx.work.ForegroundInfo
 import app.morphe.manager.R
 import app.morphe.manager.data.platform.Filesystem
-import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.patcher.DeviceConfig
 import app.morphe.manager.patcher.PatchRequest
 import app.morphe.manager.patcher.PatchingListener
@@ -24,8 +23,8 @@ import app.morphe.manager.patcher.logger.Logger
 import app.morphe.manager.patcher.patch.optionValueToJson
 import app.morphe.manager.patcher.patch.PatchRejection
 import app.morphe.manager.patcher.patch.retryFailedPatches
-import app.morphe.manager.patcher.worker.ProgressEventHandler
-import app.morphe.manager.patcher.worker.TaskProgressHandler
+import app.morphe.manager.patcher.progress.ProgressEventHandler
+import app.morphe.manager.patcher.progress.TaskProgressHandler
 import app.morphe.manager.util.Options
 import app.morphe.manager.util.PatchSelection
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +48,6 @@ data class RuntimeResult(val elapsed: Duration, val recipe: AppliedPatchRecipe)
 class Runtime(
     private val context: Context,
     private val fs: Filesystem,
-    private val patchBundlesRepo: PatchBundleRepository,
     private val processes: PatcherProcesses,
     private val vm: PatcherVm,
     private val foreground: suspend () -> ForegroundInfo
@@ -61,7 +59,7 @@ class Runtime(
      * @param outputFile       Path the patched APK is written to.
      * @param packageName      Package of the app being patched.
      * @param selectedPatches  Patches to apply, per bundle.
-     * @param options          Patch option values, per bundle.
+     * @param freezePacks      Copies the sources of the run into the directory it is given.
      * @param logger           Sink for everything the run reports.
      * @param onPatchCompleted Called with the name of each patch that finished.
      * @param onPatchFailed    Called with the name of the patch the run failed on.
@@ -73,12 +71,12 @@ class Runtime(
      *                         The runtime has no further use for the file, so it may be moved.
      * @return How long patching took.
      */
-    suspend fun execute(
+    internal suspend fun execute(
         inputFile: String,
         outputFile: String,
         packageName: String,
         selectedPatches: PatchSelection,
-        options: Options,
+        freezePacks: suspend (File) -> List<FrozenPack>,
         logger: Logger,
         onPatchCompleted: suspend (String) -> Unit,
         onPatchFailed: (String) -> Unit,
@@ -88,8 +86,7 @@ class Runtime(
         onMergedApkReady: (suspend (File) -> Unit)? = null,
         onPatchOutcome: (Int, String, String?) -> Unit = { _, _, _ -> },
         onRestart: suspend (Int) -> Unit = {},
-        onArtFallback: suspend () -> Unit = {},
-        expectedVersions: Map<Int,String?> = emptyMap()
+        onArtFallback: suspend () -> Unit = {}
     ): RuntimeResult = withContext(Dispatchers.IO) {
         val runDirectory = requireNotNull(File(outputFile).absoluteFile.parentFile)
         val root=runDirectory.resolve("runtime-${UUID.randomUUID()}").also { check(it.mkdirs()) }
@@ -98,7 +95,7 @@ class Runtime(
         try {
             val original=root.resolve("original.${File(inputFile).extension}")
             copyFrozenInput(File(inputFile),original)
-            val packs=freezePacks(patchBundlesRepo,root,packageName,selectedPatches,options,expectedVersions)
+            val packs=freezePacks(root)
             // The patcher JVM reads class files, so a source shipping only dex loads no patch at all
             // there, although the app lists its patches from that dex. ART loads it like the app did
             if(activeVm==PatcherVm.JVM) packs.firstOrNull { pack ->

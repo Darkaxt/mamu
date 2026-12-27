@@ -2,7 +2,7 @@ package app.morphe.manager.patcher.patch
 
 /** The information preview needs only source metadata, including targets for older APKs. */
 internal fun Map<Int, List<PatchInfo>>.appSpecificPatches(packageName: String) =
-    mapValues { (_, patches) -> patches.filter { patch ->
+    mapValues { [_, patches] -> patches.filter { patch ->
         patch.compatiblePackages.orEmpty().any { it.packageName == packageName }
     } }.filterValues { it.isNotEmpty() }
 
@@ -46,5 +46,5 @@ internal fun Map<Int, Set<String>>.oneSourcePerPatch(
     val order = keepFrom?.takeIf { it in ranked }?.let { listOf(it) + (ranked - it) } ?: ranked
     val taken = mutableSetOf<String>()
     val kept = order.associateWith { uid -> this[uid].orEmpty().filterTo(mutableSetOf()) { taken.add(it) } }
-    return mapValues { (uid, names) -> kept[uid] ?: names }.filterValues { it.isNotEmpty() }
+    return mapValues { [uid, names] -> kept[uid] ?: names }.filterValues { it.isNotEmpty() }
 }

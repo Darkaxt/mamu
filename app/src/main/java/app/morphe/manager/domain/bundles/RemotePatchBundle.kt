@@ -118,7 +118,7 @@ sealed class RemotePatchBundle(
             val day = info.createdAt.toLocalDate().toString()
             staging.writeText(JSONObject().put("version", info.version).put("day", day)
                 .put("publishedAt", info.createdAt.toInstant(java.time.ZoneOffset.UTC).toEpochMilli()).toString(), Charsets.UTF_8)
-            if (!staging.renameTo(target)) throw IOException("Could not retain patch publication metadata")
+            staging.moveOver(target)
         } catch (error: Exception) {
             android.util.Log.w("Morphe PatchPublication", "Patch publication date unavailable for source $uid", error)
         } finally { staging.delete() }
@@ -366,6 +366,15 @@ sealed class RemotePatchBundle(
         get() = inferIssuesUrlFromEndpoint(endpoint)
             ?: manifestPageUrl?.let(::inferIssuesUrlFromEndpoint)
             ?: browsePageUrl
+
+    /**
+     * The link this source reads as where it is typed: its repository when that expands to the same
+     * bundle, as a link typed in short does, and its endpoint otherwise, such as for another branch.
+     */
+    val typedLink: String
+        get() = inferPageUrlFromEndpoint(endpoint)
+            ?.takeIf { runCatching { SourceUrl.normalizeBundleUrl(it) }.getOrNull() == endpoint }
+            ?: endpoint
 
     /** Add-source link for this source, see [addSourceLinkForEndpoint]. */
     open val addSourceLink: String?
@@ -802,7 +811,7 @@ class GitHubPullRequestBundle(
 ) : RemotePatchBundle(name, uid, displayName, createdAt, updatedAt, installedVersionSignature, error, directory, endpoint, autoUpdate, enabled, services) {
 
     override suspend fun getLatestInfo() = withContext(Dispatchers.IO) {
-        val (owner, repo, prNumber) = endpoint.split("/").let { parts ->
+        val [owner, repo, prNumber] = endpoint.split("/").let { parts ->
             Triple(parts[3], parts[4], parts[6])
         }
 

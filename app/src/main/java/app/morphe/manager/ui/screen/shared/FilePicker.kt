@@ -43,7 +43,9 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
+import app.morphe.manager.domain.apk.PM
 import app.morphe.manager.domain.manager.PreferencesManager
+import app.morphe.manager.notification.UserMessages
 import app.morphe.manager.util.APK_EXTENSIONS
 import app.morphe.manager.util.APK_MIMETYPE
 import app.morphe.manager.util.APPLICATION_MIMETYPE
@@ -57,7 +59,6 @@ import app.morphe.manager.util.KEYSTORE_MIMETYPE
 import app.morphe.manager.util.KEYSTORE_MIME_TYPES
 import app.morphe.manager.util.MPP_EXTENSION
 import app.morphe.manager.util.MPP_MIMETYPE
-import app.morphe.manager.util.PM
 import app.morphe.manager.util.TEXT_MIMETYPE
 import app.morphe.manager.util.WILDCARD_MIMETYPE
 import app.morphe.manager.util.enumByNameOrNull
@@ -122,7 +123,7 @@ private fun storageRoots(context: Context, hasRoot: Boolean): List<Pair<String, 
     val volumes = context.externalStorageVolumes()
     val sdCardCount = volumes.count { !it.first }
     var sdCardIndex = 1
-    volumes.forEach { (isPrimary, root) ->
+    volumes.forEach { [isPrimary, root] ->
         if (!root.exists()) return@forEach
         val label = when {
             isPrimary -> context.getString(R.string.file_picker_internal_storage)
@@ -202,7 +203,7 @@ private fun listDir(dir: File, allowedExtensions: Set<String>?): List<File>? =
         ?.filter { it.isDirectory || allowedExtensions == null || it.extension.lowercase() in allowedExtensions }
 
 private fun applySort(files: List<File>, mode: SortMode): List<File> {
-    val (dirs, nonDirs) = files.partition { it.isDirectory }
+    val [dirs, nonDirs] = files.partition { it.isDirectory }
     val sortedFiles = when (mode) {
         SortMode.NAME_ASC  -> nonDirs.sortedBy { it.name.lowercase() }
         SortMode.NAME_DESC -> nonDirs.sortedByDescending { it.name.lowercase() }
@@ -270,7 +271,7 @@ fun FilePicker(
         val segments = mutableListOf<Pair<String, File>>()
         var node: File? = dir
         while (node != null) {
-            val root = roots.find { (_, r) -> r == node }
+            val root = roots.find { [_, r] -> r == node }
             if (root != null) { segments.add(0, root.first to node); break }
             segments.add(0, node.name to node)
             node = node.parentFile
@@ -291,7 +292,7 @@ fun FilePicker(
     }
 
     val navigateBack = {
-        val atStorageRoot = roots.any { (_, root) -> root == currentDir }
+        val atStorageRoot = roots.any { [_, root] -> root == currentDir }
         currentDir = if (atStorageRoot) null else currentDir?.parentFile
     }
 
@@ -542,7 +543,7 @@ private fun FolderTrail(
                 contentDescription = stringResource(R.string.file_picker_storages)
             )
         }
-        breadcrumbs.forEachIndexed { index, (label, dir) ->
+        breadcrumbs.forEachIndexed { index, [label, dir] ->
             if (index > 0 || showStorages) {
                 ForwardChevronIcon(size = 16.dp, tint = dialogSecondaryTextColor())
             }
@@ -633,7 +634,7 @@ private fun FolderListing(
     ) {
         val contents = dirContents
         when {
-            dir == null -> items(roots, key = { it.second.absolutePath }) { (label, root) ->
+            dir == null -> items(roots, key = { it.second.absolutePath }) { [label, root] ->
                 FilePickerRow(
                     icon = storageRootIcon(root),
                     name = label,

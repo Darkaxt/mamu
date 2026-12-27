@@ -60,6 +60,7 @@
     <string name="home_update_success">Heimildauppfærsla lokið</string>
     <string name="home_update_success_subtitle">Heimildir þínar eru uppfærðar</string>
     <string name="home_sources_are_loading">Heimildir eru að hlaða, vinsamlegast bíðu…</string>
+    <string name="home_sources_no_patches">Engin af virkjuðu heimildunum er með plástra</string>
     <string name="home_search_apps">Leita að forritum</string>
     <string name="list_options_title">Raða og sía</string>
     <string name="list_options_state_description">Raðað eftir %1$s, síað eftir %2$s</string>
@@ -93,7 +94,6 @@
     <string name="home_category_name">Heiti flokks</string>
     <string name="home_category_name_description">Heimaskjáinn flokkar forrit sín undir þessu nafni</string>
     <string name="home_category_move_to">Færa í flokk</string>
-    <string name="home_category_move_selected_title">Færa valin öpp</string>
     <string name="home_category_delete_title">Eyða %s?</string>
     <string name="home_category_delete_moves_apps">Öppin færast aftur í &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="home_category_actions_unavailable">Ekki hægt að framkvæma aðgerðir fyrir þennan flokk</string>
@@ -141,6 +141,10 @@
     <string name="sources_sort_manual_hint">Haltu inni uppsprettu til að endurraða</string>
     <string name="sources_sort_last_updated">Síðast uppfært</string>
     <string name="sources_sort_enabled_first">Virkjaðar fyrst</string>
+    <string name="sources_group_categories_hint">Ýttu lengi á heimild til að færa hana í flokk</string>
+    <string name="sources_category_name_description">Heimildasíðan raðar heimildum sínum undir þessu nafni</string>
+    <!-- %s is the name of the category the sources fall back to -->
+    <string name="sources_category_delete_moves_sources">Heimildir hennar færast aftur í &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="sources_patches_source_disabled_hint">Þessi uppspretta er óvirk. Plástrar hennar eru skráðir til viðmiðunar og ekki notaðir</string>
     <string name="sources_management_open_in_browser">Opna í vafra</string>
     <string name="sources_management_report_issue">Tilkynna vandamál</string>
@@ -750,6 +754,7 @@ Með því að fjarlægja appið eyðast öll gögn þess varanlega"</string>
     <string name="mini_game_pairs_picker_subtitle">Snúðu spilum við, finndu pörin</string>
     <string name="appearance">Útlit</string>
     <string name="system">Kerfi</string>
+    <string name="automatic">Sjálfvirkt</string>
     <string name="settings_appearance_background">Bakgrunnshreyfing</string>
     <string name="settings_appearance_background_description">Hreyfimyndin sem spilar á bak við skjái appsins</string>
     <string name="settings_appearance_background_circles">Hringir</string>
@@ -794,6 +799,9 @@ Með því að fjarlægja appið eyðast öll gögn þess varanlega"</string>
     <string name="settings_appearance_blur_description">Gerir þoku yfir það sem skrollar undir hausum, stikum og spjöldum</string>
     <string name="settings_appearance_app_language">App tungumál</string>
     <string name="settings_appearance_app_language_current">Núverandi tungumál</string>
+    <!-- The language that changelogs and patch descriptions, written in English, are translated into -->
+    <string name="settings_appearance_translation_language">Þýða efni yfir í</string>
+    <string name="settings_appearance_translation_language_automatic_description">Tungumál appsins, eða tungumál tækisins þegar appið er á ensku</string>
     <string name="settings_appearance_translate">Hjálpaðu við þýðingu Mamu</string>
     <string name="settings_appearance_translations_info_title">Þýðingar fyrir sum tungumál gætu vantað eða verið ófullkomnar</string>
     <string name="settings_appearance_ui_scale">Stærð viðmóts</string>
@@ -1065,7 +1073,7 @@ Stærð myndanna verður að vera eftirfarandi:
     <string name="settings_auto_uninstall_warning_title">Viltu virkja sjálfvirka fjarlægingu?</string>
     <string name="settings_auto_uninstall_warning_message">Ef Android tilkynnir um undirritunarárekstur við sjálfvirka uppsetningu í gegnum Shizuku, mun Mamu fjarlægja núverandi app áður en breytta APK-skráin er sett upp</string>
     <string name="settings_auto_uninstall_warning_risk">Þetta getur eytt gögnum appsins. Ef breytta APK-skráin setur sig ekki upp eftir að appið hefur verið fjarlægt, gæti fyrra appið þegar verið horfið</string>
-    <string name="installer_shizuku_status_action">Athugaðu Shizuku stöðu</string>
+    <string name="installer_shizuku_status_action">Staða</string>
     <string name="installer_shizuku_status_title">Shizuku staða</string>
     <string name="installer_shizuku_status_ready">Tilbúinn</string>
     <string name="installer_shizuku_status_issue">Þarf athygli</string>
@@ -1528,13 +1536,9 @@ Nánari upplýsingar: %2$s"</string>
     <string name="onboarding_restart_title">Kynnisferð um eiginleika</string>
     <string name="onboarding_restart_desc">Kynningarferð um helstu eiginleika</string>
     <string name="home_unpatched_badge">Ekki púttað</string>
-    <string name="home_metered_skipped_title">Uppfærslur á vinnslasvæði eru á stöðu</string>
-    <string name="home_metered_skipped_subtitle">Tap til að leyfa uppfærslur á farsímagögnunum</string>
     <string name="home_update_skipped_metered">Uppfærslur höfðu</string>
     <string name="home_update_skipped_metered_subtitle">Fólgabil eru virkir</string>
     <string name="sources_sort_manual">Handvirkuð pöntun</string>
-    <string name="settings_advanced_updates_allow_metered">Gagnagáfa á gögnum</string>
-    <string name="settings_advanced_updates_allow_metered_description">Hentar Mamu og bryggjusamfélög yfir farsímagagnanotkun</string>
     <string name="file_picker_sort_name_asc">Nafn (A–Ö)</string>
     <string name="file_picker_sort_name_desc">Nafn (Ö–A)</string>
     <string name="home_app_filter_all_description">Öll forrit á heimaskjánum</string>

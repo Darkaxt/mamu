@@ -47,7 +47,7 @@ class SearchFieldState internal constructor(initialQuery: String = "") {
         /** Keeps an open field and its query across a trip to another screen and back. */
         val Saver = listSaver<SearchFieldState, Any>(
             save = { listOf(it.visible, it.query) },
-            restore = { (visible, query) ->
+            restore = { [visible, query] ->
                 SearchFieldState().apply {
                     this.visible = visible as Boolean
                     this.query = query as String

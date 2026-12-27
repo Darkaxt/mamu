@@ -49,7 +49,7 @@ fun orderPanelPatches(rows: List<PanelPatch>): List<PanelPatch> = rows.sortedWit
 /** A section action cannot reach another category or an unchosen source with the same label. */
 fun sectionActionTargets(rows: List<PanelPatch>, selectedSources: Set<Int>): Map<Int, List<Pair<PatchInfo, Boolean>>> =
     rows.filter { it.bundleUid in selectedSources }.groupBy { it.bundleUid }
-        .mapValues { (_, rows) -> rows.map { it.patch to it.selected } }
+        .mapValues { [_, rows] -> rows.map { it.patch to it.selected } }
 
 
 fun unsupportedAcknowledgementKey(

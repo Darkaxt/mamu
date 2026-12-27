@@ -39,8 +39,8 @@ import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
 import app.morphe.manager.ui.screen.shared.Defaults
 import app.morphe.manager.ui.screen.shared.horizontalScrollFade
-import app.morphe.manager.util.darken
-import app.morphe.manager.util.readableOn
+import app.morphe.manager.ui.theme.darken
+import app.morphe.manager.ui.theme.readableOn
 
 /**
  * The colors offered before anyone reaches for the picker. One list, shared by the settings grid

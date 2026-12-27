@@ -131,7 +131,7 @@ fun BundleManagementSheet(
     val keptFrom by sourceMuteRepository.mutedSources.collectAsStateWithLifecycle(emptyMap())
     // How many of its apps each source still brings, out of all it names
     val appCounts = remember(bundleInfo, keptFrom) {
-        bundleInfo.mapValues { (_, info) -> info.appsBrought(keptFrom).size to info.listedApps.size }
+        bundleInfo.mapValues { [_, info] -> info.appsBrought(keptFrom).size to info.listedApps.size }
     }
 
     val showSheetOnboarding = globalOnboardingState?.sheetOnboardingActive == true
@@ -184,7 +184,7 @@ fun BundleManagementSheet(
     val patchMatchCounts: Map<Int, Int> = remember(bundleInfo, blockedSources, search.query) {
         val query = search.query.takeIf { it.isNotBlank() } ?: return@remember emptyMap()
         buildMap {
-            bundleInfo.forEach { (uid, info) ->
+            bundleInfo.forEach { [uid, info] ->
                 if (uid in blockedSources) return@forEach
                 val matches = info.patches.count { it.matchesQuery(query) }
                 if (matches > 0) put(uid, matches)
@@ -902,7 +902,7 @@ private fun BundleManagementCard(
                             // Apps, for any source naming some. It is also the one way back from an
                             // app kept from the source that does not depend on which mode the user
                             // patches in
-                            val (offeredApps, listedApps) = info.appCount
+                            val [offeredApps, listedApps] = info.appCount
                             if (listedApps > 0) {
                                 SettingsDivider()
 

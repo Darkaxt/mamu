@@ -21,7 +21,7 @@ class HomePlayVersionsTest {
         assertEquals(PlayVersionVerdict.BEHIND, comparePlayVersion("1.99999999999999999999", listing("1.100000000000000000000")))
     }
     @Test fun `phone numeric and same channel discrepancies use component magnitude`() {
-        for ((supported, official, expected) in listOf(
+        for ([supported, official, expected] in listOf(
             Triple("6.1.2", "6.5", PlayVersionVerdict.BEHIND),
             Triple("32.18.0.100", "32.18.0.100", PlayVersionVerdict.MATCHED),
             Triple("3.72.0", "3.72.0", PlayVersionVerdict.MATCHED),

@@ -63,6 +63,7 @@
     <string name="home_update_success">সোর্স আপডেট সম্পূর্ণ হয়েছে</string>
     <string name="home_update_success_subtitle">আপনার সোর্সগুলি আপ-টু-ডেট আছে</string>
     <string name="home_sources_are_loading">সোর্স লোড হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন…</string>
+    <string name="home_sources_no_patches">সক্রিয় কোনো উৎসে প্যাচ নেই</string>
     <string name="home_search_apps">অ্যাপস অনুসন্ধান করুন</string>
     <string name="list_options_title">সাজান ও ফিল্টার করুন</string>
     <string name="list_options_state_description">%1$s দ্বারা সাজানো, %2$s দ্বারা ফিল্টার করা</string>
@@ -96,7 +97,6 @@
     <string name="home_category_name">বিভাগের নাম</string>
     <string name="home_category_name_description">হোম স্ক্রিন এই নামের অধীনে তার অ্যাপগুলিকে গ্রুপ করে</string>
     <string name="home_category_move_to">বিভাগে সরান</string>
-    <string name="home_category_move_selected_title">নির্বাচিত অ্যাপগুলি সরান</string>
     <string name="home_category_delete_title">%s মুছে ফেলবেন?</string>
     <string name="home_category_delete_moves_apps">এর অ্যাপগুলো &lt;b&gt;%s&lt;/b&gt;-এ ফিরে যাবে</string>
     <string name="home_category_actions_unavailable">এই বিভাগের জন্য কোনো পদক্ষেপ উপলব্ধ নেই</string>
@@ -144,6 +144,10 @@
     <string name="sources_sort_manual_hint">পুনরায় সাজানোর জন্য একটি উৎসের উপর দীর্ঘক্ষণ চাপুন</string>
     <string name="sources_sort_last_updated">সর্বশেষ আপডেট করা হয়েছে</string>
     <string name="sources_sort_enabled_first">প্রথমে সক্ষম</string>
+    <string name="sources_group_categories_hint">কোনো উৎসকে ক্যাটেগরিতে সরাতে সেটিতে দীর্ঘ-চাপ দিন</string>
+    <string name="sources_category_name_description">উৎস পৃষ্ঠা এই নামের অধীনে তার উৎসগুলোকে গোষ্ঠীভুক্ত করে</string>
+    <!-- %s is the name of the category the sources fall back to -->
+    <string name="sources_category_delete_moves_sources">এর উৎসগুলো &lt;b&gt;%s&lt;/b&gt;-এ ফিরিয়ে আনা হবে</string>
     <string name="sources_patches_source_disabled_hint">এই উৎসটি অক্ষম। এর প্যাচগুলি রেফারেন্সের জন্য তালিকাভুক্ত এবং প্রয়োগ করা হয় না।</string>
     <string name="sources_management_open_in_browser">ব্রাউজারে ওপেন করুন</string>
     <string name="sources_management_report_issue">একটি সমস্যা রিপোর্ট করুন</string>
@@ -754,6 +758,7 @@
     <string name="mini_game_pairs_picker_subtitle">কার্ড উল্টান, মিল খুঁজুন</string>
     <string name="appearance">রূপ</string>
     <string name="system">সিস্টেম</string>
+    <string name="automatic">স্বয়ংক্রিয়</string>
     <string name="settings_appearance_background">ব্যাকগ্রাউন্ড অ্যানিমেশন</string>
     <string name="settings_appearance_background_description">অ্যাপের স্ক্রিনগুলির পিছনে যে অ্যানিমেশনটি চলে</string>
     <string name="settings_appearance_background_circles">বৃত্ত</string>
@@ -798,6 +803,9 @@
     <string name="settings_appearance_blur_description">হেডার, বার এবং প্যানেলের নিচে যা স্ক্রল হয় তা ঝাপসা করে</string>
     <string name="settings_appearance_app_language">অ্যাপ্লিকেশনের ভাষা</string>
     <string name="settings_appearance_app_language_current">বর্তমান ভাষা</string>
+    <!-- The language that changelogs and patch descriptions, written in English, are translated into -->
+    <string name="settings_appearance_translation_language">কন্টেন্ট অনুবাদ করুন</string>
+    <string name="settings_appearance_translation_language_automatic_description">অ্যাপের ভাষা, অথবা অ্যাপটি ইংরেজিতে থাকা অবস্থায় ডিভাইসের ভাষা</string>
     <string name="settings_appearance_translate">Mamu অনুবাদ করতে সাহায্য করুন</string>
     <string name="settings_appearance_translations_info_title">কিছু ভাষার অনুবাদ অনুপস্থিত বা অসম্পূর্ণ হতে পারে</string>
     <string name="settings_appearance_ui_scale">ইন্টারফেস স্কেল</string>
@@ -1069,7 +1077,7 @@ morphe_header_custom_dark.png
     <string name="settings_auto_uninstall_warning_title">স্বয়ংক্রিয়ভাবে আনইনস্টল করা কি সক্রিয় করবেন?</string>
     <string name="settings_auto_uninstall_warning_message">Shizuku স্বয়ংক্রিয় ইনস্টলের সময় যদি Android স্বাক্ষরের সংঘাত রিপোর্ট করে, তাহলে Mamu প্যাচ করা APK ইনস্টল করার আগে বিদ্যমান অ্যাপটি আনইনস্টল করবে।</string>
     <string name="settings_auto_uninstall_warning_risk">এটি অ্যাপের ডেটা মুছে ফেলতে পারে। যদি আনইনস্টল করার পরে প্যাচ করা APK ইনস্টল করতে ব্যর্থ হয়, তাহলে আগের অ্যাপটি সম্ভবত ইতিমধ্যে চলে গেছে।</string>
-    <string name="installer_shizuku_status_action">Shizuku স্ট্যাটাস পরীক্ষা করুন</string>
+    <string name="installer_shizuku_status_action">অবস্থা</string>
     <string name="installer_shizuku_status_title">Shizuku স্ট্যাটাস</string>
     <string name="installer_shizuku_status_ready">প্রস্তুত</string>
     <string name="installer_shizuku_status_issue">দৃষ্টি আকর্ষণ প্রয়োজন</string>
@@ -1532,13 +1540,9 @@ morphe_header_custom_dark.png
     <string name="onboarding_restart_title">বৈশিষ্ট্য ভ্রমণ</string>
     <string name="onboarding_restart_desc">মূল বৈশিষ্ট্যগুলির একটি গাইডেড ট্যুর</string>
     <string name="home_unpatched_badge">প্যাচ করা হয়নি</string>
-    <string name="home_metered_skipped_title">মোবাইল ডেটাতে আপডেটগুলিPaused</string>
-    <string name="home_metered_skipped_subtitle">মোবাইল ডেটাতে আপডেট করার জন্য ট্যাপ করুন</string>
     <string name="home_update_skipped_metered">আপডেটগুলি ছাড়া রাখা হয়েছে</string>
     <string name="home_update_skipped_metered_subtitle">মোবাইল ডেটা সক্রিয়</string>
     <string name="sources_sort_manual">ম্যানুয়াল অর্ডার</string>
-    <string name="settings_advanced_updates_allow_metered">মোবাইল ডেটা আপডেট।</string>
-    <string name="settings_advanced_updates_allow_metered_description">মোবাইল ডেটা দিয়ে Mamu এবং প্যাচ আপডেট ডাউনলোড করে</string>
     <string name="file_picker_sort_name_asc">নাম (A–Z)</string>
     <string name="file_picker_sort_name_desc">নাম (Z–A)</string>
     <string name="home_app_filter_all_description">হোম স্ক্রিনে থাকা প্রতিটি অ্যাপ</string>

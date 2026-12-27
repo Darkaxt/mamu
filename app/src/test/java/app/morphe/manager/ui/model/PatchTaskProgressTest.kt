@@ -1,6 +1,8 @@
 package app.morphe.manager.ui.model
 
 import android.app.Application
+import app.morphe.manager.patcher.progress.PatchRunProgress
+import app.morphe.manager.patcher.progress.State
 import app.morphe.patcher.PatcherTask
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
@@ -27,33 +29,33 @@ class PatchTaskProgressTest {
         try {
             val progress = PatchRunProgress(RuntimeEnvironment.getApplication(), backgroundScope, 2)
             try {
-                val initial = progress.progress
+                val initial = progress.state.value.progress
                 progress.onProgress(null, State.COMPLETED, null)
                 runCurrent()
                 progress.onProgress(null, State.COMPLETED, null)
                 runCurrent()
-                val before = progress.progress
+                val before = progress.state.value.progress
                 progress.onTaskProgress(PatcherTask.DECODING_DEX, 1, 2)
                 settle()
-                assertEquals(PatcherTask.DECODING_DEX, progress.runningTask?.task)
-                assertEquals(1L, progress.runningTask?.done)
-                assertTrue(progress.progress > before)
-                val midpoint = progress.progress
+                assertEquals(PatcherTask.DECODING_DEX, progress.state.value.runningTask?.task)
+                assertEquals(1L, progress.state.value.runningTask?.done)
+                assertTrue(progress.state.value.progress > before)
+                val midpoint = progress.state.value.progress
                 progress.onTaskProgress(PatcherTask.DECODING_DEX, 0, 2)
                 settle()
-                assertEquals(midpoint, progress.progress)
+                assertEquals(midpoint, progress.state.value.progress)
                 progress.onTaskProgress(PatcherTask.DECODING_DEX, 2, 2)
                 settle()
-                assertNull(progress.runningTask)
+                assertNull(progress.state.value.runningTask)
                 progress.onPatchCompleted()
                 runCurrent()
                 progress.onRestart(1)
                 runCurrent()
-                assertEquals(0, progress.completedPatches)
-                assertEquals(1, progress.totalPatches)
-                assertNull(progress.runningTask)
-                assertEquals(initial, progress.progress)
-            } finally { progress.close() }
+                assertEquals(0, progress.state.value.completedPatches)
+                assertEquals(1, progress.state.value.totalPatches)
+                assertNull(progress.state.value.runningTask)
+                assertEquals(initial, progress.state.value.progress)
+            } finally { progress.stopStallWatch() }
         } finally { Dispatchers.resetMain() }
     }
 }

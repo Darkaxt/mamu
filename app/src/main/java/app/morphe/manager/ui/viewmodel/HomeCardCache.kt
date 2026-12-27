@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.toArgb
 import app.morphe.manager.data.room.apps.installed.InstalledApp
 import app.morphe.manager.domain.bundles.AppVersionStatus
 import app.morphe.manager.ui.model.HomeAppItem
+import app.morphe.manager.ui.theme.gradientColors
 import app.morphe.manager.util.tag
 import app.morphe.manager.util.LOG_TAG
 import app.morphe.manager.util.enumByNameOrNull
@@ -54,10 +55,7 @@ internal class HomeCardCache(private val file: File) {
         if (cached == lastWritten && file.exists()) return
         runCatching {
             file.parentFile?.mkdirs()
-            val temp = File(file.path + ".tmp")
-            temp.writeText(json.encodeToString(CachedHome.serializer(), cached))
-            // Atomic swap, so a killed write keeps the previous file
-            if (!temp.renameTo(file)) error("Could not replace ${file.name}")
+            file.writeTextAtomically(json.encodeToString(CachedHome.serializer(), cached))
             lastWritten = cached
         }.onFailure { Log.w(LOG_TAG, "Could not keep the home cards", it) }
     }
@@ -77,7 +75,7 @@ internal data class CachedHome(
     fun toCards(installedApps: List<InstalledApp>, prefs: HomePrefs): HomeCards {
         val records = installedApps.associateBy { it.currentPackageName }
         // Apply current visibility before bundles finish loading, then preserve Extended ordering.
-        val (hiddenCards, visibleCards) = (visible + hidden).distinctBy { it.id }
+        val [hiddenCards, visibleCards] = (visible + hidden).distinctBy { it.id }
             .partition { it.id in prefs.hiddenPackages }
         return HomeCards(
             visible = sortHomeAppItems(

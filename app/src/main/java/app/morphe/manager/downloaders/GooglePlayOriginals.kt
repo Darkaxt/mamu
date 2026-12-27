@@ -91,7 +91,7 @@ class GooglePlayOriginals internal constructor(
         workspace.mkdirs()
         val total = if (files.all { it.size > 0 }) files.fold(0L) { sum, file -> Math.addExact(sum, file.size) } else -1L
         var completed = 0L
-        for ((index, file) in files.withIndex()) {
+        for ([index, file] in files.withIndex()) {
             ensureActive()
             val output = File(workspace, if (file.type == AppFile.Type.BASE) "base.apk" else "split-$index.apk")
             stream(file, resolved, output) { bytes ->

@@ -39,7 +39,7 @@ suspend fun retryFailedPatches(initial: Map<Int, Set<String>>,
         rejected.affected.sortedWith(compareBy<PatchKey> { it.sourceUid }.thenBy { it.key }).forEach {
             omissions[it] = PatchOmission(it, rejected.reason, rejected.failedPatch)
         }
-        selection = selection.mapValues { (uid, keys) -> keys.filterTo(linkedSetOf()) {
+        selection = selection.mapValues { [uid, keys] -> keys.filterTo(linkedSetOf()) {
             PatchKey(uid, it) !in rejected.affected
         } }.filterValues { it.isNotEmpty() }
         if (selection.isEmpty()) throw NoPatchesRemainingException(omissions.values.toList())

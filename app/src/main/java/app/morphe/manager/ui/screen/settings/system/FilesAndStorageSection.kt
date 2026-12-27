@@ -24,7 +24,7 @@ import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.viewmodel.ImportExportViewModel
 import app.morphe.manager.ui.viewmodel.SettingsViewModel
 import app.morphe.manager.util.ApkDownloadHelperContract
-import app.morphe.manager.util.isAndroidTv
+import app.morphe.manager.ui.screen.shared.rememberIsAndroidTv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -40,7 +40,7 @@ fun FilesAndStorageSection(
     onFilePickerPositioned: ((Rect) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val isTV = remember { context.isAndroidTv() }
+    val isTV = rememberIsAndroidTv()
     val useExpertMode by settingsViewModel.prefs.useExpertMode.getAsState()
     val useCustomFilePicker by settingsViewModel.prefs.useCustomFilePicker.getAsState()
     val trustedApkDownloadHelpers by settingsViewModel.prefs.trustedApkDownloadHelpers.getAsState()

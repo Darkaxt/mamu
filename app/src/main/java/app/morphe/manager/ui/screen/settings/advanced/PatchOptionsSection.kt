@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.morphe.manager.R
+import app.morphe.manager.domain.bundles.BundleUpdateResult
 import app.morphe.manager.domain.manager.PatchOptionKeys
 import app.morphe.manager.domain.manager.PatchOptionsPreferencesManager
 import app.morphe.manager.domain.manager.PatchOptionsPreferencesManager.Companion.HIDE_SHORTS_APP_SHORTCUT_DESC
@@ -50,7 +51,7 @@ fun PatchOptionsSection(
 
     // Track bundle update progress to show loading state
     val bundleUpdateProgress by homeViewModel.patchBundleRepository.bundleUpdateProgress.collectAsStateWithLifecycle(null)
-    val isBundleUpdating = bundleUpdateProgress != null && bundleUpdateProgress!!.result == PatchBundleRepository.BundleUpdateResult.None
+    val isBundleUpdating = bundleUpdateProgress != null && bundleUpdateProgress!!.result == BundleUpdateResult.None
 
     val bundleInfo by homeViewModel.patchBundleRepository.bundleInfoFlow
         .collectAsStateWithLifecycle(emptyMap())

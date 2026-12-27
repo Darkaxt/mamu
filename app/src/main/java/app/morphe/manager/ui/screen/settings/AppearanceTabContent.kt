@@ -29,18 +29,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.morphe.manager.R
+import app.morphe.manager.domain.manager.BackgroundType
 import app.morphe.manager.domain.manager.HomeAppButtonPreferences
 import app.morphe.manager.ui.screen.settings.appearance.*
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.theme.SeasonalEvent
-import app.morphe.manager.ui.theme.Theme
-import app.morphe.manager.ui.theme.ThemeStyle
+import app.morphe.manager.domain.manager.Theme
+import app.morphe.manager.domain.manager.ThemeStyle
 import app.morphe.manager.ui.theme.resolveThemeStyle
-import app.morphe.manager.ui.theme.toUiScalePercent
-import app.morphe.manager.ui.viewmodel.RandomInterval
+import app.morphe.manager.domain.manager.toUiScalePercent
+import app.morphe.manager.domain.manager.RandomInterval
 import app.morphe.manager.ui.viewmodel.ThemeSettingsViewModel
-import app.morphe.manager.util.AppCardColorDefaults
-import app.morphe.manager.util.AppCardColorMode
+import app.morphe.manager.ui.theme.AppCardColorDefaults
+import app.morphe.manager.domain.manager.AppCardColorMode
 import app.morphe.manager.util.AppLocale
 import app.morphe.manager.util.MORPHE_WEBSITE_URL
 import kotlinx.coroutines.delay
@@ -89,7 +90,14 @@ fun AppearanceTabContent(
 
     val uiScale by themeViewModel.prefs.uiScale.getAsState()
 
+    val currentLanguage = remember(appLanguage, context) { LanguageRepository.getLanguage(appLanguage, context) }
+    val translationLanguage by themeViewModel.prefs.translationLanguage.getAsState()
+    val translationLanguages = remember(context) { LanguageRepository.getTranslationLanguages(context) }
+    val currentTranslationLanguage = translationLanguages.find { it.code == translationLanguage }
+        ?: translationLanguages.first()
+
     val showLanguageDialog = remember { mutableStateOf(false) }
+    val showTranslationLanguageDialog = remember { mutableStateOf(false) }
     val showUiScaleDialog = remember { mutableStateOf(false) }
     val showTranslationInfoDialog = remember { mutableStateOf(false) }
     val showAppCardColorDialog = remember { mutableStateOf(false) }
@@ -118,9 +126,11 @@ fun AppearanceTabContent(
         verticalArrangement = Arrangement.spacedBy(Defaults.ContentPadding)
     ) {
         LanguageAndDisplaySection(
-            appLanguage = appLanguage,
+            language = currentLanguage,
+            translationLanguage = currentTranslationLanguage,
             uiScale = uiScale,
             onLanguageClick = { showTranslationInfoDialog.value = true },
+            onTranslationLanguageClick = { showTranslationLanguageDialog.value = true },
             onUiScaleClick = { showUiScaleDialog.value = true }
         )
 
@@ -250,7 +260,9 @@ fun AppearanceTabContent(
         exit = Animations.fadeOut
     ) {
         LanguagePickerDialog(
-            currentLanguage = appLanguage,
+            title = stringResource(R.string.settings_appearance_app_language),
+            languages = remember(context) { LanguageRepository.getSupportedLanguages(context) },
+            current = currentLanguage,
             onLanguageSelected = { languageCode ->
                 themeViewModel.setAppLanguage(languageCode)
                 showLanguageDialog.value = false
@@ -258,46 +270,55 @@ fun AppearanceTabContent(
             onDismiss = { showLanguageDialog.value = false }
         )
     }
+
+    // The language changelogs and patch descriptions are translated into
+    AnimatedVisibility(
+        visible = showTranslationLanguageDialog.value,
+        enter = Animations.fadeIn,
+        exit = Animations.fadeOut
+    ) {
+        LanguagePickerDialog(
+            title = stringResource(R.string.settings_appearance_translation_language),
+            languages = translationLanguages,
+            current = currentTranslationLanguage,
+            onLanguageSelected = { languageCode ->
+                themeViewModel.setTranslationLanguage(languageCode)
+                showTranslationLanguageDialog.value = false
+            },
+            onDismiss = { showTranslationLanguageDialog.value = false }
+        )
+    }
 }
 
 /**
- * How the app presents itself before any styling: the language it speaks and the scale it is
- * drawn at.
+ * How the app presents itself before any styling: the language it speaks, the one it translates
+ * content into and the scale it is drawn at.
  */
 @Composable
 private fun LanguageAndDisplaySection(
-    appLanguage: String,
+    language: LanguageOption,
+    translationLanguage: LanguageOption,
     uiScale: Float,
     onLanguageClick: () -> Unit,
+    onTranslationLanguageClick: () -> Unit,
     onUiScaleClick: () -> Unit
 ) {
-    val context = LocalContext.current
-    val currentLanguage = remember(appLanguage, context) {
-        LanguageRepository.getLanguage(appLanguage, context)
-    }
-
     SectionTitle(
         text = stringResource(R.string.settings_appearance_language_and_display),
         icon = Icons.Outlined.Language
     )
 
     SettingsGroup {
-        SettingsItem(
-            onClick = onLanguageClick,
+        LanguageSettingsItem(
             title = stringResource(R.string.settings_appearance_app_language_current),
-            subtitle = currentLanguage.displayName,
-            leadingContent = {
-                Box(
-                    modifier = Modifier.size(Defaults.IconSize),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = currentLanguage.flag,
-                        fontSize = 20.sp,
-                        lineHeight = 20.sp
-                    )
-                }
-            }
+            language = language,
+            onClick = onLanguageClick
+        )
+        SettingsDivider()
+        LanguageSettingsItem(
+            title = stringResource(R.string.settings_appearance_translation_language),
+            language = translationLanguage,
+            onClick = onTranslationLanguageClick
         )
         SettingsDivider()
         SettingsItem(
@@ -307,6 +328,28 @@ private fun LanguageAndDisplaySection(
             leadingContent = { ThemedIcon(icon = Icons.Outlined.FormatSize) }
         )
     }
+}
+
+/** A setting that picks a language, led by the flag of [language] in place of an icon. */
+@Composable
+private fun LanguageSettingsItem(title: String, language: LanguageOption, onClick: () -> Unit) {
+    SettingsItem(
+        onClick = onClick,
+        title = title,
+        subtitle = language.displayName,
+        leadingContent = {
+            Box(
+                modifier = Modifier.size(Defaults.IconSize),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = language.flag,
+                    fontSize = 20.sp,
+                    lineHeight = 20.sp
+                )
+            }
+        }
+    )
 }
 
 /**

@@ -66,10 +66,10 @@ class PatchPipeline(
             bundle.patches.filterNot { it in patches.keys }
                 .mapTo(missing) { app.morphe.manager.patcher.patch.PatchKey(bundle.uid, it) }
             patches.applyPatchOptions(
-                bundle.options.mapValues { (_, options) -> options.mapValues { (_, value) -> optionValueFromJson(value) } },
+                bundle.options.mapValues { [_, options] -> options.mapValues { [_, value] -> optionValueFromJson(value) } },
                 logger
             )
-            patches.filterKeys { it in bundle.patches }.toSortedMap().onEach { (key, patch) ->
+            patches.filterKeys { it in bundle.patches }.toSortedMap().onEach { [key, patch] ->
                 require(!identities.containsKey(patch)) { "Patch object shared by independent source identities" }
                 identities[patch] = bundle.uid to key
             }.values
@@ -134,7 +134,7 @@ class PatchPipeline(
                         fun needs(root: Patch, visited: MutableSet<Patch>): Boolean =
                             root === patch || (visited.add(root) && root.dependencies.any { needs(it, visited) })
                         val affected = patches.filter { needs(it, mutableSetOf()) }.mapTo(linkedSetOf()) {
-                            val (uid, key) = identities.getValue(it)
+                            val [uid, key] = identities.getValue(it)
                             app.morphe.manager.patcher.patch.PatchKey(uid, key)
                         }
                         if (affected.isNotEmpty()) {
@@ -146,7 +146,7 @@ class PatchPipeline(
                     }
                 },
                 onPatchOutcome = { patch, failure ->
-                    identities[patch]?.let { (uid, key) ->
+                    identities[patch]?.let { [uid, key] ->
                         if (failure == null) listener.patchOutcome(uid, key, null)
                         else app.morphe.manager.patcher.patch.attributablePatchFailure(failure)?.let {
                             listener.patchOutcome(uid, key, it)

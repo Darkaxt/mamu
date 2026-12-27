@@ -36,7 +36,8 @@ import java.io.File
  *        Mount is the primary installer. Null for apps that patching renamed, since mount
  *        replaces the stock APK in place and cannot serve a different package.
  * @param onPersistApp forwarded to [InstallViewModel.install] or [InstallViewModel.installSavedMount];
- *        runs after a successful install to persist app metadata in the caller's repository.
+ *        runs after a successful install to persist app metadata in the caller's repository, and
+ *        returns whether it did.
  * @param onInstalled invoked with the installed package name after a successful install,
  *        before the next queue item starts.
  * @param onFailed invoked with the failure reason when an item is skipped or rejected, for

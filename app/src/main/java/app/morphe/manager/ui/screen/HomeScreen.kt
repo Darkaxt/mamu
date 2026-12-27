@@ -21,14 +21,20 @@ import app.morphe.manager.R
 import app.morphe.manager.data.room.apps.installed.supportsMount
 import app.morphe.manager.data.room.apps.installed.trackingKey
 import app.morphe.manager.domain.batch.BatchTarget
+import app.morphe.manager.domain.bundles.BundleUpdateProgress
 import app.morphe.manager.domain.manager.*
 import app.morphe.manager.domain.repository.PatchBundleRepository
+import app.morphe.manager.notification.UserMessages
+import app.morphe.manager.ui.model.HomeAppFilterMode
 import app.morphe.manager.ui.model.HomeAppItem
 import app.morphe.manager.ui.model.navigation.Patcher
 import app.morphe.manager.ui.screen.home.*
 import app.morphe.manager.ui.screen.settings.system.InstallerFlowDialogs
 import app.morphe.manager.ui.screen.settings.system.PrePatchInstallerDialog
 import app.morphe.manager.ui.screen.shared.InstallQueueRequest
+import app.morphe.manager.ui.screen.shared.getAsState
+import app.morphe.manager.ui.screen.shared.rememberAdaptiveFilePicker
+import app.morphe.manager.ui.screen.shared.rememberAdaptiveMultiFilePicker
 import app.morphe.manager.ui.screen.shared.rememberInstallQueue
 import app.morphe.manager.ui.screen.sources.LocalNetworkSourceAccess
 import app.morphe.manager.ui.theme.SeasonalEvent
@@ -52,7 +58,7 @@ fun HomeScreen(
     prefs: PreferencesManager = koinInject(),
     homeAppButtonPrefs: HomeAppButtonPreferences = koinInject(),
     usingMountInstallState: MutableState<Boolean>,
-    bundleUpdateProgress: PatchBundleRepository.BundleUpdateProgress?,
+    bundleUpdateProgress: BundleUpdateProgress?,
     onboardingState: OnboardingState? = null,
     globalOnboardingState: GlobalOnboardingState? = null,
     appInfoTriggerPackage: String? = null,
@@ -113,7 +119,7 @@ fun HomeScreen(
     val hiddenAppItems = homeAppState?.hidden ?: emptyList()
     val leftOutApps by homeViewModel.apps.leftOutApps.collectAsStateWithLifecycle()
     val homeAppSortMode = homeAppState?.sortMode ?: HomeAppSortMode.MANUAL
-    val homeAppCategoryState = homeAppState?.categoryState ?: HomeAppCategoryState(emptyList(), emptyMap())
+    val homeAppCategoryState = homeAppState?.categoryState ?: CategoryState()
     val homeAppCategoryViewMode = homeAppState?.categoryViewMode ?: HomeAppCategoryViewMode.ALL_APPS
     val showCategoryViewSwitcher = homeAppState?.showCategoryViewSwitcher == true
     val homeAppSourceGroups = homeAppState?.sourceGroups ?: emptyList()
@@ -384,23 +390,10 @@ fun HomeScreen(
                         homeAppButtonPrefs.setFilterMode(mode.name.takeIf { mode.isActive })
                     },
                     onCategoryViewModeChange = { mode -> homeViewModel.apps.setAppCategoryViewMode(mode) },
-                    onCreateCategory = { name -> homeViewModel.apps.createAppCategory(name) },
-                    onRenameCategory = { categoryId, name ->
-                        homeViewModel.apps.renameAppCategory(categoryId, name)
-                    },
-                    onDeleteCategory = { categoryId -> homeViewModel.apps.deleteAppCategory(categoryId) },
-                    onSaveCategoryOrder = { categoryIds ->
-                        homeViewModel.apps.saveAppCategoryOrder(categoryIds)
-                    },
-                    onToggleCategoryCollapsed = { categoryId ->
-                        homeViewModel.apps.toggleAppCategoryCollapsed(categoryId)
-                    },
                     onToggleSourceGroupCollapsed = { sourceUid ->
                         homeViewModel.apps.toggleAppSourceGroupCollapsed(sourceUid)
                     },
-                    onAssignAppsToCategory = { packageNames, categoryId ->
-                        homeViewModel.apps.assignAppsToCategory(packageNames, categoryId)
-                    }
+                    categories = homeViewModel.apps.categories
                 ),
                 chromeActions = HomeChromeActions(
                     onOtherAppsClick = {
@@ -412,7 +405,7 @@ fun HomeScreen(
                     },
                     onBundlesClick = { homeViewModel.showBundleManagementSheet = true },
                     onSettingsClick = onSettingsClick,
-                    onRefreshGreeting = onRefresh,
+                    onRefresh = onRefresh,
                     onLibrarySelectionChange = homeViewModel.apps::setLibrarySelection
                 ),
                 chromeFlags = HomeChromeFlags(

@@ -100,13 +100,13 @@ class PreparedBatchQueueIntegrationTest {
 
             second.plan(listOf(added), false, BatchInstallPolicy.SAVE_ONLY)
             second.state.first { it?.phase == BatchPhase.PREFLIGHT }
-            val (oldInput, reading) = second.reserveImport("apk")
+            val [oldInput, reading] = second.reserveImport("apk")
             oldInput.parentFile!!.mkdirs(); oldInput.writeText("owned incomplete input")
             val beforeReplacement = secondScope.coroutineContext[Job]!!.children.toSet()
             second.plan(listOf(target), false, BatchInstallPolicy.SAVE_ONLY)
             second.state.first { it?.phase == BatchPhase.PREFLIGHT && it.targets == listOf(target) }
             val retirementJobs = secondScope.coroutineContext[Job]!!.children.filter { it !in beforeReplacement }.toList()
-            val (newInput, copying) = second.reserveImport("apk")
+            val [newInput, copying] = second.reserveImport("apk")
             assertNotEquals(oldInput.parentFile, newInput.parentFile)
             assertTrue(oldInput.exists()) // Actual consumer still holds the old queue's input.
             copying.finish(); reading.finish()
@@ -142,8 +142,8 @@ class PreparedBatchQueueIntegrationTest {
             val userInput = koin.get<app.morphe.manager.data.platform.Filesystem>().uiTempDir.resolve("fixture-user.apk")
                 .also { it.writeText("original bytes") }
             val info = InstalledApkInfo("1", 1, userInput.path)
-            val firstCopy = CompletableDeferred<app.morphe.manager.ui.model.SelectedApp.Local>()
-            val secondCopy = CompletableDeferred<app.morphe.manager.ui.model.SelectedApp.Local>()
+            val firstCopy = CompletableDeferred<app.morphe.manager.domain.apk.SelectedApp.Local>()
+            val secondCopy = CompletableDeferred<app.morphe.manager.domain.apk.SelectedApp.Local>()
             val hold = CompletableDeferred<Unit>()
             val firstImport = launch { flow.withInstalledInput("same.app", info) { firstCopy.complete(it); hold.await() } }
             val copiedFirst = firstCopy.await()

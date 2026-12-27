@@ -9,19 +9,20 @@ import android.content.pm.PackageInfo
 import android.os.Parcelable
 import app.morphe.manager.data.room.apps.installed.InstalledApp
 import app.morphe.manager.data.room.apps.installed.trackingKey
+import app.morphe.manager.domain.apk.ApkExportData
+import app.morphe.manager.domain.apk.ExportNameFormatter
+import app.morphe.manager.domain.apk.SelectedApp
 import app.morphe.manager.domain.bundles.BundledAppTarget
 import app.morphe.manager.domain.bundles.recommended
 import app.morphe.manager.domain.bundles.targetsFor
 import app.morphe.manager.domain.bundles.versionStatus
+import app.morphe.manager.domain.selection.producesClone
 import app.morphe.manager.patcher.patch.PatchSourceRef
-import app.morphe.manager.ui.model.PatchRunProgress
-import app.morphe.manager.ui.model.PatchRunReport
-import app.morphe.manager.ui.model.producesClone
-import app.morphe.manager.util.ApkExportData
-import app.morphe.manager.util.ExportNameFormatter
+import app.morphe.manager.patcher.patch.PathValidationResult
+import app.morphe.manager.patcher.progress.PatchRunProgress
+import app.morphe.manager.patcher.progress.PatchRunReport
 import app.morphe.manager.util.Options
 import app.morphe.manager.util.PatchSelection
-import app.morphe.manager.util.PathValidationResult
 import app.morphe.patcher.patch.FormFactor
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
@@ -128,7 +129,7 @@ enum class BatchItemState {
 
 /**
  * The patched APK a successful run kept, with what it is named by once it leaves the manager:
- * the same name the single-app flow gives a build, see [app.morphe.manager.util.exportData].
+ * the same name the single-app flow gives a build, see [app.morphe.manager.domain.apk.exportData].
  *
  * @param kept whether a copy outlives the run in the patched APK list, rather than only the
  * workspace file the next run drops.
@@ -197,8 +198,7 @@ data class BatchPatchItem(
     val options: Options,
     /**
      * Whether [selection] is set up by hand rather than taken from the source defaults. Only such
-     * a selection can be edited in simple mode, and only its [options] are saved with it: the
-     * ones simple mode keeps on its preference screen stay there.
+     * a selection can be edited in simple mode, whose own [options] stay on its preference screen.
      */
     val selectedByHand: Boolean = false,
     /** An editor changed this source-scoped selection; retry revalidates it against fresh bundles. */
@@ -415,8 +415,8 @@ data class SavedBatchQueue(
 }
 
 
-internal fun BatchApkSource.failureInput(packageName: String): app.morphe.manager.ui.model.SelectedApp = when (this) {
-    is BatchApkSource.Installed -> app.morphe.manager.ui.model.SelectedApp.Installed(packageName, version, versionCode)
-    is BatchApkSource.SavedOriginal -> app.morphe.manager.ui.model.SelectedApp.Local(packageName, version, versionCode, file, false)
-    is BatchApkSource.UserFile -> app.morphe.manager.ui.model.SelectedApp.Local(packageName, version, versionCode, file, false)
+internal fun BatchApkSource.failureInput(packageName: String): SelectedApp = when (this) {
+    is BatchApkSource.Installed -> SelectedApp.Installed(packageName, version, versionCode)
+    is BatchApkSource.SavedOriginal -> SelectedApp.Local(packageName, version, versionCode, file, false)
+    is BatchApkSource.UserFile -> SelectedApp.Local(packageName, version, versionCode, file, false)
 }

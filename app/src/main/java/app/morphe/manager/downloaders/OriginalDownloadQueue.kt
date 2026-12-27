@@ -22,7 +22,7 @@ internal fun List<WorkInfo>.hasActiveOriginal(packageName: String) =
 
 /** Pins come from this request's tags, never a predecessor's merged output Data. */
 internal fun originalDownloadEntries(works: List<WorkInfo>): Map<String, OriginalDownloadEntry> =
-    works.groupBy { it.originalTag("package") }.filterKeys { it != null }.mapValues { (_, requests) ->
+    works.groupBy { it.originalTag("package") }.filterKeys { it != null }.mapValues { [_, requests] ->
         val work = requests.maxBy { it.originalTag("order")?.toLongOrNull() ?: 0L }
         val data = if (work.state.isFinished) work.outputData else work.progress
         val phase = when {

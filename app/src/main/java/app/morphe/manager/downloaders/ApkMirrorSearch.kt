@@ -112,7 +112,7 @@ internal object ApkMirrorSearch {
             } ?: Int.MAX_VALUE
             choice to listOf(abiRank, bundle, dpi, minAndroid)
         }
-        val comparator = Comparator<List<Int>> { a, b -> a.zip(b).map { (x, y) -> x.compareTo(y) }.firstOrNull { it != 0 } ?: 0 }
+        val comparator = Comparator<List<Int>> { a, b -> a.zip(b).map { [x, y] -> x.compareTo(y) }.firstOrNull { it != 0 } ?: 0 }
         val best = ranked.minWithOrNull(Comparator { a, b -> comparator.compare(a.second, b.second) }) ?: return null
         return best.first.takeIf { ranked.count { comparator.compare(it.second, best.second) == 0 } == 1 }
     }

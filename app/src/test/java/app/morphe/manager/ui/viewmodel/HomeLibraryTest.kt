@@ -2,7 +2,7 @@ package app.morphe.manager.ui.viewmodel
 
 import app.morphe.manager.network.PlayStoreListing
 import app.morphe.manager.ui.model.HomeAppItem
-import app.morphe.manager.ui.screen.home.HomeAppFilterMode
+import app.morphe.manager.ui.model.HomeAppFilterMode
 import kotlin.test.*
 
 class HomeLibraryTest {

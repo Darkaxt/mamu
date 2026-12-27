@@ -7,7 +7,7 @@ import kotlin.test.*
 
 class OriginalAcquisitionTest {
     private fun saved(version: String = "3.72.0", code: Long? = 843) =
-        SavedApkInfo("original.apk", "/private/original.apk", version, code)
+        SavedApkInfo("/private/original.apk", version, code)
     private fun target(version: String? = "3.72.0", codes: Set<Int>? = null) =
         BundledAppTarget(AppTarget(version = version, versionCodes = codes?.let { SupportedAbi.entries.zip(it).toMap() }), 1, "source")
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import app.morphe.manager.R
 import app.morphe.manager.network.PlayStoreListing
 import app.morphe.manager.ui.viewmodel.*
+import app.morphe.manager.ui.screen.shared.rememberIsAndroidTv
 
 internal val LocalStoreListings = staticCompositionLocalOf<Map<String, PlayStoreListing>> { emptyMap() }
 
@@ -44,7 +45,9 @@ internal fun HomeLibraryHeader(
     showSort: Boolean = true,
     subtitle: String? = null,
     inputSelection: HomeLibrarySelection = projection?.selection ?: HomeLibrarySelection(),
-    onBatch: (() -> Unit)? = null
+    onBatch: (() -> Unit)? = null,
+    onRefresh: (() -> Unit)? = null,
+    refreshEnabled: Boolean = true
 ) {
     // Input must echo immediately, independently of the Default-dispatcher catalogue result.
     val selection = inputSelection
@@ -60,6 +63,13 @@ internal fun HomeLibraryHeader(
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle ?: stringResource(R.string.library_supported), style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            // A remote has no way to pull the list down
+            if (onRefresh != null && rememberIsAndroidTv()) {
+                IconButton(onClick = onRefresh, enabled = refreshEnabled,
+                    modifier = Modifier.size(48.dp).testTag("library.refresh")) {
+                    Icon(Icons.Outlined.Refresh, stringResource(R.string.refresh))
+                }
             }
             IconButton(onClick = onPatchAnyApp, modifier = Modifier.size(48.dp).testTag("library.add").onGloballyPositioned { onboardingState?.patchAnyAppBounds = it.boundsInWindow() }) {
                 Icon(Icons.Outlined.Add, stringResource(R.string.library_patch_any))
@@ -110,10 +120,10 @@ internal fun HomeLibraryHeader(
             }
         }
         val categories = projection?.categoryCounts.orEmpty().entries
-            .map { (category, count) -> Triple(category, count, stringResource(category?.label ?: R.string.library_all_categories)) }
+            .map { [category, count] -> Triple(category, count, stringResource(category?.label ?: R.string.library_all_categories)) }
             .sortedWith(compareBy<Triple<StoreCategory?, Int, String>> { it.first != null }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.third })
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().testTag("library.categories")) {
-            items(categories, key = { it.first?.storeId ?: "all" }) { (category, count, label) ->
+            items(categories, key = { it.first?.storeId ?: "all" }) { [category, count, label] ->
                 FilterChip(selected = displayedSelection.category == category,
                     onClick = { onSelectionChange(selection.copy(category = category)) },
                     label = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

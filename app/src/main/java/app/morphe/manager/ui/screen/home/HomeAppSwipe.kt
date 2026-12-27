@@ -41,8 +41,8 @@ import app.morphe.manager.ui.screen.shared.SelectableCard
 import app.morphe.manager.ui.screen.shared.appAccentContent
 import app.morphe.manager.ui.screen.shared.rememberAppColor
 import app.morphe.manager.ui.screen.shared.usableAppAccent
-import app.morphe.manager.util.isRtl
-import app.morphe.manager.util.startToEndGradient
+import app.morphe.manager.ui.screen.shared.isRtl
+import app.morphe.manager.ui.screen.shared.startToEndGradient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds

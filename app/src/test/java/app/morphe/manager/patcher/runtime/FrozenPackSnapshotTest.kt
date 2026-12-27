@@ -3,6 +3,7 @@ package app.morphe.manager.patcher.runtime
 import android.app.Application
 import app.morphe.manager.domain.bundles.LocalPatchBundle
 import app.morphe.manager.domain.repository.PatchBundleRepository.BundleState
+import app.morphe.manager.domain.selection.freezePacks
 import app.morphe.manager.patcher.patch.*
 import kotlinx.collections.immutable.*
 import kotlinx.coroutines.runBlocking

@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.morphe.manager.R
+import app.morphe.manager.notification.UserMessages
 import app.morphe.manager.ui.model.HomeAppItem
 import app.morphe.manager.ui.screen.shared.ActionTone
 import app.morphe.manager.ui.screen.shared.SelectionAction
@@ -147,7 +148,7 @@ internal fun HomeAppsFooterBars(
             selectedPackages.retain { it in pkgs }
         }
         state.reorderScopePackages = groupedSelectionPackages
-        state.reorderScopeSourceUid = groupedSelectionGroup?.sourceUid
+        state.reorderScopeGroup = groupedSelectionGroup
         val sourceOrder = groupedSelectionGroup
             ?.takeIf { it.sourceUid != null }
             ?.items
@@ -190,7 +191,7 @@ internal fun HomeAppsFooterBars(
                 SelectionAction(
                     icon = Icons.Outlined.FolderOpen,
                     label = moveToCategoryLabel,
-                    onClick = { state.showMoveCategoryDialog = true }
+                    onClick = { state.categoryDialogs.isMovingSelection = true }
                 )
             )
         }
@@ -253,7 +254,7 @@ internal fun HomeAppsFooterBars(
         reorder = MultiSelectReorder(
             isActive = state.isReorderMode,
             onSave = {
-                val sourceUid = state.reorderScopeSourceUid
+                val sourceUid = state.reorderScopeGroup?.sourceUid
                 if (sourceUid != null) {
                     appActions.onSaveSourceOrder(
                         sourceUid,
@@ -265,7 +266,7 @@ internal fun HomeAppsFooterBars(
                 state.exitReorder()
             },
             onReset = {
-                val sourceUid = state.reorderScopeSourceUid
+                val sourceUid = state.reorderScopeGroup?.sourceUid
                 if (sourceUid != null) {
                     appActions.onResetSourceOrder(sourceUid)
                 } else {
@@ -278,37 +279,30 @@ internal fun HomeAppsFooterBars(
         modifier = modifier
     )
 
-    val activeCategoryTitle = state.activeCategoryId?.let { id ->
-        apps.categoryState.categories.firstOrNull { it.id == id }?.name
+    val activeCategory = state.activeCategoryId?.let { id ->
+        apps.categoryState.categories.firstOrNull { it.id == id }
     }
     val activeSourceTitle = state.activeSourceUid?.let { uid ->
         sourceGroups.firstOrNull { it.sourceUid == uid }?.title
     }
-    CategoryActionBar(
-        activeCategoryTitle = activeCategoryTitle ?: activeSourceTitle,
+    HomeCategoryBar(
+        activeCategoryTitle = activeCategory?.name ?: activeSourceTitle,
         visible = state.isCategoryBarVisible,
         isReorderMode = state.isCategoryReorderMode,
         onRename = {
-            val category = apps.categoryState.categories
-                .firstOrNull { it.id == state.activeCategoryId }
-            if (category != null) {
-                state.categoryNameRequest = CategoryNameRequest(category)
-            }
-            state.activeCategoryId = null
-            state.activeSourceUid = null
+            state.categoryDialogs.renaming = activeCategory
+            state.closeCategoryBar()
         },
         onDelete = {
             // Hand off to the confirmation dialog; actual deletion runs only if the user
             // confirms. Close the bar so the dialog isn't shadowed.
-            state.pendingDeleteCategoryId = state.activeCategoryId
-            state.activeCategoryId = null
-            state.activeSourceUid = null
+            state.categoryDialogs.deleting = activeCategory
+            state.closeCategoryBar()
         },
         onEnterReorder = {
             // localSourceGroupOrder is kept in sync by the section's LaunchedEffect, so it
             // already reflects the current source list when reorder begins
-            state.activeCategoryId = null
-            state.activeSourceUid = null
+            state.closeCategoryBar()
             searchState.onClose()
             state.isCategoryReorderMode = true
         },
@@ -316,15 +310,12 @@ internal fun HomeAppsFooterBars(
             if (isSourceCategoryView) {
                 appActions.onSaveSourceGroupOrder(state.localSourceGroupOrder)
             } else {
-                appActions.onSaveCategoryOrder(state.localCategoryOrder)
+                appActions.categories.saveOrder(state.localCategoryOrder)
             }
             state.isCategoryReorderMode = false
         },
-        onCancel = {
-            state.activeCategoryId = null
-            state.activeSourceUid = null
-        },
-        onBack = { state.closeCategoryBar() },
+        onCancel = state::closeCategoryBar,
+        onBack = state::closeCategoryBar,
         modifier = modifier,
         showEditActions = state.activeSourceUid == null && !isSourceCategoryView
     )

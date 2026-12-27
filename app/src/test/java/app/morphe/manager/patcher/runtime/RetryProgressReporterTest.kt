@@ -3,7 +3,7 @@ package app.morphe.manager.patcher.runtime
 import android.app.Application
 import app.morphe.manager.patcher.logger.*
 import app.morphe.manager.patcher.patch.*
-import app.morphe.manager.ui.model.State
+import app.morphe.manager.patcher.progress.State
 import app.morphe.patcher.PatcherTask
 import kotlinx.coroutines.runBlocking
 import org.junit.Test

@@ -139,7 +139,7 @@ data class RemotePage(val url: String, val title: String, val next: String?, val
                     ?: raw.takeIf { policy.downloadUrl(it, source) } ?: return@mapNotNull null
                 anchor to Choice(allowed, (anchor.closest(".table-row") ?: anchor).text().ifBlank { allowed })
             }
-            val buttons = links.filter { (a, link) -> a.hasClass("downloadButton") || a.id() == "download-link" ||
+            val buttons = links.filter { [a, link] -> a.hasClass("downloadButton") || a.id() == "download-link" ||
                 URI(link.url).path.endsWith("/download.php") }.map { it.second }.distinctBy { it.url }
             val basePath = URI(url).path.trimEnd('/') + "/"
             val variants = links.map { it.second }.filter {
@@ -289,7 +289,7 @@ class ByparrClient(private val debugFixtures: Boolean) {
         onStep?.invoke("Matching version and APK variant…")
         val page = RemotePage.parse(reply.url, reply.html, debugFixtures, target, expectedVersion, supportedAbis)
         if (scriptedId != null) {
-            val (resolved, headers) = Uptodown.resolved(reply.json, page, target, reply.agent)
+            val [resolved, headers] = Uptodown.resolved(reply.json, page, target, reply.agent)
             return Page(resolved, reply.agent, reply.cookies, headers)
         }
         return Page(page, reply.agent, reply.cookies)

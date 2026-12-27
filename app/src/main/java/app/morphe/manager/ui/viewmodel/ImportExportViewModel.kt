@@ -32,34 +32,43 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.morphe.manager.domain.backup.AllSelectionsExportFile
 import app.morphe.manager.domain.backup.AutoBackup
+import app.morphe.manager.domain.backup.ManagerSettingsExportFile
+import app.morphe.manager.domain.backup.PatchBundleDataExportFile
+import app.morphe.manager.domain.backup.SelectionSetExportFile
 import app.morphe.manager.domain.backup.SettingsExporter
-import app.morphe.manager.worker.ScheduleInterval
 import app.morphe.manager.R
+import app.morphe.manager.domain.manager.CategoryState
+import app.morphe.manager.domain.manager.ScheduleInterval
 import app.morphe.manager.domain.manager.HomeAppButtonPreferences
 import app.morphe.manager.domain.manager.KeystoreManager
 import app.morphe.manager.domain.manager.PreferencesManager
+import app.morphe.manager.domain.manager.SourceCategoryStore
 import app.morphe.manager.domain.manager.SettingsSection
 import app.morphe.manager.domain.manager.SigningKeyInfo
 import app.morphe.manager.domain.repository.PatchBundleRepository
+import app.morphe.manager.domain.repository.PatchBundleRepository.Companion.DEFAULT_SOURCE_UID
 import app.morphe.manager.domain.repository.PatchOptionsRepository
 import app.morphe.manager.domain.repository.PatchSelectionRepository
 import app.morphe.manager.domain.repository.SelectionSetRepository
 import app.morphe.manager.domain.repository.SourceMuteRepository
 import app.morphe.manager.domain.repository.StoredSelectionSet
-import app.morphe.manager.ui.screen.shared.UserMessages
+import app.morphe.manager.notification.UserMessages
+import app.morphe.manager.notification.reportingFailure
 import app.morphe.manager.util.*
 import com.github.pgreze.process.Redirect
 import com.github.pgreze.process.process
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
@@ -76,100 +85,13 @@ import java.util.Locale
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.inputStream
 
-@Serializable
-data class ManagerSettingsExportFile(
-    val version: Int = 1,
-    val settings: PreferencesManager.SettingsSnapshot,
-    // Null in backups written before selections could travel with the settings, and in any that
-    // leave them out
-    val selections: AllSelectionsExportFile? = null
-)
-
-/**
- * Export file format for patch selections and options.
- * This format stores selections (which patches are enabled) and their options (patch configuration).
- */
-@Serializable
-data class PatchBundleDataExportFile(
-    val version: Int = 1,
-    val bundleUid: Int,
-    val bundleName: String? = null,
-    // Normalized endpoint URL - used to remap bundleUid when importing on a different device
-    val bundleSource: String? = null,
-    val exportDate: String,
-    // Map<PackageName, List<PatchName>>
-    val selections: Map<String, List<String>>,
-    // Map<PackageName, Map<PatchName, Map<OptionKey, OptionValue>>>
-    // Deliberately without a default: the field has always been written out, and giving it one
-    // would drop it from the file for versions that still require it
-    val options: Map<String, Map<String, Map<String, String>>>?,
-    // Apps kept from this source. Null in backups written before an app could be, which reads the
-    // same as a backup where no app was
-    val mutedPackages: List<String>? = null,
-    val knownApps: List<String>? = null
-)
-
-/**
- * Export file format for all selections across all bundles.
- * Wraps a list of [PatchBundleDataExportFile] entries - one per bundle.
- */
-@Serializable
-data class AllSelectionsExportFile(
-    val version: Int = 1,
-    val exportDate: String,
-    val bundles: List<PatchBundleDataExportFile>,
-    // Null in backups written before sets could be kept, which leaves the sets on the device alone
-    val sets: List<SelectionSetExportFile>? = null
-)
-
-/** A set kept for one app, see [SelectionSetRepository], as a backup carries it. */
-@Serializable
-data class SelectionSetExportFile(
-    val packageName: String,
-    val name: String,
-    val sources: List<SelectionSetSourceExport>
-)
-
-/** What a [SelectionSetExportFile] holds of one source. */
-@Serializable
-data class SelectionSetSourceExport(
-    val bundleUid: Int,
-    // Normalized endpoint URL, which the source is found by on another device, as with the
-    // bundleSource of a PatchBundleDataExportFile
-    val bundleSource: String? = null,
-    val patches: List<String>,
-    // Map<PatchName, Map<OptionKey, OptionValue>>
-    val options: Map<String, Map<String, String>>? = null
-)
-
-/**
- * Serializable snapshot of remote patch bundle, used for export/import
- * as part of the manager settings file [ManagerSettingsExportFile].
- */
-@Serializable
-data class BundleSnapshot(
-    val name: String,
-    val displayName: String? = null,
-    val source: String,
-    // Every remote source updates on its own, so this is ignored on import. Still written, as
-    // older manager versions require it to read the file
-    val autoUpdate: Boolean,
-    val enabled: Boolean = true,
-    val sortOrder: Int,
-    val createdAt: Long? = null,
-    val updatedAt: Long? = null,
-    // Prerelease toggle. Null in backups written before per-source toggles were exported
-    val prerelease: Boolean? = null,
-    // Experimental versions toggle. Null in backups written before per-source toggles were exported
-    val experimentalVersions: Boolean? = null
-)
-
 @OptIn(ExperimentalSerializationApi::class)
 class ImportExportViewModel(
     private val app: Application,
     private val keystoreManager: KeystoreManager,
     private val preferencesManager: PreferencesManager,
     private val homeAppButtonPreferences: HomeAppButtonPreferences,
+    private val sourceCategories: SourceCategoryStore,
     private val patchSelectionRepository: PatchSelectionRepository,
     private val sourceMuteRepository: SourceMuteRepository,
     private val patchOptionsRepository: PatchOptionsRepository,
@@ -188,6 +110,11 @@ class ImportExportViewModel(
     /** The key patching signs with, null until the first patch creates one. */
     var signingKey by mutableStateOf<SigningKeyInfo?>(null)
         private set
+
+    private val _settingsTransferred = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Emits after each settings backup that was exported or imported, not for one canceled or failed. */
+    val settingsTransferred = _settingsTransferred.asSharedFlow()
 
     /**
      * Parts of the manager settings a backup moves. One choice serves both directions, so what the
@@ -329,10 +256,17 @@ class ImportExportViewModel(
             settings.appLanguage?.let { AppLocale.select(app, it) }
             settings.homeAppButtons?.let(homeAppButtonPreferences::importState)
 
+            // Through the source itself, so its patches follow the channel the backup is on. That
+            // goes last, as leaving prerelease turns experimental versions off
+            val official = setOf(DEFAULT_SOURCE_UID)
+            settings.officialExperimentalVersions?.let { patchBundleRepository.setUseExperimentalVersions(official, it) }
+            settings.officialPrerelease?.let { patchBundleRepository.setUsePrerelease(official, it) }
+
             // Called whenever sources are taken, so Replace can clear existing custom sources even
             // when the backup has none, and never otherwise, so declining them leaves them alone
             if (SettingsSection.SOURCES in sections) {
                 patchBundleRepository.importCustomBundles(settings.customBundles.orEmpty(), mode)
+                settings.sourceCategories?.let { importSourceCategories(it, mode) }
             }
 
             // After the sources, so selections made against a source the backup brought back
@@ -342,7 +276,22 @@ class ImportExportViewModel(
             } else 0
 
             showImported(R.string.settings_system_import_manager_settings_success, skipped)
+            _settingsTransferred.emit(Unit)
         }
+    }
+
+    /** Takes the categories of a backup over, for the sources it names by endpoint, see [SettingsExporter]. */
+    private suspend fun importSourceCategories(backup: CategoryState, mode: PatchBundleRepository.ImportMode) {
+        patchBundleRepository.awaitReady()
+        val incoming = backup.withItemKeys { source ->
+            patchBundleRepository.resolveUidForEndpoint(source)?.toString() ?: source
+        }
+        sourceCategories.replace(
+            when (mode) {
+                PatchBundleRepository.ImportMode.Replace -> incoming
+                PatchBundleRepository.ImportMode.Merge -> sourceCategories.state.value.mergedWith(incoming)
+            }
+        )
     }
 
     /** Everything a settings backup holds, cut down to [settingsSections]. */
@@ -358,6 +307,7 @@ class ImportExportViewModel(
             }
 
             app.toast(app.getString(R.string.settings_system_export_manager_settings_success))
+            _settingsTransferred.emit(Unit)
         }
     }
 
@@ -371,7 +321,7 @@ class ImportExportViewModel(
         target: Uri
     ) = viewModelScope.launch {
         uiSafe(app, R.string.settings_system_export_source_data_fail, "Failed to export source data") {
-            val (selections, optionsData) = withContext(Dispatchers.IO) {
+            val [selections, optionsData] = withContext(Dispatchers.IO) {
                 val patchList = patchSelectionRepository.exportForPackageAndBundle(
                     packageName,
                     bundleUid
@@ -467,7 +417,7 @@ class ImportExportViewModel(
             }
 
             // A file of one source's selections carries no sets
-            val (bundleFiles, sets) = withContext(Dispatchers.IO) {
+            val [bundleFiles, sets] = withContext(Dispatchers.IO) {
                 if (isAllSelections) {
                     json.decodeFromString<AllSelectionsExportFile>(bytes.decodeToString()).let { it.bundles to it.sets }
                 } else {
@@ -515,9 +465,9 @@ class ImportExportViewModel(
             // per device so the raw exported value only matches on the origin device
             val remapped = bundleFiles.map { file -> file to localUid(file.bundleUid, file.bundleSource) }
             // Only sources this device has can take rows, as the selection tables refer to them
-            val (present, missing) = remapped.partition { (_, uid) -> patchBundleRepository.isUidLoaded(uid) }
-            val incomingUids = present.mapTo(mutableSetOf()) { (_, uid) -> uid }
-            missing.forEach { (file) ->
+            val [present, missing] = remapped.partition { [_, uid] -> patchBundleRepository.isUidLoaded(uid) }
+            val incomingUids = present.mapTo(mutableSetOf()) { [_, uid] -> uid }
+            missing.forEach { [file] ->
                 Log.w(LOG_TAG, "Selections of a missing source not imported: ${file.bundleName} (${file.bundleSource})")
             }
 
@@ -535,13 +485,13 @@ class ImportExportViewModel(
                 }
             }
 
-            present.forEach { (exportFile, bundleUid) ->
+            present.forEach { [exportFile, bundleUid] ->
                 when (mode) {
                     PatchBundleRepository.ImportMode.Replace -> {
                         // Full per-bundle replace: reset first, then load from backup
                         patchSelectionRepository.import(bundleUid, exportFile.selections)
                         patchOptionsRepository.resetOptionsForPatchBundle(bundleUid)
-                        exportFile.options?.forEach { (packageName, packageOptions) ->
+                        exportFile.options?.forEach { [packageName, packageOptions] ->
                             patchOptionsRepository.importOptionsForBundle(
                                 packageName = packageName,
                                 bundleUid = bundleUid,
@@ -555,14 +505,14 @@ class ImportExportViewModel(
                         )
                     }
                     PatchBundleRepository.ImportMode.Merge -> {
-                        exportFile.selections.forEach { (packageName, patchList) ->
+                        exportFile.selections.forEach { [packageName, patchList] ->
                             patchSelectionRepository.importForPackageAndBundle(
                                 packageName = packageName,
                                 bundleUid = bundleUid,
                                 patches = patchList
                             )
                         }
-                        exportFile.options?.forEach { (packageName, packageOptions) ->
+                        exportFile.options?.forEach { [packageName, packageOptions] ->
                             patchOptionsRepository.importOptionsForBundle(
                                 packageName = packageName,
                                 bundleUid = bundleUid,
@@ -598,8 +548,8 @@ class ImportExportViewModel(
                 StoredSelectionSet(
                     packageName = set.packageName,
                     name = set.name,
-                    patches = sources.associate { (uid, source) -> uid to source.patches },
-                    options = sources.mapNotNull { (uid, source) -> source.options?.let { uid to it } }.toMap()
+                    patches = sources.associate { [uid, source] -> uid to source.patches },
+                    options = sources.mapNotNull { [uid, source] -> source.options?.let { uid to it } }.toMap()
                 )
             )
         }
@@ -659,7 +609,7 @@ class ImportExportViewModel(
             writer.write("Internal   : ${formatBytesForReport(stats.storageAvailable)} free / ${formatBytesForReport(stats.storageTotal)} total\n")
         }
         var sdCardIndex = 1
-        app.externalStorageVolumes().forEach { (isPrimary, root) ->
+        app.externalStorageVolumes().forEach { [isPrimary, root] ->
             if (isPrimary) {
                 writer.write("External   : ${formatBytesForReport(root.freeSpace)} free / ${formatBytesForReport(root.totalSpace)} total\n")
             } else {
@@ -782,6 +732,7 @@ class ImportExportViewModel(
                 stream.use { settingsJson.encodeToStream(exportFile, it) }
             }
             app.toast(app.getString(R.string.settings_system_export_manager_settings_success))
+            _settingsTransferred.emit(Unit)
         }
     }
 

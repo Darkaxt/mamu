@@ -91,7 +91,7 @@ internal fun <T> buildPatchGroups(
     isEnabled: (T) -> Boolean = { false }
 ): List<PatchGroup<T>> {
     val byCategory = patches.groupBy { infoOf(it).category }
-    val (universal, ungrouped) = byCategory[null].orEmpty().partition { infoOf(it).isUniversal }
+    val [universal, ungrouped] = byCategory[null].orEmpty().partition { infoOf(it).isUniversal }
 
     return buildList {
         if (ungrouped.isNotEmpty()) {
@@ -200,7 +200,7 @@ internal fun PatchGroupHeader(
         else -> null
     }
 
-    HomeGlassCategoryRow(
+    GlassCategoryRow(
         title = title,
         titleColor = selectionTone?.accent ?: Color.Unspecified,
         count = pluralStringResource(R.plurals.patch_count, count, count.toString()),

@@ -38,7 +38,7 @@ object Uptodown {
                 val id = row.attr("data-version-id")
                 val base = runCatching { URI(row.attr("data-url")) }.getOrNull()
                 val version = row.selectFirst(".version")?.text() ?: return@mapNotNull null
-                if (!id.matches(Regex("[0-9]+")) || base?.host != URI(url).host || base.scheme != "https" ||
+                if (!id.matches(Regex("[0-9]+")) || base == null || base.host != URI(url).host || base.scheme != "https" ||
                     base.rawUserInfo != null || base.port != -1 || !ApkMirrorSearch.matchesRelease(version, expectedVersion)) return@mapNotNull null
                 RemotePage.Choice(URI(url).resolve("/android/download/$id").toString(), row.text())
             }.distinctBy { it.url }

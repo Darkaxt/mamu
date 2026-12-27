@@ -23,8 +23,8 @@ import app.morphe.manager.R
 import app.morphe.manager.domain.bundles.PatchBundleSource
 import app.morphe.manager.domain.bundles.RemotePatchBundle
 import app.morphe.manager.domain.repository.PatchBundleRepository
-import app.morphe.manager.ui.screen.shared.MessageAction
-import app.morphe.manager.ui.screen.shared.UserMessages
+import app.morphe.manager.notification.MessageAction
+import app.morphe.manager.notification.UserMessages
 import app.morphe.manager.util.LocalNetwork
 import app.morphe.manager.util.openAppDetailsSettings
 import kotlinx.coroutines.Dispatchers

@@ -43,7 +43,7 @@ class OriginalDownloadLookupTest {
                     assertEquals("request.get", request.getString("cmd"))
                     val url = request.getString("url")
                     seen.add(url)
-                    val (status, html) = response(url)
+                    val [status, html] = response(url)
                     val bytes = JSONObject().put("status", "ok").put("solution", JSONObject()
                         .put("status", status).put("url", resolvedUrl(url)).put("userAgent", "fixture browser")
                         .put("contentType", "text/html").put("response", html)).toString().toByteArray()
@@ -110,7 +110,7 @@ class OriginalDownloadLookupTest {
             assertEquals(4, server.seen.size)
             assertEquals(4, server.seen.toSet().size)
         }
-        for ((status, html) in listOf(408 to "<title>Timeout</title>", 200 to "<title>Just a moment...</title><div id='challenge-stage'></div>",
+        for ([status, html] in listOf(408 to "<title>Timeout</title>", 200 to "<title>Just a moment...</title><div id='challenge-stage'></div>",
             200 to "<title>Unexpected markup</title>")) {
             Fixture { status to html }.use { server ->
                 val failure = assertThrows(IOException::class.java) {

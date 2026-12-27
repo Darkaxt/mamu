@@ -18,11 +18,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
+import app.morphe.manager.domain.manager.BackgroundType
+import app.morphe.manager.domain.manager.RandomInterval
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.screen.shared.backgrounds.LocalBackdropInDialog
 import app.morphe.manager.ui.theme.SeasonalEvent
 import app.morphe.manager.ui.theme.backgroundOver
-import app.morphe.manager.ui.viewmodel.RandomInterval
 import java.time.format.DateTimeFormatter
 
 /**

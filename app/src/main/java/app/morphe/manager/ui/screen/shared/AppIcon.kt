@@ -5,11 +5,12 @@
 
 package app.morphe.manager.ui.screen.shared
 
-import android.content.pm.PackageInfo
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.graphics.Matrix
+import android.graphics.Path as AndroidPath
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.InsetDrawable
@@ -29,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -42,35 +42,31 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toDrawable
-import app.morphe.manager.util.AppDataResolver
 // Extended's Play listing icons of supported apps, beside upstream's icon lookup in util
-import app.morphe.manager.network.PlayStoreIcons as PlayListingIcons
+import app.morphe.manager.data.images.PlayStoreIcons
+import app.morphe.manager.domain.apk.AppDataResolver
+import app.morphe.manager.domain.apk.AppDataSource
 import app.morphe.manager.domain.repository.PatchBundleRepository
-import app.morphe.manager.util.AppDataSource
-import app.morphe.manager.util.ResolvedIconSnapshot
-import app.morphe.manager.util.PlayStoreIconData
-import app.morphe.manager.util.PlayStoreIcons
-import app.morphe.manager.util.endEdgeX
-import app.morphe.manager.util.isRtl
-import app.morphe.manager.util.startEdgeX
+import app.morphe.manager.network.PlayStoreIcons as PlayListingIcons
+import app.morphe.manager.domain.apk.ResolvedIconSnapshot
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.decode.DataSource
+import coil.size.Size as CoilSize
 import coil.transform.Transformation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.zhanghai.android.appiconloader.iconloaderlib.BaseIconFactory
 import me.zhanghai.android.appiconloader.iconloaderlib.IconNormalizer
 import org.koin.compose.koinInject
-import android.graphics.Path as AndroidPath
-import coil.size.Size as CoilSize
 
 /**
  * Universal app icon component.
@@ -274,8 +270,10 @@ private fun PlayStoreIcon(
     modifier: Modifier = Modifier,
     fallback: @Composable (loading: Boolean) -> Unit
 ) {
+    val icons: PlayStoreIcons = koinInject()
+
     // Known without a request, so a row scrolled back in does not flash the loading state
-    if (PlayStoreIcons.isUnavailable(packageName)) {
+    if (icons.isUnavailable(packageName)) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) { fallback(false) }
         return
     }
@@ -310,7 +308,7 @@ private fun PlayStoreIcon(
 
 /**
  * Fades an icon in once [painter] has loaded it, over what stands in for it, as
- * [app.morphe.manager.util.RemoteAvatar] fades in an avatar. An icon Coil had in memory shows at
+ * [RemoteAvatar] fades in an avatar. An icon Coil had in memory shows at
  * once. Started over for each [key]. Only for icons from the network: one on the device loads so
  * fast that a fade would just keep its placeholder up longer.
  */

@@ -23,13 +23,16 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.morphe.manager.R
+import app.morphe.manager.domain.apk.exportFileName
 import app.morphe.manager.domain.installer.InstallerManager
+import app.morphe.manager.domain.installer.shareApks
 import app.morphe.manager.domain.links.AppLinksManager
 import app.morphe.manager.domain.links.AppLinksStatus
 import app.morphe.manager.domain.manager.PreferencesManager
 import app.morphe.manager.patcher.patch.installerTypeFor
-import app.morphe.manager.ui.model.RenameWarning
-import app.morphe.manager.ui.model.State
+import app.morphe.manager.ui.model.PatcherErrorInfo
+import app.morphe.manager.domain.selection.RenameWarning
+import app.morphe.manager.patcher.progress.State
 import app.morphe.manager.ui.screen.home.AppLinksDialog
 import app.morphe.manager.ui.screen.patcher.*
 import app.morphe.manager.ui.screen.settings.system.InstallerSelectionDialog
@@ -39,9 +42,6 @@ import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.viewmodel.InstallViewModel
 import app.morphe.manager.ui.viewmodel.PatcherViewModel
 import app.morphe.manager.util.APK_MIMETYPE
-import app.morphe.manager.util.EventEffect
-import app.morphe.manager.util.rememberDocumentSaver
-import app.morphe.manager.util.shareApks
 import app.morphe.patcher.patch.FormFactor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -212,16 +212,13 @@ private fun PatcherScreenContent(
         }
     }
 
-    val patchesProgress = patcherViewModel.patchesProgress
     val unknownErrorText = stringResource(R.string.patcher_unknown_error)
 
     // Monitor for patching errors (not installation errors)
     LaunchedEffect(patcherSucceeded) {
         if (patcherSucceeded == false && !state.hasPatchingError) {
             state.hasPatchingError = true
-            val steps = patcherViewModel.steps
-            val failedStep = steps.firstOrNull { it.state == State.FAILED }
-            state.errorMessage = failedStep?.message.orEmpty()
+            state.errorMessage = patcherViewModel.failureMessage
             state.errorInfo = patcherViewModel.buildErrorInfo()
             state.shownFailure = PatcherFailure.PATCHING
         }
@@ -236,8 +233,6 @@ private fun PatcherScreenContent(
             onBackClick()
         }
     }
-
-    KeepScreenOn(patcherViewModel.isPatching)
 
     val exportApk = rememberDocumentSaver(APK_MIMETYPE, patcherViewModel::export)
 
@@ -572,7 +567,6 @@ private fun PatcherScreenContent(
                     if (useExpertMode) {
                         ExpertPatchingInProgress(
                             progress = { displayProgress.value },
-                            patchesProgress = patchesProgress,
                             patchProgress = patcherViewModel.patchRun,
                             packageName = patcherViewModel.packageName,
                             patcherSucceeded = patcherSucceeded,
@@ -584,7 +578,6 @@ private fun PatcherScreenContent(
                     } else {
                         SimplePatchingInProgress(
                             progress = { displayProgress.value },
-                            patchesProgress = patchesProgress,
                             patchProgress = patcherViewModel.patchRun,
                             showLongStepWarning = showLongStepWarning,
                             onCancelClick = { state.showCancelDialog = true },
@@ -638,7 +631,7 @@ private fun PatcherScreenContent(
                     PatchingFailed(
                         summary = patchedAppSummary,
                         errorMessage = state.errorMessage,
-                        failedPatch = patcherViewModel.patchRun.failedPatch,
+                        failedPatch = patcherViewModel.failedPatch,
                         onHomeClick = onBackClick,
                         onErrorClick = { state.shownFailure = PatcherFailure.PATCHING },
                         warningCount = runReport?.warnings?.size,

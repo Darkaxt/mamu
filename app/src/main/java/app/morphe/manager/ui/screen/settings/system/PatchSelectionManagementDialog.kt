@@ -25,7 +25,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.morphe.manager.R
+import app.morphe.manager.domain.apk.AppDataSource
 import app.morphe.manager.domain.repository.SelectionSetSummary
+import app.morphe.manager.ui.model.CopyTarget
+import app.morphe.manager.ui.model.PatchEntry
+import app.morphe.manager.ui.model.patchEntries
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.viewmodel.ImportExportViewModel
 import app.morphe.manager.ui.viewmodel.SelectionApp
@@ -487,7 +491,7 @@ private fun SelectionList(
             }
 
             if (expanded) {
-                bundleMap.entries.forEachIndexed { index, (bundleUid, patchCount) ->
+                bundleMap.entries.forEachIndexed { index, [bundleUid, patchCount] ->
                     item(key = "$packageName:$bundleUid") {
                         BundleSelectionItem(
                             packageName = packageName,
@@ -845,7 +849,7 @@ private fun DialogHostScope.ConfirmResetPackageBundleDialog(
     var optionsCount by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(packageName, bundleUid) {
-        val (name, _) = settingsViewModel.resolveAppDisplayName(packageName)
+        val [name, _] = settingsViewModel.resolveAppDisplayName(packageName)
         displayName = name
         optionsCount = settingsViewModel.loadOptionsCountForBundle(packageName, bundleUid)
     }
@@ -894,7 +898,7 @@ private fun DialogHostScope.PatchDetailsDialog(
     // A source's own selection is headed as such, a set's by the source each part comes from
     val selectedTitle = stringResource(R.string.settings_system_selected_patches_section)
     val sections = remember(details, bundleNames) {
-        details.orEmpty().map { (bundleUid, loaded) ->
+        details.orEmpty().map { [bundleUid, loaded] ->
             // Options outlive their patch being deselected, so those are listed too, dimmed as not in effect
             val selected = loaded.patchList.toSet()
             DetailsSection(
@@ -1004,13 +1008,6 @@ private sealed interface PatchDetailsTarget {
         override val packageName get() = set.packageName
     }
 }
-
-/** Destination (package + bundle) for a copy-from-another-bundle operation. */
-data class CopyTarget(
-    val packageName: String,
-    val bundleUid: Int,
-    val appDisplayName: String
-)
 
 @Composable
 fun PatchSelectionManagementDialog(

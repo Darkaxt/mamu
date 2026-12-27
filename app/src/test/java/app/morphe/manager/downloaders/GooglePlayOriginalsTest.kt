@@ -81,7 +81,7 @@ class GooglePlayOriginalsTest {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val base = apk(); val split = apk("config.arm64_v8a")
         val requests = AtomicInteger()
-        listOf("base" to base, "split" to split).forEach { (path, bytes) -> server.createContext("/$path") { exchange ->
+        listOf("base" to base, "split" to split).forEach { [path, bytes] -> server.createContext("/$path") { exchange ->
             requests.incrementAndGet(); exchange.sendResponseHeaders(200, bytes.size.toLong())
             exchange.responseBody.use { it.write(bytes) }; exchange.close()
         } }

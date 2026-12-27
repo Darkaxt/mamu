@@ -5,7 +5,11 @@
 
 package app.morphe.manager.ui.screen.home
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import app.morphe.manager.domain.apk.ApkExportData
+import app.morphe.manager.domain.apk.ExportNameFormatter
 import app.morphe.manager.ui.model.AppChangelogRequest
+import app.morphe.manager.ui.model.patchEntries
 import kotlinx.coroutines.launch
 
 import android.content.pm.PackageInfo
@@ -59,18 +63,23 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.morphe.manager.R
 import app.morphe.manager.data.room.apps.installed.*
+import app.morphe.manager.domain.apk.exportFileName
 import app.morphe.manager.domain.bundles.AppVersionStatus
 import app.morphe.manager.domain.bundles.RemotePatchBundle
 import app.morphe.manager.domain.bundles.versionStatus
+import app.morphe.manager.domain.installer.shareApks
 import app.morphe.manager.domain.links.AppLinksStatus
+import app.morphe.manager.domain.selection.appliedPatches
+import app.morphe.manager.notification.UserMessages
 import app.morphe.manager.patcher.patch.PatchInfo
 import app.morphe.manager.patcher.patch.PatchSourceRef
 import app.morphe.manager.patcher.util.NativeLibs
+import app.morphe.manager.ui.model.AppliedPatchBundleUi
 import app.morphe.manager.ui.screen.settings.system.InstallerSelectionDialog
 import app.morphe.manager.ui.screen.settings.system.InstallerUnavailableDialog
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.screen.shared.Animations
-import app.morphe.manager.ui.theme.ThemeTraitsDefaults
+import app.morphe.manager.ui.theme.AppCardColorDefaults
 import app.morphe.manager.ui.viewmodel.HomeViewModel
 import app.morphe.manager.ui.viewmodel.InstallViewModel
 import app.morphe.manager.ui.viewmodel.InstalledAppInfoViewModel
@@ -84,40 +93,6 @@ import java.io.File
 import compose.icons.FontAwesomeIcons
 import compose.icons.fontawesomeicons.Brands
 import compose.icons.fontawesomeicons.brands.GooglePlay
-
-data class AppliedPatchBundleUi(
-    val uid: Int,
-    val title: String,
-    val version: String?,
-    val patchInfos: List<PatchInfo>,
-    val fallbackNames: List<String>,
-    val bundleAvailable: Boolean
-)
-
-/** How a bundle that patched an app is named and versioned in its information dialog. */
-data class AppliedBundleAttribution(
-    val title: String,
-    val version: String?
-)
-
-/**
- * Describes the bundle from the live source first, then from what patching recorded.
- * An internal uid is never part of the answer, so a deleted source reads as one.
- */
-fun resolveAppliedBundleAttribution(
-    sourceTitle: String?,
-    bundleName: String?,
-    bundleVersion: String?,
-    recorded: SelectionPayload.BundleSelection?,
-    fallbackTitle: String
-): AppliedBundleAttribution = AppliedBundleAttribution(
-    title = sourceTitle?.takeUnless { it.isBlank() }
-        ?: bundleName?.takeUnless { it.isBlank() }
-        ?: recorded?.bundleName?.takeUnless { it.isBlank() }
-        ?: fallbackTitle,
-    version = recorded?.bundleVersion?.takeUnless { it.isBlank() }
-        ?: bundleVersion?.takeUnless { it.isBlank() }
-)
 
 /**
  * Dialog for installed app info and actions.
@@ -196,9 +171,8 @@ fun InstalledAppInfoDialog(
     // source, a disabled one included, so the app keeps its color with nothing left to patch it.
     // originalPackageName needed because metadata is keyed by original pkg, not patched.
     val bundleAppMetadata by homeViewModel.bundleAppMetadataFlow.collectAsStateWithLifecycle()
-    val appAccentColor = rememberAppColor(viewModel.installedApp?.originalPackageName ?: packageName)
+    val infoAccentColor = rememberAppColor(viewModel.installedApp?.originalPackageName ?: packageName)
         ?: AppCardColorDefaults.defaultDownloadColor
-    val infoAccentColor = ThemeTraitsDefaults.accentColor(appAccentColor)
 
     // Dialog states
     val showUninstallConfirm = remember { mutableStateOf(false) }
@@ -385,7 +359,7 @@ fun InstalledAppInfoDialog(
             AppliedPatchesDialog(
                 appLabel = appLabel,
                 appInfo = appInfo,
-                accentColor = appAccentColor,
+                accentColor = infoAccentColor,
                 packageName = installedApp?.originalPackageName ?: packageName,
                 bundles = appliedBundles,
                 settingsViewModel = settingsViewModel,
@@ -398,7 +372,7 @@ fun InstalledAppInfoDialog(
             AppLinksDialog(
                 appLabel = appLabel,
                 appInfo = appInfo,
-                accentColor = appAccentColor,
+                accentColor = infoAccentColor,
                 packageName = installedApp?.currentPackageName ?: packageName,
                 status = appLinksStatus,
                 onRefresh = viewModel::refreshAppLinks,
@@ -553,14 +527,14 @@ fun InstalledAppInfoDialog(
             // What the install is, then when it was made. The clone chip sits between them: it
             // qualifies the install the same way its type does, rather than dating it
             val installBadges = buildList {
-                add(installedApp.installType.badge.let { (icon, label) -> icon to stringResource(label) })
+                add(installedApp.installType.badge.let { [icon, label] -> icon to stringResource(label) })
                 if (installedApp.isClone) {
                     add(Icons.Outlined.ContentCopy to stringResource(R.string.clone))
                 }
                 relativeTime?.let { add(Icons.Outlined.Schedule to it) }
             }
             val badges = @Composable {
-                installBadges.forEach { (icon, label) ->
+                installBadges.forEach { [icon, label] ->
                     AppAccentBadge(text = label, accentColor = infoAccentColor, icon = icon)
                 }
             }
@@ -1075,7 +1049,7 @@ private fun VersionTransition(
     @StringRes readOutRes: Int,
     modifier: Modifier = Modifier
 ) {
-    val (from, to) = versions
+    val [from, to] = versions
     val rtl = isRtl()
     // Points the way the language runs, so the move reads forwards in Arabic and Hebrew too
     val arrow = if (rtl) "←" else "→"
@@ -1829,6 +1803,8 @@ private fun AppliedPatchesDialog(
     }
 
     val patchCount = bundles.sumOf { it.patchInfos.size + it.fallbackNames.size }
+    // The source whose tab is open, null for all of them
+    var openSourceUid by rememberSaveable { mutableStateOf<Int?>(null) }
     // Options are stored under the selection key, which is suffixed on duplicate names
     val entriesByBundle = remember(bundles, bundleOptionsMap) {
         bundles.map { bundle ->
@@ -1865,7 +1841,7 @@ private fun AppliedPatchesDialog(
                     copyToClipboard(
                         patchListText(
                             title = appLabel,
-                            lists = entriesByBundle.map { (bundle, entries) ->
+                            lists = entriesByBundle.map { [bundle, entries] ->
                                 listOfNotNull(bundle.title, bundle.version).joinToString(" ") to entries
                             }
                         )
@@ -1875,7 +1851,27 @@ private fun AppliedPatchesDialog(
         )
     ) {
         val multipleSources = bundles.size > 1
-        entriesByBundle.forEach { (bundle, entries) ->
+        if (multipleSources) SourceTabRow(
+            selectedTabIndex = 1 + bundles.indexOfFirst { it.uid == openSourceUid }
+        ) {
+            SourceTab(
+                source = null,
+                name = stringResource(R.string.all),
+                detail = pluralStringResource(R.plurals.patch_count, patchCount, patchCount.toString()),
+                selected = openSourceUid == null,
+                onClick = { openSourceUid = null }
+            )
+            entriesByBundle.forEach { [bundle, entries] ->
+                SourceTab(
+                    source = sourcesByUid[bundle.uid],
+                    name = bundle.title,
+                    detail = pluralStringResource(R.plurals.patch_count, entries.size, entries.size.toString()),
+                    selected = openSourceUid == bundle.uid,
+                    onClick = { openSourceUid = bundle.uid }
+                )
+            }
+        }
+        entriesByBundle.filter { (bundle) -> openSourceUid == null || bundle.uid == openSourceUid }.forEach { [bundle, entries] ->
             // A lone source's count is already in the dialog header
             val source = sourcesByUid[bundle.uid]
             LabeledSection(

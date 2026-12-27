@@ -38,7 +38,6 @@ import app.morphe.manager.util.MANAGER_REPO_URL
 import app.morphe.manager.util.formatMegabytes
 import app.morphe.manager.util.isolateLtr
 import app.morphe.manager.util.releasePageUrl
-import app.morphe.manager.util.rememberSourceAccent
 import app.morphe.manager.util.simpleMessage
 import app.morphe.manager.util.withVersionPrefix
 import kotlinx.coroutines.delay

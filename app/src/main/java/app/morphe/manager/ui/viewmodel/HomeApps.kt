@@ -5,13 +5,7 @@
 
 package app.morphe.manager.ui.viewmodel
 
-import android.app.Application
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageInfo
-import androidx.core.content.ContextCompat
 import app.morphe.manager.data.platform.Filesystem
 import app.morphe.manager.data.room.apps.installed.InstallType
 import app.morphe.manager.data.room.apps.installed.InstalledApp
@@ -22,15 +16,17 @@ import app.morphe.manager.domain.bundles.PatchBundleSource.Extensions.avatarUrls
 import app.morphe.manager.domain.manager.*
 import app.morphe.manager.domain.repository.*
 import app.morphe.manager.domain.repository.PatchBundleRepository.Companion.DEFAULT_SOURCE_UID
-import app.morphe.manager.patcher.patch.ApkFormFactorResolver
+import app.morphe.manager.domain.selection.bundleVersions
 import app.morphe.manager.patcher.patch.BundleAppMetadata
 import app.morphe.manager.patcher.patch.PatchBundleInfo
 import app.morphe.manager.ui.model.*
 import app.morphe.manager.ui.model.AppChangelogRequest
 import app.morphe.manager.ui.model.BundleChangelogRequest
+import app.morphe.manager.ui.theme.AppCardColorDefaults
+import app.morphe.manager.ui.theme.gradientColors
 import app.morphe.manager.util.*
 import app.morphe.manager.network.PlayStoreIcons
-import app.morphe.manager.ui.screen.home.HomeAppFilterMode
+import app.morphe.manager.ui.model.HomeAppFilterMode
 import app.morphe.patcher.patch.AppTarget
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -64,7 +60,7 @@ data class HomeAppState(
     val visible: List<HomeAppItem>,
     val hidden: List<HomeAppItem>,
     val sortMode: HomeAppSortMode,
-    val categoryState: HomeAppCategoryState,
+    val categoryState: CategoryState,
     val categoryViewMode: HomeAppCategoryViewMode,
     val showCategoryViewSwitcher: Boolean,
     val sourceGroups: List<HomeAppSourceGroup>
@@ -125,7 +121,7 @@ internal fun cachedHomeCardsUntilLive(cached: Flow<HomeCards?>, fresh: Flow<Home
 }
 
 private data class HomeCategoryPrefs(
-    val categoryState: HomeAppCategoryState,
+    val categoryState: CategoryState,
     val categoryViewMode: HomeAppCategoryViewMode,
     val showCategoryViewSwitcher: Boolean,
     val expandedSourceGroups: Set<Int>
@@ -138,11 +134,10 @@ private data class LibraryInputs(val state: HomeAppState?, val listings: Map<Str
  * The home screen's app list: the cards built from the bundles, the records and the device,
  * the verdicts on tracked installs behind them, and the preferences arranging them.
  *
- * Owned by [HomeViewModel], which runs it in its own scope and closes it with itself.
+ * Owned by [HomeViewModel], which runs it in its own scope.
  */
 class HomeApps(
     private val scope: CoroutineScope,
-    private val app: Application,
     private val patchBundleRepository: PatchBundleRepository,
     private val installedAppRepository: InstalledAppRepository,
     private val originalApkRepository: OriginalApkRepository,
@@ -156,6 +151,9 @@ class HomeApps(
     private val localApkSources: LocalApkSources,
     private val playStoreIcons: PlayStoreIcons
 ) {
+    /** Changes the user's own categories, whose items are the ids of the cards. */
+    val categories = CategoryActions<String>(homeAppButtonPrefs.categories) { it }
+
     // Updates available for installed apps, one for each source that moved on since the app was
     // patched, null until the first check lands
     private val _appUpdatesAvailable = MutableStateFlow<Map<String, List<AppPatchUpdate>>?>(null)
@@ -272,17 +270,6 @@ class HomeApps(
     private var trackedPackageNames: Set<String> = emptySet()
     private val pendingPackageChanges = MutableStateFlow<Set<String>>(emptySet())
 
-    private val packageChangeReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            val packageName = intent?.data?.schemeSpecificPart ?: return
-            if (packageName !in trackedPackageNames) return
-            // Stop presenting the previous verdict immediately, but keep the expensive refresh
-            // debounced until the package manager finishes its add/remove/replace broadcast burst.
-            markTrackedPackagesPending(setOf(packageName), invalidateCache = false)
-            pendingPackageChanges.update { it + packageName }
-        }
-    }
-
     private fun trackedCurrentPackages(observedPackages: Set<String>): Set<String> {
         val matches = activeTrackedApps.values.asSequence()
             .filter {
@@ -310,12 +297,21 @@ class HomeApps(
     private fun bumpTrackedInspection(packageName: String): Long =
         trackedInspectionGenerations.merge(packageName, 1L, Long::plus)!!
 
+    private fun observePackageChanges() = scope.launch {
+        pm.packageChanges.filter { it in trackedPackageNames }.collect { packageName ->
+            // Stop presenting the previous verdict immediately, but keep the expensive refresh
+            // debounced until the package manager finishes its add/remove/replace broadcast burst.
+            markTrackedPackagesPending(setOf(packageName), invalidateCache = false)
+            pendingPackageChanges.update { it + packageName }
+        }
+    }
+
     /**
      * Coalesces package broadcasts before rebuilding the home state.
      * A store updating apps in the background emits add, remove and replace in bursts, and every
      * one of them would otherwise re-inspect every tracked app.
      */
-    private fun observePackageChanges() = scope.launch {
+    private fun refreshPendingPackages() = scope.launch {
         pendingPackageChanges
             .filter { it.isNotEmpty() }
             .collectLatest { pending ->
@@ -359,7 +355,7 @@ class HomeApps(
             .distinctUntilChanged()
         val bundleSignatures = patchBundleRepository.appMetadata
             .map { metadata ->
-                metadata.mapValues { (_, appMetadata) -> appMetadata.signatures.orEmpty().toSet() }
+                metadata.mapValues { [_, appMetadata] -> appMetadata.signatures.orEmpty().toSet() }
             }
             .distinctUntilChanged()
 
@@ -396,7 +392,7 @@ class HomeApps(
             // A changed or removed database record is pending until its matching result arrives;
             // never keep presenting a snapshot produced for the previous record.
             _trackedSnapshots.update { snapshots ->
-                snapshots.filter { (packageName, entry) ->
+                snapshots.filter { [packageName, entry] ->
                     appsByPackage[packageName] == entry.app
                 }
             }
@@ -435,7 +431,7 @@ class HomeApps(
             .stateIn(scope, SharingStarted.Eagerly, false)
 
     private val _homeCategoryPrefsFlow = combine(
-        homeAppButtonPrefs.categoryState,
+        homeAppButtonPrefs.categories.state,
         homeAppButtonPrefs.categoryViewMode,
         homeAppButtonPrefs.showCategoryViewSwitcher,
         homeAppButtonPrefs.expandedSourceGroups,
@@ -543,7 +539,7 @@ class HomeApps(
         },
         appUpdatesAvailable,
         appStateSignal,
-    ) { bundle, prefs, installedApps, updates, (_, trackedSnapshots) ->
+    ) { bundle, prefs, installedApps, updates, [_, trackedSnapshots] ->
         HomeInputs(bundle, prefs, installedApps, updates, trackedSnapshots)
     }
         // Inputs arriving mid-build are coalesced, only the newest one is built
@@ -641,14 +637,14 @@ class HomeApps(
 
     /** A coherent live snapshot. Cached startup has its own independent publication path. */
     private suspend fun buildHomeCards(inputs: HomeInputs): HomeCards? {
-        val (homeBundle, homePrefs, installedApps, updatesMap, trackedSnapshots) = inputs
-        val (bundleState, compatibleVersions, ignoredVersions, keptFrom, patchedFrom) = homeBundle
+        val [homeBundle, homePrefs, installedApps, updatesMap, trackedSnapshots] = inputs
+        val [bundleState, compatibleVersions, ignoredVersions, keptFrom, patchedFrom] = homeBundle
         val ready = bundleState as? PatchBundleRepository.BundleState.Ready
             ?: return null
 
-        val enabledInfo = ready.info.filter { (_, info) -> info.enabled }
-        val (metadata, allMetadata) = homeMetadataFor(ready.info, enabledInfo)
-        val appsBySource = enabledInfo.mapValues { (_, info) -> info.appsBrought(keptFrom) }
+        val enabledInfo = ready.info.filter { [_, info] -> info.enabled }
+        val [metadata, allMetadata] = homeMetadataFor(ready.info, enabledInfo)
+        val appsBySource = enabledInfo.mapValues { [_, info] -> info.appsBrought(keptFrom) }
         val packages = appsBySource.values.flatMapTo(mutableSetOf()) { it }
         val sourceGroups = buildHomeAppSourceGroups(
             enabledInfo = enabledInfo,
@@ -926,29 +922,12 @@ class HomeApps(
         }.stateIn(scope, SharingStarted.Eagerly, false)
 
     init {
-        ContextCompat.registerReceiver(
-            app,
-            packageChangeReceiver,
-            IntentFilter().apply {
-                addAction(Intent.ACTION_PACKAGE_ADDED)
-                addAction(Intent.ACTION_PACKAGE_REMOVED)
-                addAction(Intent.ACTION_PACKAGE_REPLACED)
-                addDataScheme("package")
-            },
-            // Only the system can send these protected broadcasts, so the receiver never has to
-            // be reachable by other apps.
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
         observePackageChanges()
+        refreshPendingPackages()
         observeSavedPatchedApkChanges()
         observeTrackedApps()
         observeInstalledAppUpdates()
         observeStoreListings()
-    }
-
-    /** Stops listening for package changes. */
-    fun close() {
-        runCatching { app.unregisterReceiver(packageChangeReceiver) }
     }
 
     /** Rebuilds every card from scratch, after the sources were refreshed. */
@@ -992,31 +971,8 @@ class HomeApps(
         homeAppButtonPrefs.setCategoryViewMode(viewMode)
     }
 
-    fun createAppCategory(name: String): String =
-        homeAppButtonPrefs.createCategory(name)
-
-    fun renameAppCategory(categoryId: String, name: String) {
-        homeAppButtonPrefs.renameCategory(categoryId, name)
-    }
-
-    fun deleteAppCategory(categoryId: String) {
-        homeAppButtonPrefs.deleteCategory(categoryId)
-    }
-
-    fun saveAppCategoryOrder(categoryIds: List<String>) {
-        homeAppButtonPrefs.saveCategoryOrder(categoryIds)
-    }
-
-    fun toggleAppCategoryCollapsed(categoryId: String?) {
-        homeAppButtonPrefs.toggleCategoryCollapsed(categoryId)
-    }
-
     fun toggleAppSourceGroupCollapsed(sourceUid: Int) {
         homeAppButtonPrefs.toggleSourceGroupCollapsed(sourceUid)
-    }
-
-    fun assignAppsToCategory(packageNames: Set<String>, categoryId: String?) {
-        homeAppButtonPrefs.assignToCategory(packageNames, categoryId)
     }
 
     /**
@@ -1049,14 +1005,14 @@ class HomeApps(
                 // ended: one that failed for some sources still applied the others. Never mid-update
                 // (None), to avoid checking against incomplete bundle data.
                 val updateCompleted = progress == null ||
-                        progress.result != PatchBundleRepository.BundleUpdateResult.None
+                        progress.result != BundleUpdateResult.None
                 Triple(installedApps, sources, updateCompleted)
             }
-                .filter { (installedApps, sources, updateCompleted) ->
+                .filter { [installedApps, sources, updateCompleted] ->
                     installedApps.isNotEmpty() && sources.isNotEmpty() && updateCompleted
                 }
                 .conflate() // drop intermediate emissions, process only the latest
-                .collect { (installedApps, _, _) ->
+                .collect { [installedApps, _, _] ->
                     checkInstalledAppsForUpdates(installedApps)
                 }
         }
@@ -1114,7 +1070,7 @@ class HomeApps(
             val appNames = resolveChangelogNames(app.originalPackageName)
 
             // Every bundle used for this app that has been updated
-            val appUpdates = storedVersions.mapNotNull { (bundleUid, storedVersion) ->
+            val appUpdates = storedVersions.mapNotNull { [bundleUid, storedVersion] ->
                 val currentVersion = currentVersionByUid[bundleUid] ?: return@mapNotNull null
                 if (!isNewerVersion(storedVersion, currentVersion)) return@mapNotNull null
 

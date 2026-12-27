@@ -25,10 +25,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
 import app.morphe.manager.ui.screen.shared.colorpicker.*
-import app.morphe.manager.util.contrastingContent
-import app.morphe.manager.util.toColorOrNull
-import app.morphe.manager.util.toHexString
-import app.morphe.manager.util.toHsv
+import app.morphe.manager.ui.theme.toColorOrNull
+import app.morphe.manager.ui.theme.toHexString
+import app.morphe.manager.ui.theme.toHsv
+import app.morphe.manager.ui.theme.contrastingContent
 
 /**
  * Switch offered above the picker controls for colors that can follow a value computed elsewhere.
@@ -138,7 +138,7 @@ fun ColorPickerDialog(
                     colors = presets,
                     selected = hsv.color,
                     onSelect = { preset ->
-                        val (hue, saturation, value) = preset.toHsv()
+                        val [hue, saturation, value] = preset.toHsv()
                         moveTo(HsvColor(hue, saturation, value))
                     }
                 )
@@ -155,7 +155,7 @@ fun ColorPickerDialog(
                     if (parsed != null) {
                         // A gray types as hue 0, which would swing the panel back to red, so a
                         // color that carries no hue of its own keeps the one already on screen
-                        val (hue, saturation, value) = parsed.toHsv()
+                        val [hue, saturation, value] = parsed.toHsv()
                         hsv = HsvColor(if (saturation == 0f) hsv.hue else hue, saturation, value)
                         isHexError = false
                     } else {

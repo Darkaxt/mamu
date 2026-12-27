@@ -54,8 +54,7 @@ import app.morphe.manager.R
 import app.morphe.manager.ui.screen.shared.Defaults.MinTouchTarget
 import app.morphe.manager.ui.screen.shared.Defaults.TallTouchTarget
 import app.morphe.manager.ui.theme.ThemeTraitsDefaults
-import app.morphe.manager.util.isRtl
-import app.morphe.manager.util.readableOn
+import app.morphe.manager.ui.theme.readableOn
 
 // Constants
 object Defaults {

@@ -21,6 +21,11 @@ import app.morphe.manager.R
 import app.morphe.manager.data.platform.Filesystem
 import app.morphe.manager.data.platform.NetworkInfo
 import app.morphe.manager.domain.apk.*
+import app.morphe.manager.domain.selection.KnownPatchFailures
+import app.morphe.manager.domain.selection.PatchReleaseAgeWarning
+import app.morphe.manager.domain.selection.selectedPatchReleaseAgeWarnings
+import app.morphe.manager.domain.selection.withoutAgeWarnings
+import app.morphe.manager.domain.selection.withoutKnownFailures
 import app.morphe.manager.downloaders.ApkPublications
 import app.morphe.manager.domain.batch.BatchPatchCoordinator
 import app.morphe.manager.domain.selection.mergeNewlyAdded
@@ -31,6 +36,14 @@ import app.morphe.manager.domain.installer.InstallerFileProvider
 import app.morphe.manager.domain.installer.RootInstaller
 import app.morphe.manager.domain.manager.*
 import app.morphe.manager.domain.repository.*
+import app.morphe.manager.domain.selection.PatchSelectionUtils.restrictTo
+import app.morphe.manager.domain.selection.PatchSelectionUtils.sanitizeForPatcher
+import app.morphe.manager.domain.selection.appliedPatches
+import app.morphe.manager.domain.selection.configurationKey
+import app.morphe.manager.domain.selection.patchDeclaresPackageName
+import app.morphe.manager.domain.selection.pendingConfigurationKey
+import app.morphe.manager.domain.selection.selectsRename
+import app.morphe.manager.notification.UserMessages
 import app.morphe.manager.patcher.patch.*
 import app.morphe.manager.patcher.patch.PatchBundleInfo.Extensions.toPatchSelection
 import app.morphe.manager.patcher.split.SplitApkInspector
@@ -39,11 +52,9 @@ import app.morphe.patcher.apk.SplitArchive
 import app.morphe.manager.ui.model.*
 import app.morphe.manager.ui.model.navigation.Patcher
 import app.morphe.manager.util.*
-import app.morphe.manager.util.PatchSelectionUtils.applyAvailability
-import app.morphe.manager.util.PatchSelectionUtils.restrictTo
-import app.morphe.manager.util.PatchSelectionUtils.sanitizeForPatcher
-import app.morphe.manager.util.PatchSelectionUtils.validatePatchOptions
-import app.morphe.manager.util.PatchSelectionUtils.validatePatchSelection
+import app.morphe.manager.domain.selection.PatchSelectionUtils.applyAvailability
+import app.morphe.manager.domain.selection.PatchSelectionUtils.validatePatchOptions
+import app.morphe.manager.domain.selection.PatchSelectionUtils.validatePatchSelection
 import app.morphe.patcher.patch.ApkArchitecture
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.InstallerType
@@ -258,7 +269,7 @@ class PatchFlow(
      */
     fun proceedWithSelectedBundle(bundleUid: Int, rememberChoice: Boolean = false) {
         val packageName = pendingPackageName ?: return
-        val offeredUids = simpleBundleSelectCandidates.mapTo(mutableSetOf()) { (bundle, _) -> bundle.uid }
+        val offeredUids = simpleBundleSelectCandidates.mapTo(mutableSetOf()) { [bundle, _] -> bundle.uid }
         showSimpleBundleSelectDialog = false
         simpleBundleSelectApp = null
         simpleBundleSelectCandidates = emptyList()
@@ -667,7 +678,7 @@ class PatchFlow(
                         .mapTo(mutableSetOf()) { it.name }
                     bundle to patchNames
                 }
-                .filter { (_, patches) -> patches.isNotEmpty() }
+                .filter { [_, patches] -> patches.isNotEmpty() }
                 .sortedWith(compareBy(patchSourceDisplayOrder(packageName, pendingRecommendedVersion?.version)) { it.first })
 
             if (candidates.size > 1) {
@@ -1341,17 +1352,21 @@ class PatchFlow(
             }) {
             // Expert Mode: Load saved selections and options only for current bundles
             val currentBundleUids = availableBundles.map { it.uid }.toSet()
+            // Simple mode opens this panel too, over a patch that failed before. What is saved
+            // belongs to expert mode, so it starts from the defaults and its own options instead
+            val expertMode = isExpertMode()
 
             // Load selections
-            val savedSelections = withContext(Dispatchers.IO) {
+            val savedSelections = if (expertMode) withContext(Dispatchers.IO) {
                 patchSelectionRepository.getAllSelectionsForPackage(configurationKey)
                     .filterKeys { it in currentBundleUids }
-            }
+            } else emptyMap()
 
             // Load options
             val savedOptions = withContext(Dispatchers.IO) {
-                optionsRepository.getAllOptionsForPackage(configurationKey, bundlesMap)
+                if (expertMode) optionsRepository.getAllOptionsForPackage(configurationKey, bundlesMap)
                     .filterKeys { it in currentBundleUids }
+                else patchOptionsPrefs.exportPatchOptions(selectedApp.packageName)
             }
 
             // Saved patches the sources stopped carrying, listed read-only in the panel
@@ -1423,7 +1438,7 @@ class PatchFlow(
             val validatedOptions = validatePatchOptions(savedOptions, bundlesMap)
 
             // Save validated options if anything changed
-            if (validatedOptions != savedOptions) {
+            if (expertMode && validatedOptions != savedOptions) {
                 withContext(Dispatchers.IO) {
                     optionsRepository.saveOptions(configurationKey, validatedOptions)
                 }
@@ -1448,7 +1463,7 @@ class PatchFlow(
                         .mapTo(mutableSetOf()) { it.name }
                     bundle to patchNames
                 }
-                .filter { (_, patches) -> patches.isNotEmpty() }
+                .filter { [_, patches] -> patches.isNotEmpty() }
                 .sortedWith(compareBy(patchSourceDisplayOrder(selectedApp.packageName, selectedApp.version)) { it.first })
 
             if (bundleWithPatches.isEmpty()) {
@@ -1456,23 +1471,10 @@ class PatchFlow(
                 // This is the case for third-party bundles where all universal patches
                 // ship with use=false and require explicit user configuration.
                 // Fall through to expert mode so the user can select and configure patches.
-                // Hidden sources are read here too, for the same reason the expert branch reads
-                // them: the dialog can offer one back, and it has to have something to offer
-                val currentBundleUids = availableBundles.map { it.uid }.toSet()
-
-                val savedSelections = withContext(Dispatchers.IO) {
-                    patchSelectionRepository.getAllSelectionsForPackage(configurationKey)
-                        .filterKeys { it in currentBundleUids }
-                }
-                val savedOptions = withContext(Dispatchers.IO) {
-                    optionsRepository.getAllOptionsForPackage(configurationKey, bundlesMap)
-                        .filterKeys { it in currentBundleUids }
-                }
-
+                // What is saved belongs to expert mode, so the selection opens with nothing picked
                 selection.configurationKey = configurationKey
-            selection.open(selectedApp, availableBundles, mutedSources, globalHidden,
-                    savedSelections.applyInstallerRules().withoutKnownFailures(failureContext, knownPatchFailures.records.value),
-                    savedOptions, emptyMap(), currentInstallerType, currentApkArchitecture,
+                selection.open(selectedApp, availableBundles, mutedSources, globalHidden,
+                    emptyMap(), emptyMap(), emptyMap(), currentInstallerType, currentApkArchitecture,
                     allowIncompatible, failureContext)
                 showExpertModeDialog = true
                 return
@@ -1510,7 +1512,7 @@ class PatchFlow(
 
             // Only one bundle has patches - use it directly (no prompt needed)
             val patches = bundleWithPatches
-                .associate { (bundle, patches) -> bundle.uid to patches }
+                .associate { [bundle, patches] -> bundle.uid to patches }
                 .applyInstallerRules()
 
             val options = withContext(Dispatchers.IO) { patchOptionsPrefs.exportPatchOptions(selectedApp.packageName) }
@@ -1716,7 +1718,9 @@ class PatchFlow(
 
             showExpertModeDialog = false
 
-            withContext(Dispatchers.IO) {
+            // Simple mode opens the dialog without what is saved, and would replace it with the
+            // few patches picked there
+            if (isExpertMode()) withContext(Dispatchers.IO) {
                 // Saved before patching runs so a long selection survives a failed run. It lands
                 // on the install being rebuilt, and follows it from there if patching renames it
                 val configurationKey = configurationKeyFor(selectedApp.packageName)
@@ -1938,7 +1942,7 @@ class PatchFlow(
             }
 
             // A split archive is read through its base module, deleted after the call, so the icon is read in it
-            val (packageInfo, icon, patched, label) = SplitApkInspector.withRepresentativeApk(
+            val [packageInfo, icon, patched, label] = SplitApkInspector.withRepresentativeApk(
                 source = tempFile,
                 workspace = filesystem.uiTempDir
             ) { apk ->

@@ -34,14 +34,16 @@ import app.morphe.manager.R
 import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.domain.repository.SourceMuteRepository
 import app.morphe.manager.domain.repository.appsToKeepFrom
+import app.morphe.manager.notification.UserMessages
 import app.morphe.manager.patcher.patch.PatchInfo
 import app.morphe.manager.patcher.patch.appSpecificPatches
 import app.morphe.manager.patcher.patch.customPatchCount
 import app.morphe.manager.patcher.patch.patchSourceDisplayOrder
+import app.morphe.manager.ui.theme.gradientColors
 import app.morphe.patcher.patch.compareVersions
-import app.morphe.manager.patcher.patch.appColorFor
 import app.morphe.manager.ui.model.HomeAppItem
 import app.morphe.manager.ui.screen.shared.*
+import app.morphe.manager.ui.theme.appColorFor
 import app.morphe.manager.util.toast
 import app.morphe.manager.util.withToast
 import kotlinx.coroutines.launch
@@ -94,8 +96,8 @@ fun AppPatchesDialog(
             .sortedWith(
                 patchSourceDisplayOrder(item.packageName, selectedVersion) { it.value }
             )
-            .map { (uid, patches) ->
-                val (specific, universal) = patches.partition { patch ->
+            .map { [uid, patches] ->
+                val [specific, universal] = patches.partition { patch ->
                     patch.compatiblePackages.orEmpty().any { it.packageName == item.packageName }
                 }
                 val differentVersion = specific.isNotEmpty() && selectedVersion != null &&
@@ -151,6 +153,7 @@ fun AppPatchesDialog(
             pluralStringResource(R.plurals.patch_count, patchCount, patchCount.toString())).joinToString(" · "),
         sections = sections,
         isLoading = isLoading,
+        sources = sourcesByUid.mapKeys { [uid, _] -> uid.toString() },
         saveStateKey = "app_patches_${item.id}",
         onDismiss = onDismiss,
         accentColor = brandColor,
@@ -438,7 +441,7 @@ fun AppPatchSourcesDialog(
     // carrying it reaches every one of them
     val coveredBy: Map<String, Set<Int>> = remember(bundleInfo, packages) {
         packages.associateWith { packageName ->
-            bundleInfo.entries.mapNotNullTo(mutableSetOf()) { (uid, info) ->
+            bundleInfo.entries.mapNotNullTo(mutableSetOf()) { [uid, info] ->
                 uid.takeIf {
                     info.patches.any { patch ->
                         patch.isUniversal ||
@@ -497,7 +500,7 @@ fun AppPatchSourcesDialog(
         ) {
             itemsIndexed(items = rows, key = { _, row -> row.uid }) { index, row ->
                 val segment = ListSegment.of(index, rows.size)
-                val (uid, title, held, reaches) = row
+                val [uid, title, held, reaches] = row
                 // Worn the way the source list wears it, so a source reads as the same one there
                 val accentColor = sourcesByUid[uid]?.let { rememberBundleAccent(it) }
                 val state = when (held) {

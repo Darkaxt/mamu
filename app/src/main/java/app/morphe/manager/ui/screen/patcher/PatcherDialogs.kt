@@ -41,12 +41,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.morphe.manager.BuildConfig
 import app.morphe.manager.R
-import app.morphe.manager.ui.model.RenameWarning
+import app.morphe.manager.domain.selection.RenameWarning
+import app.morphe.manager.patcher.patch.PathValidationResult
+import app.morphe.manager.ui.model.PatcherErrorInfo
 import app.morphe.manager.ui.screen.home.ManagerChangelogDialog
 import app.morphe.manager.ui.screen.shared.*
-import app.morphe.manager.util.PathValidationResult
 import app.morphe.manager.util.deviceStats
-import app.morphe.manager.util.htmlAnnotatedString
+import app.morphe.manager.ui.screen.shared.htmlAnnotatedString
 import app.morphe.manager.util.requestIgnoreBatteryOptimizations
 import app.morphe.patcher.currentPatcherVersion
 
@@ -441,7 +442,7 @@ fun PatcherErrorDialog(
     // The log alone rarely identifies a failure, so the clipboard carries the diagnostics too
     val report = remember(diagnostics, errorMessage) {
         buildString {
-            diagnostics.flatten().forEach { (label, value) -> appendLine("$label: $value") }
+            diagnostics.flatten().forEach { [label, value] -> appendLine("$label: $value") }
             appendLine()
             append(errorMessage)
         }
@@ -527,7 +528,7 @@ private fun DiagnosticsContent(sections: List<List<Pair<String, String>>>) {
 
     BoxWithConstraints {
         val labelWidth = remember(sections, textStyle, density, maxWidth) {
-            val widest = sections.flatten().maxOfOrNull { (label, _) ->
+            val widest = sections.flatten().maxOfOrNull { [label, _] ->
                 measurer.measure(label, textStyle).size.width
             } ?: 0
             val available = maxWidth - Defaults.ContentPadding * 2 - Defaults.ContentPaddingSmall
@@ -542,7 +543,7 @@ private fun DiagnosticsContent(sections: List<List<Pair<String, String>>>) {
             sections.forEachIndexed { index, section ->
                 if (index > 0) SettingsDivider()
 
-                section.forEach { (label, value) ->
+                section.forEach { [label, value] ->
                     ErrorInfoRow(
                         label = label,
                         value = value,

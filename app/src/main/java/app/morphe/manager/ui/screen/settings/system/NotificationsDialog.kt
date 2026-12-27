@@ -40,13 +40,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import app.morphe.manager.R
+import app.morphe.manager.domain.manager.ScheduleInterval
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.viewmodel.SettingsViewModel
 import app.morphe.manager.util.displayName
 import app.morphe.manager.util.openAppNotificationSettings
-import app.morphe.manager.util.rememberAdaptiveFilePicker
-import app.morphe.manager.util.tryLaunch
-import app.morphe.manager.worker.ScheduleInterval
 import kotlin.math.roundToInt
 
 /**

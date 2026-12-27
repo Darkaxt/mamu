@@ -38,11 +38,16 @@ import app.morphe.manager.data.room.apps.installed.InstallType
 import app.morphe.manager.data.room.apps.installed.InstalledApp
 import app.morphe.manager.data.room.apps.installed.supportsMount
 import app.morphe.manager.data.room.apps.original.OriginalApk
+import app.morphe.manager.domain.apk.AppDataResolver
+import app.morphe.manager.domain.apk.AppDataSource
 import app.morphe.manager.domain.apk.InstalledPatchState
 import app.morphe.manager.domain.apk.LocalApkSources
+import app.morphe.manager.domain.apk.PM
+import app.morphe.manager.domain.apk.ResolverRecords
 import app.morphe.manager.domain.installer.InstallerFileProvider
 import app.morphe.manager.domain.installer.InstallerManager
 import app.morphe.manager.domain.installer.UninstallCancelledException
+import app.morphe.manager.domain.manager.ApkSortMode
 import app.morphe.manager.domain.manager.PreferencesManager
 import app.morphe.manager.domain.repository.InstalledAppRepository
 import app.morphe.manager.domain.repository.OriginalApkRepository
@@ -94,23 +99,14 @@ private val ApkItemData.selectionKey: String
 private val ApkItemData.isInstallableFromStorage: Boolean
     get() = file?.exists() == true && installType != InstallType.MOUNT
 
-/** Order of the saved APK lists. Entries of the same size keep to the order of their names. */
-enum class ApkSortMode(@param:StringRes val labelRes: Int) {
-    NAME(R.string.file_picker_sort_name_asc),
-    SIZE_DESC(R.string.file_picker_sort_size_desc),
-    SIZE_ASC(R.string.file_picker_sort_size_asc);
+private val byDisplayName = compareBy<ApkItemData> { it.displayName.lowercase(Locale.ROOT) }
 
-    val comparator: Comparator<ApkItemData>
-        get() = when (this) {
-            NAME -> byDisplayName
-            SIZE_DESC -> compareByDescending<ApkItemData> { it.fileSize }.then(byDisplayName)
-            SIZE_ASC -> compareBy<ApkItemData> { it.fileSize }.then(byDisplayName)
-        }
-
-    private companion object {
-        val byDisplayName = compareBy<ApkItemData> { it.displayName.lowercase(Locale.ROOT) }
+private val ApkSortMode.comparator: Comparator<ApkItemData>
+    get() = when (this) {
+        ApkSortMode.NAME -> byDisplayName
+        ApkSortMode.SIZE_DESC -> compareByDescending<ApkItemData> { it.fileSize }.then(byDisplayName)
+        ApkSortMode.SIZE_ASC -> compareBy<ApkItemData> { it.fileSize }.then(byDisplayName)
     }
-}
 
 private val ApkItemData.installLabelRes: Int
     get() = when (installType) {
@@ -473,7 +469,7 @@ private fun PatchedApksContent(
         onDismissRequest = onDismissRequest
     )
 
-    pendingDelete?.let { (data, app) ->
+    pendingDelete?.let { [data, app] ->
         ApkDeleteConfirmDialog(
             data = data,
             title = stringResource(R.string.settings_system_patched_apks_delete_title),
@@ -514,6 +510,8 @@ private fun OriginalApksContent(
     LaunchedEffect(Unit) {
         // Records left behind by a file that is already gone would show a stale size and count
         repository.pruneMissingApks()
+        // Archives are slow to read, so the rows show as recorded and follow a corrected record
+        launch { repository.correctVersions() }
         repository.getAll().collect { apks ->
             state = ApkLoadState.Loaded(
                 withContext(Dispatchers.IO) {
@@ -707,7 +705,7 @@ private fun OriginalApksContent(
         onDismissRequest = onDismissRequest
     )
 
-    pendingDelete?.let { (data, apk) ->
+    pendingDelete?.let { [data, apk] ->
         ApkDeleteConfirmDialog(
             data = data,
             title = stringResource(R.string.settings_system_original_apks_delete_title),

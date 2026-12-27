@@ -27,7 +27,9 @@ import app.morphe.manager.domain.batch.*
 import app.morphe.manager.domain.manager.*
 import app.morphe.manager.di.*
 import app.morphe.manager.domain.repository.PatchBundleRepository
+import app.morphe.manager.ui.model.HomeAppFilterMode
 import app.morphe.manager.ui.viewmodel.BundleUpdateStatus
+import app.morphe.manager.ui.viewmodel.CategoryActions
 import app.morphe.manager.ui.viewmodel.HomeLibrarySelection
 import app.morphe.manager.ui.viewmodel.projectHomeLibrary
 import io.ktor.client.HttpClient
@@ -104,18 +106,16 @@ class HomeNotificationsTest {
                 Box(Modifier.fillMaxSize().background(Color.Black).padding(top = 24.dp)) {
                     SectionsLayout(state,
                         HomeAppListUi(emptyList(), emptyList(), false, false, HomeAppSortMode.MANUAL,
-                            HomeAppFilterMode.ALL, HomeAppCategoryState(emptyList(), emptyMap()),
+                            HomeAppFilterMode.ALL, CategoryState(),
                             HomeAppCategoryViewMode.ALL_APPS, false, emptyList(), library = emptyProjection),
                         HomeAppActions(onAppClick = {}, onHideApp = {}, onHideMultiple = {},
                             onUninstallMultiple = {}, onReinstallMultiple = {}, onPatchMultiple = {},
                             onUnhideApp = {}, onShowPatches = {}, onGestureHintShown = {}, onSaveOrder = {},
                             onSaveSourceOrder = { _, _ -> }, onResetOrder = {}, onResetSourceOrder = {},
                             onSaveSourceGroupOrder = {}, onSortModeChange = {}, onFilterModeChange = {},
-                            onCategoryViewModeChange = {}, onCreateCategory = { "test" },
-                            onRenameCategory = { _, _ -> }, onDeleteCategory = {}, onSaveCategoryOrder = {},
-                            onToggleCategoryCollapsed = {}, onToggleSourceGroupCollapsed = {},
-                            onAssignAppsToCategory = { _, _ -> }),
-                        HomeChromeActions({}, {}, {}, null), HomeChromeFlags(true, true, true, true), null)
+                            onCategoryViewModeChange = {}, onToggleSourceGroupCollapsed = {},
+                            categories = CategoryActions(koin.get<HomeAppButtonPreferences>().categories) { it }),
+                        HomeChromeActions({}, {}, {}, {}), HomeChromeFlags(true, true, true, true), null)
                 }
             }
         }

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
 import app.morphe.manager.domain.manager.SettingsSection
 import app.morphe.manager.domain.manager.SigningKeyInfo
+import app.morphe.manager.notification.UserMessages
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.theme.ThemeTraitsDefaults
 import app.morphe.manager.ui.viewmodel.ImportExportViewModel
@@ -61,6 +62,9 @@ fun ImportExportSection(
 
     // Patching creates the key and an import replaces it, both away from this screen
     LaunchedEffect(Unit) { importExportViewModel.refreshSigningKey() }
+
+    // Closed once a transfer is done, and left for another try after one that was canceled or failed
+    LaunchedEffect(Unit) { importExportViewModel.settingsTransferred.collect { showSettingsDialog = false } }
 
     if (showSigningKeyDialog) {
         ImportExportDialog(
