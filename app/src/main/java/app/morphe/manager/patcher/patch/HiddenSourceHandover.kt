@@ -57,7 +57,10 @@ internal class HiddenSourceHandover {
         val isShown = after.any { it.uid == uid }
         return when {
             wasShown && !isShown -> hide(selection, uid, after, offers)
-            !wasShown && isShown -> show(selection, uid, after.mapTo(mutableSetOf()) { it.uid } - uid)
+            !wasShown && isShown -> show(
+                selection, uid, after.mapTo(mutableSetOf()) { it.uid } - uid,
+                offered = offers(after.first { it.uid == uid })
+            )
             else -> selection
         }
     }
@@ -98,8 +101,10 @@ internal class HiddenSourceHandover {
     private fun show(
         selection: Map<Int, Set<String>>,
         uid: Int,
-        others: Set<Int>
+        others: Set<Int>,
+        offered: Set<String>
     ): Map<Int, Set<String>> {
+        // What the source cannot run now stays where it went, or the run would go without it
         val routes = handedOver[uid].orEmpty().keys.associateWith { route(uid, it) }
         val elsewhere = others.flatMapTo(mutableSetOf()) { selection[it].orEmpty() }
         val result = selection.mapValues { [source, names] ->
@@ -107,14 +112,14 @@ internal class HiddenSourceHandover {
                 val route = routes[name]
                 when {
                     // Comes back unless the user unticked it where it went
-                    source == uid && route != null -> isWanted(name, uid, selection, elsewhere)
+                    source == uid && route != null -> name in offered && isWanted(name, uid, selection, elsewhere)
                     source == uid -> name !in elsewhere
-                    else -> route == null || (source !in others && source !in route)
+                    else -> route == null || name !in offered || (source !in others && source !in route)
                 }
             }
         }.filterValues { it.isNotEmpty() }
         handedOver = (handedOver - uid).mapValues { [source, takers] ->
-            takers.filterKeys { source !in routes[it].orEmpty() }
+            takers.filterKeys { it !in offered || source !in routes[it].orEmpty() }
         }
         return result
     }

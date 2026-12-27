@@ -147,6 +147,11 @@ class ExpertModeSelectionTest {
         assertEquals(usable, editor.runSelection)
         editor.applySet(SelectionSnapshot(saved, emptyMap()))
         assertEquals(usable, editor.runSelection)
+        // Nor does it take the patch along when its source is shown again
+        editor.open(app, copies, setOf(1), emptySet(), saved,
+            emptyMap(), emptyMap(), InstallerType.STANDARD, ApkArchitecture.UNIVERSAL, false, context)
+        editor.hide(1, false)
+        assertEquals(usable, editor.runSelection)
     }
 
     @Test fun `clearing and reopening resets editor permissions and warning context`() = runBlocking {

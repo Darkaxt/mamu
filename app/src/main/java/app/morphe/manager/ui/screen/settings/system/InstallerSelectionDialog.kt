@@ -243,7 +243,7 @@ private fun InstallerOptionRow(
             {
                 if (showShizukuAction) {
                     ActionPillButton(
-                        onClick = { runCatching { onOpenShizuku?.invoke() } },
+                        onClick = { runCatching { onOpenShizuku() } },
                         icon = Icons.AutoMirrored.Outlined.OpenInNew,
                         contentDescription = openLabel,
                         label = openLabel,
@@ -253,7 +253,7 @@ private fun InstallerOptionRow(
                 }
                 if (showStatusAction) {
                     ActionPillButton(
-                        onClick = { onShowShizukuStatus?.invoke() },
+                        onClick = onShowShizukuStatus,
                         icon = Icons.Outlined.Info,
                         contentDescription = statusLabel,
                         label = statusLabel,

@@ -88,12 +88,18 @@ class BatchPatchPanelTest {
     @Test fun `a copy the install target rules out does not replace one it allows`() {
         val ruledOut = patch("Same").copy(availabilityResolver = { _, _ -> PatchAvailability.UNAVAILABLE })
         val first = listOf(ruledOut, patch("Other"))
-        val edit = BatchPatchEdit("item", "app", "app", "App",
+        fun edit(hidden: Set<Int>) = BatchPatchEdit("item", "app", "app", "App",
             listOf(PatchBundleInfo.Scoped("Source 1", "release", 1, true, first, first, emptyList(), emptyList()), bundle(2)),
+            initialHidden = hidden,
             savedSelection = mapOf(1 to setOf("Same", "Other"), 2 to setOf("Same")), newPatches = emptyMap(),
             initialOptions = emptyMap(), installerType = InstallerType.STANDARD,
             apkArchitecture = ApkArchitecture.UNIVERSAL, allowIncompatible = false, version = "2", versionCode = 20)
-        assertEquals(mapOf(1 to setOf("Other"), 2 to setOf("Same")), edit.runSelection)
+        val usable = mapOf(1 to setOf("Other"), 2 to setOf("Same"))
+        assertEquals(usable, edit(hidden = emptySet()).runSelection)
+        // Nor does it take the patch along when its source is shown again
+        val reopened = edit(hidden = setOf(1))
+        reopened.setSourceHidden(1, false, false)
+        assertEquals(usable, reopened.runSelection)
     }
 
     @Test fun `global and app hides compose and never revive an all hidden run`() {

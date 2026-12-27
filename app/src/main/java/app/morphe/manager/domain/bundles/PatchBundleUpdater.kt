@@ -136,9 +136,12 @@ class PatchBundleUpdater(
     /** Call it with [stateMutex] held. */
     private fun RemotePatchBundle.isRetired() = retired.any { it === this }
 
-    /** Whether the end of the running update is shown even when it found nothing new. */
-    private suspend fun reportsUpToDate(request: BundleUpdateRequest) = stateMutex.withLock {
-        request.reportUpToDate || joinedRequests.any { it.request.reportUpToDate }
+    /**
+     * Whether the end of the running update is shown even when it found nothing new. A request that
+     * joined it has that shown only if all its sources were [checked], as one that failed is not up to date.
+     */
+    private suspend fun reportsUpToDate(request: BundleUpdateRequest, checked: Set<Int>) = stateMutex.withLock {
+        request.reportUpToDate || joinedRequests.any { it.request.reportUpToDate && checked.containsAll(it.uids) }
     }
 
     /**
@@ -473,7 +476,7 @@ class PatchBundleUpdater(
                 return@coroutineScope
             }
 
-            finish(request.copy(reportUpToDate = reportsUpToDate(request)), targets, updated, failed, checked)
+            finish(request.copy(reportUpToDate = reportsUpToDate(request, checked)), targets, updated, failed, checked)
         } finally {
             withContext(NonCancellable) { resetState(emptySet()) }
         }
