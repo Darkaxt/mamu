@@ -20,6 +20,28 @@ internal class HiddenSourceHandover {
     }
 
     /**
+     * [selection] as an editor opens with it while the sources [hidden] are hidden already. What an
+     * earlier session handed over is known again by its copy in one of [shown]. What [planned]
+     * still has a hidden source run was hidden since, for another app, and is handed over now.
+     * [shown] and [offers] are as for [apply].
+     */
+    fun resume(
+        selection: Map<Int, Set<String>>,
+        hidden: Set<Int>,
+        shown: List<PatchBundleInfo.Scoped>,
+        planned: Map<Int, Set<String>>,
+        offers: (PatchBundleInfo.Scoped) -> Set<String>
+    ): Map<Int, Set<String>> = hidden.fold(selection) { current, uid ->
+        val names = current[uid].orEmpty()
+        val taken = buildMap {
+            for (name in names) shown.firstOrNull { name in current[it.uid].orEmpty() }?.let { put(name, it.uid) }
+        }
+        val takers = takersOf((names intersect planned[uid].orEmpty()) - taken.keys, shown, offers)
+        handedOver = handedOver + (uid to taken + takers)
+        current.withTakenOver(takers)
+    }
+
+    /**
      * [selection] after the source [uid] was hidden or shown, which left [after] of the sources
      * [before] shown. [after] is ordered by which source takes a patch over first, and [offers]
      * gives the patches a source can have selected.

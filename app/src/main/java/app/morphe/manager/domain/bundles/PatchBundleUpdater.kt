@@ -98,7 +98,7 @@ class PatchBundleUpdater(
     private var joinedForcedUids: Set<Int> = emptySet()
 
     /** The requests that joined the running update, whose messages it then owes too. */
-    private var joinedRequests: List<BundleUpdateRequest> = emptyList()
+    private var joinedRequests: List<JoinedRequest> = emptyList()
 
     /**
      * Sources being removed or replaced, told apart as objects: a changed link keeps the uid. They
@@ -136,13 +136,20 @@ class PatchBundleUpdater(
     /** Call it with [stateMutex] held. */
     private fun RemotePatchBundle.isRetired() = retired.any { it === this }
 
-    /** [request] with the messages the requests that joined it ask for. */
-    private suspend fun withJoined(request: BundleUpdateRequest) = stateMutex.withLock {
-        request.copy(
-            showToast = request.showToast || joinedRequests.any { it.showToast },
-            reportUpToDate = request.reportUpToDate || joinedRequests.any { it.reportUpToDate }
-        )
+    /** Whether the end of the running update is shown even when it found nothing new. */
+    private suspend fun reportsUpToDate(request: BundleUpdateRequest) = stateMutex.withLock {
+        request.reportUpToDate || joinedRequests.any { it.request.reportUpToDate }
     }
+
+    /**
+     * The sources each request waiting for a message asked about: all [targets] when [request]
+     * itself does, or else those of every request that joined it.
+     */
+    private suspend fun awaited(request: BundleUpdateRequest, targets: List<RemotePatchBundle>): List<Set<Int>> =
+        stateMutex.withLock {
+            if (request.showToast) listOf(targets.uids())
+            else joinedRequests.filter { it.request.showToast }.map { it.uids }
+        }
 
     /**
      * Hands the running update the sources of [request] it has not started on yet: it reads each
@@ -159,7 +166,7 @@ class PatchBundleUpdater(
             }
             if (joined.isEmpty()) return@withLock request
             joinedForcedUids += if (request.force) joined else joined intersect request.forcedUids
-            joinedRequests += request
+            joinedRequests += JoinedRequest(request, joined)
             if (request.reportUpToDate) _progress.update { it?.copy(quiet = false) }
             val left = target.uids - joined
             if (left.isEmpty()) null
@@ -190,30 +197,33 @@ class PatchBundleUpdater(
      * directories anymore.
      */
     suspend fun cancel(uids: Set<Int>) {
-        val remaining = stateMutex.withLock {
-            val present = sources()
-            retired = retired.filter { old -> present.any { it === old } } + present.filter { it.uid in uids }
-            val queued = pendingRequests.mapNotNull { request ->
-                val left = request.target.uids - uids
-                request.copy(target = request.target.copy(uids = left), forcedUids = request.forcedUids - uids)
-                    .takeIf { left.isNotEmpty() || !request.target.isSourcesOnly }
-            }
-            pendingRequests.clear()
-            pendingRequests += queued
-            val affected = runningUids intersect uids
-            canceledUids += affected
-            runningUids -= affected
-            publishBusy()
-            runningUids.size.takeIf { affected.isNotEmpty() }
-        }
-        if (remaining == 0) {
-            _progress.value = null
-            val running = jobMutex.withLock { job }
-            running?.cancelAndJoin()
-        } else if (remaining != null) {
-            _progress.update { it?.copy(total = remaining, completed = it.completed.coerceAtMost(remaining)) }
-        }
+        // Taken in one step with what it covers: once that update is over, the job may be the one
+        // of the requests queued behind it, which has nothing to do with these sources
+        val emptied = jobMutex.withLock { job.takeIf { drop(uids) } }
+        emptied?.cancelAndJoin()
         uids.mapNotNull(downloads::get).onEach { it.cancel() }.joinAll()
+    }
+
+    /** Drops [uids] for [cancel]. Returns whether that leaves the running update nothing to do. */
+    private suspend fun drop(uids: Set<Int>): Boolean = stateMutex.withLock {
+        val present = sources()
+        retired = retired.filter { old -> present.any { it === old } } + present.filter { it.uid in uids }
+        val queued = pendingRequests.mapNotNull { request ->
+            val left = request.target.uids - uids
+            request.copy(target = request.target.copy(uids = left), forcedUids = request.forcedUids - uids)
+                .takeIf { left.isNotEmpty() || !request.target.isSourcesOnly }
+        }
+        pendingRequests.clear()
+        pendingRequests += queued
+        val affected = runningUids intersect uids
+        canceledUids += affected
+        runningUids -= affected
+        publishBusy()
+        val remaining = runningUids.size
+        if (affected.isNotEmpty()) _progress.update {
+            if (remaining == 0) null else it?.copy(total = remaining, completed = it.completed.coerceAtMost(remaining))
+        }
+        affected.isNotEmpty() && remaining == 0
     }
 
     /** Runs [download] of the source [uid] so that [cancel] can stop it without the rest of the update. */
@@ -294,8 +304,39 @@ class PatchBundleUpdater(
         }.also { job = it }
     }
 
+    /**
+     * The source [uid] as the running update of [request] starts on it, with whether it is
+     * redownloaded even without a newer version. Null when it was dropped or is gone.
+     */
+    private suspend fun claim(uid: Int, request: BundleUpdateRequest): Pair<RemotePatchBundle, Boolean>? =
+        stateMutex.withLock {
+            if (uid in canceledUids) return@withLock null
+            // Read as it is now: a branch switched while this waited applies here, and a source
+            // removed meanwhile must not get its directory back
+            val current = sources().firstOrNull { it.uid == uid }?.takeUnless { it.isRetired() }
+            if (current == null) {
+                finishedUids += uid
+                publishBusy()
+                return@withLock null
+            }
+            startedUids += uid
+            current to (request.force || uid in request.forcedUids || uid in joinedForcedUids)
+        }
+
+    /** Shows how far the downloads are, [bytes] holding what each source has read of its total. */
+    private fun showBytes(bytes: Map<Int, Pair<Long, Long?>>) {
+        val snapshot = bytes.values.toList()
+        val knownTotals = snapshot.mapNotNull { it.second }
+        _progress.update { progress ->
+            progress?.copy(
+                phase = BundleUpdatePhase.Downloading,
+                bytesRead = snapshot.sumOf { it.first },
+                bytesTotal = if (knownTotals.size == snapshot.size) knownTotals.sum() else null,
+            )
+        }
+    }
+
     private suspend fun perform(request: BundleUpdateRequest) = coroutineScope {
-        val force = request.force
         val showToast = request.showToast
         val allowUnsafeNetwork = request.allowUnsafeNetwork
         val autoUpdates = prefs.autoUpdates.get()
@@ -338,7 +379,7 @@ class PatchBundleUpdater(
                     completed = 0,
                     phase = BundleUpdatePhase.Checking,
                     result = BundleUpdateResult.None,
-                    quiet = !request.reportUpToDate && joinedRequests.none { it.reportUpToDate },
+                    quiet = !request.reportUpToDate && joinedRequests.none { it.request.reportUpToDate },
                 )
             }
 
@@ -359,23 +400,15 @@ class PatchBundleUpdater(
                 coroutineScope {
                     targets.map { queued ->
                         async(downloadDispatcher) {
-                            val [bundle, forced] = stateMutex.withLock {
-                                if (queued.uid in canceledUids) return@async null
-                                // Read as it is now: a branch switched while this waited applies here,
-                                // and a source removed meanwhile must not get its directory back
-                                val current = sources().firstOrNull { it.uid == queued.uid }?.takeUnless { it.isRetired() }
-                                if (current == null) {
-                                    finishedUids += queued.uid
-                                    publishBusy()
-                                } else {
-                                    startedUids += queued.uid
+                            val claimed = claim(queued.uid, request)
+                            if (claimed == null) {
+                                // A dropped one is no longer counted in the total
+                                if (queued.uid !in canceledUids) {
+                                    showDone(completedCount.incrementAndGet(), targets.size, activeNamesMap)
                                 }
-                                current to (force || queued.uid in request.forcedUids || queued.uid in joinedForcedUids)
-                            }
-                            if (bundle == null) {
-                                showDone(completedCount.incrementAndGet(), targets.size, activeNamesMap)
                                 return@async null
                             }
+                            val [bundle, forced] = claimed
 
                             Log.d(LOG_TAG, "Updating patch bundle: ${bundle.name}")
 
@@ -389,17 +422,7 @@ class PatchBundleUpdater(
                                 val onProgress: PatchBundleDownloadProgress = { bytesRead, bytesTotal ->
                                     if (bundle.uid in canceledUids) throw BundleUpdateCanceled()
                                     bundleBytes[bundle.uid] = bytesRead to bytesTotal
-                                    val snapshot = bundleBytes.values.toList()
-                                    val aggRead = snapshot.sumOf { it.first }
-                                    val knownTotals = snapshot.mapNotNull { it.second }
-                                    val aggTotal = if (knownTotals.size == snapshot.size) knownTotals.sum() else null
-                                    _progress.update { progress ->
-                                        progress?.copy(
-                                            phase = BundleUpdatePhase.Downloading,
-                                            bytesRead = aggRead,
-                                            bytesTotal = aggTotal,
-                                        )
-                                    }
+                                    showBytes(bundleBytes)
                                 }
                                 val r = stoppable(bundle.uid) {
                                     bundle.update(onProgress, force = forced)
@@ -420,11 +443,11 @@ class PatchBundleUpdater(
                                 _fetchErrors.update { it + (bundle.uid to e) }
                                 failed[bundle.uid] = e
                                 val asking = stateMutex.withLock {
-                                    joinedRequests.filter { it.showToast && bundle.uid in it.target.uids }
+                                    joinedRequests.filter { it.request.showToast && bundle.uid in it.uids }
                                 }
                                 handleBundleDownloadError(
                                     e, bundle, showToast && !request.onLaunch || asking.isNotEmpty(),
-                                    alone = targets.size == 1 || asking.any { it.target.uids.size == 1 }
+                                    alone = targets.size == 1 || asking.any { it.request.target.uids.size == 1 }
                                 )
                                 null
                             }
@@ -446,11 +469,11 @@ class PatchBundleUpdater(
             } catch (e: Exception) {
                 Log.e(LOG_TAG, "Failed to update patches", e)
                 showFinished(BundleUpdateResult.Error, phase = BundleUpdatePhase.Finalizing)
-                if (withJoined(request).showToast) say(R.string.sources_download_fail, e.simpleMessage())
+                if (awaited(request, targets).isNotEmpty()) say(R.string.sources_download_fail, e.simpleMessage())
                 return@coroutineScope
             }
 
-            finish(withJoined(request), targets, updated, failed, checked)
+            finish(request.copy(reportUpToDate = reportsUpToDate(request)), targets, updated, failed, checked)
         } finally {
             withContext(NonCancellable) { resetState(emptySet()) }
         }
@@ -471,7 +494,7 @@ class PatchBundleUpdater(
         withdrawRefusedOffers(failures)
         val failing = newlyFailing(failures.keys, checked, targets)
         when {
-            failing.isNotEmpty() -> showFinished(BundleUpdateResult.Error, targets.size, failedNames = failing)
+            failing.isNotEmpty() -> showFinished(BundleUpdateResult.Error, targets.size, failedNames = failing.names())
             available.isNotEmpty() -> showFinished(BundleUpdateResult.UpdatesAvailable, targets.size)
             else -> showUpToDate(request, targets.size)
         }
@@ -503,29 +526,29 @@ class PatchBundleUpdater(
         _pendingUpdates.update { it - checked }
         withdrawRefusedOffers(failed)
         val failing = newlyFailing(failed.keys, checked, targets)
+        if (updated.isNotEmpty()) install(updated)
+        awaited(request, targets)
+            .mapNotNullTo(linkedSetOf()) { uids ->
+                updateMessage(uids, updated.keys.mapTo(mutableSetOf()) { it.uid }, checked, failed.keys, failing.uids())
+            }
+            .forEach { say(it) }
 
         if (updated.isEmpty()) {
             when {
-                failing.isNotEmpty() -> showFinished(BundleUpdateResult.Error, targets.size, failedNames = failing)
+                failing.isNotEmpty() -> showFinished(BundleUpdateResult.Error, targets.size, failedNames = failing.names())
                 // Every source failed as it did before, or was dropped from the update
                 checked.isEmpty() -> _progress.value = null
-                else -> {
-                    if (request.showToast) say(R.string.sources_update_unavailable)
-                    showUpToDate(request, targets.size)
-                }
+                else -> showUpToDate(request, targets.size)
             }
             return
         }
 
-        install(updated)
-
-        if (request.showToast && failed.isEmpty()) say(R.string.sources_update_success)
         // A partially applied update still reports the sources that started failing
         showFinished(
             if (failing.isEmpty()) BundleUpdateResult.Success else BundleUpdateResult.Error,
             targets.size,
             BundleUpdatePhase.Finalizing,
-            failing
+            failing.names()
         )
     }
 
@@ -561,20 +584,22 @@ class PatchBundleUpdater(
 
     private fun List<RemotePatchBundle>.uids() = mapTo(mutableSetOf(), RemotePatchBundle::uid)
 
+    private fun List<RemotePatchBundle>.names() = map { it.displayTitle }
+
     /**
      * Remembers which sources are failing after an update in which [failed] failed and [checked]
-     * were reached, and returns the names of the ones among [targets] that just started failing,
+     * were reached, and returns the ones among [targets] that just started failing,
      * see [updateFailureReport].
      */
     private suspend fun newlyFailing(
         failed: Set<Int>,
         checked: Set<Int>,
         targets: List<RemotePatchBundle>
-    ): List<String> {
+    ): List<RemotePatchBundle> {
         val known = prefs.knownFailingSources.get().mapNotNullTo(mutableSetOf(), String::toIntOrNull)
         val report = updateFailureReport(failed, checked, known, existing = sources().uids())
         prefs.knownFailingSources.update(report.stillFailing.mapTo(mutableSetOf(), Int::toString))
-        return targets.filter { it.uid in report.reported }.map { it.displayTitle }
+        return targets.filter { it.uid in report.reported }
     }
 
     /** A release refused for its signer or content fails the same way again, unlike a lost connection. */
@@ -588,6 +613,9 @@ class PatchBundleUpdater(
     }
 
     private fun say(@StringRes id: Int, vararg args: Any?) = toast(id, args)
+
+    /** A [request] of which the running update does the sources [uids], see [join]. */
+    private class JoinedRequest(val request: BundleUpdateRequest, val uids: Set<Int>)
 
     private class BundleUpdateCanceled : Exception()
 
@@ -737,3 +765,20 @@ class PatchBundleUpdater(
 
 /** A remote source that has an update waiting, and the version waiting for it. */
 data class AvailableBundleUpdate(val bundleUid: Int, val version: String)
+
+/**
+ * What a request for the sources [uids] is told once the update it is part of is over, null when
+ * there is nothing to add: what [failed] was told as it did. [failing] are those that just started to.
+ */
+@StringRes
+internal fun updateMessage(
+    uids: Set<Int>,
+    updated: Set<Int>,
+    checked: Set<Int>,
+    failed: Set<Int>,
+    failing: Set<Int>
+): Int? = when {
+    uids.any { it in updated } -> R.string.sources_update_success.takeIf { uids.none { it in failed } }
+    uids.any { it in failing } || uids.none { it in checked } -> null
+    else -> R.string.sources_update_unavailable
+}

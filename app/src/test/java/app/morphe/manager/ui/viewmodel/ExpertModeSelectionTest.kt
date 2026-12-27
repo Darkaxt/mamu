@@ -109,8 +109,20 @@ class ExpertModeSelectionTest {
         val editor = editor(this)
         editor.open(app, copies(1, 2), setOf(1), emptySet(), mapOf(1 to setOf("Custom"), 2 to setOf("Custom")),
             emptyMap(), emptyMap(), InstallerType.STANDARD, ApkArchitecture.UNIVERSAL, false, context)
+        // As if it had been hidden in this session
         editor.hide(1, false)
-        assertEquals(mapOf(2 to setOf("Custom")), editor.runSelection)
+        assertEquals(mapOf(1 to setOf("Custom")), editor.runSelection)
+    }
+
+    @Test fun `a patch unticked in a later session stays unticked when its hidden source is shown`() = runBlocking {
+        val editor = editor(this)
+        editor.open(app, copies(1, 2), setOf(1), emptySet(), mapOf(1 to setOf("Custom"), 2 to setOf("Custom")),
+            emptyMap(), emptyMap(), InstallerType.STANDARD, ApkArchitecture.UNIVERSAL, false, context)
+        assertTrue(editor.hiddenChanges.isEmpty())
+        editor.toggle(2, "Custom")
+        assertEquals(mapOf(1 to emptySet()), editor.hiddenChanges)
+        editor.hide(1, false)
+        assertTrue(editor.runSelection.isEmpty())
     }
 
     @Test fun `a copy that failed before does not take over from a hidden source`() = runBlocking {

@@ -47,6 +47,31 @@ class BatchPatchPanelTest {
         assertTrue(edit.hiddenChanges.isEmpty())
     }
 
+    private fun hiddenFirst(planned: PatchSelection, saved: PatchSelection) = BatchPatchEdit("item", "app", "app", "App",
+        listOf(bundle(1), bundle(2)), savedSelection = saved, newPatches = emptyMap(), initialOptions = emptyMap(),
+        installerType = InstallerType.STANDARD, apkArchitecture = ApkArchitecture.UNIVERSAL, allowIncompatible = false,
+        version = "2", versionCode = 20, initialGlobalHidden = setOf(1), plannedSelection = planned)
+
+    @Test fun `a patch unticked in a later edit stays unticked when its hidden source is shown`() {
+        val edit = hiddenFirst(planned = mapOf(2 to setOf("Same")), saved = mapOf(1 to setOf("Same"), 2 to setOf("Same")))
+        assertEquals(mapOf(2 to setOf("Same")), edit.runSelection)
+        edit.togglePatch(2, "Same")
+        assertEquals(mapOf(1 to emptySet()), edit.hiddenChanges)
+        edit.setSourceHidden(1, true, false)
+        assertTrue(edit.runSelection.isEmpty())
+    }
+
+    @Test fun `a source hidden while editing another app hands its patches over when the editor opens`() {
+        val queued = mapOf(1 to setOf("Same"))
+        val edit = hiddenFirst(planned = queued, saved = queued)
+        assertEquals(mapOf(2 to setOf("Same")), edit.runSelection)
+        assertTrue(edit.hiddenChanges.isEmpty())
+        edit.setSourceHidden(1, true, false)
+        assertEquals(queued, edit.runSelection)
+        // Saved for the hidden source without being queued, so it is not picked for the run
+        assertTrue(hiddenFirst(planned = emptyMap(), saved = queued).runSelection.isEmpty())
+    }
+
     @Test fun `a source emptied in an earlier edit stays empty and its change is kept until it is shown`() {
         val edit = BatchPatchEdit("item", "app", "app", "App", listOf(bundle(1), bundle(2)),
             savedSelection = mapOf(1 to setOf("Same"), 2 to setOf("Same")), newPatches = emptyMap(),

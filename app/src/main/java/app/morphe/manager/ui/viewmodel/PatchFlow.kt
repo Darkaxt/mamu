@@ -1334,7 +1334,10 @@ class PatchFlow(
         // selection, and then write that emptiness over what was saved
         val bundlesMap = availableBundles.associate { it.uid to it.patches.associateBy { patch -> patch.name } }
 
-        val configurationKey = configurationKeyFor(selectedApp.packageName)
+        // Asked once, so every rule below answers for the same mode. What is saved belongs to expert
+        // mode, a copy's own configuration included
+        val expertMode = isExpertMode()
+        val configurationKey = if (expertMode) configurationKeyFor(selectedApp.packageName) else selectedApp.packageName
 
         // Whatever selection is reached below, the patches' own availability for the install
         // target has the final say on what the run starts with. A hidden source sits it out and
@@ -1347,14 +1350,13 @@ class PatchFlow(
                 .applyAvailability(currentInstallerType, currentApkArchitecture, bundlesMap) + heldBack
         }
 
-        if (forceExpertMode || isExpertMode() || allBundles.any { bundle ->
+        if (forceExpertMode || expertMode || allBundles.any { bundle ->
                 knownPatchFailures.records.value.any { it.uid == bundle.uid }
             }) {
             // Expert Mode: Load saved selections and options only for current bundles
             val currentBundleUids = availableBundles.map { it.uid }.toSet()
-            // Simple mode opens this panel too, over a patch that failed before. What is saved
-            // belongs to expert mode, so it starts from the defaults and its own options instead
-            val expertMode = isExpertMode()
+            // Simple mode opens this panel too, over a patch that failed before. It starts from the
+            // defaults and its own options instead
 
             // Load selections
             val savedSelections = if (expertMode) withContext(Dispatchers.IO) {
@@ -1445,6 +1447,7 @@ class PatchFlow(
             }
 
             selection.configurationKey = configurationKey
+            selection.replacesSaved = expertMode
             selection.open(selectedApp, availableBundles, mutedSources, globalHidden,
                 patches, validatedOptions, newPatchesMap, currentInstallerType, currentApkArchitecture,
                 allowIncompatible, failureContext, removed = removedPatches)
@@ -1473,6 +1476,7 @@ class PatchFlow(
                 // Fall through to expert mode so the user can select and configure patches.
                 // What is saved belongs to expert mode, so the selection opens with nothing picked
                 selection.configurationKey = configurationKey
+                selection.replacesSaved = expertMode
                 selection.open(selectedApp, availableBundles, mutedSources, globalHidden,
                     emptyMap(), emptyMap(), emptyMap(), currentInstallerType, currentApkArchitecture,
                     allowIncompatible, failureContext)
@@ -1723,7 +1727,7 @@ class PatchFlow(
 
             // Simple mode opens the dialog without what is saved, and would replace it with the
             // few patches picked there
-            val expertMode = isExpertMode()
+            val expertMode = selection.replacesSaved
             if (expertMode) withContext(Dispatchers.IO) {
                 // Saved before patching runs so a long selection survives a failed run. It lands
                 // on the install being rebuilt, and follows it from there if patching renames it

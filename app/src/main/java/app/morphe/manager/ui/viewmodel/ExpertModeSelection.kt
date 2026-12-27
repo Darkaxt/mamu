@@ -93,6 +93,9 @@ class ExpertModeSelection(
     var configurationKey: String = ""
         internal set
 
+    /** Whether the dialog was opened in expert mode, whose saved selection it then replaces. */
+    internal var replacesSaved = false
+
     fun applySet(snapshot: SelectionSnapshot) {
         val safe = snapshot.copy(patches = snapshot.patches.withoutKnownFailures(failureContext, failureRecords.value))
         val result = applyVisibleSelectionSet(SelectionSnapshot(patches, options), safe, bundles.mapTo(mutableSetOf()) { it.uid })
@@ -420,6 +423,9 @@ class ExpertModeSelection(
         applyMutes()
         // First, so that a copy the install target rules out does not win over one it allows
         patches = patches.applyAvailability().oneSourcePerPatch().applyAvailability()
+        // What an earlier session handed over is unticked in the hidden source too when it is in the
+        // one that took it. Nothing is handed over now, so no source is asked what it offers
+        handover.resume(patches, mutedSources + globalHiddenSources, bundles, planned = emptyMap()) { emptySet() }
     }
 
     fun clear() {

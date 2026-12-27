@@ -138,12 +138,14 @@ class BatchPatchEdit(
         val before = visibleBundles
         if (globally) globalHiddenSources = if (hidden) globalHiddenSources + uid else globalHiddenSources - uid
         else hiddenSources = if (hidden) hiddenSources + uid else hiddenSources - uid
-        selection = handover.apply(
-            selection, uid, before,
-            after = visibleBundles.sortedWith(patchSourceDisplayOrder(packageName, recommendedVersion))
-        ) { it.selectableNames(allowIncompatible || allowUnsupported, installerType, apkArchitecture, failed.keys) }
+        selection = handover.apply(selection, uid, before, after = rankedBundles(), offers = ::offeredBy)
             .applyItemAvailability()
     }
+
+    private fun rankedBundles() = visibleBundles.sortedWith(patchSourceDisplayOrder(packageName, recommendedVersion))
+
+    private fun offeredBy(bundle: PatchBundleInfo.Scoped) =
+        bundle.selectableNames(allowIncompatible || allowUnsupported, installerType, apkArchitecture, failed.keys)
 
     private val handover = HiddenSourceHandover()
     // Both read by the availability rules the first selection goes through
@@ -153,6 +155,8 @@ class BatchPatchEdit(
         initialSelection.withoutKnownFailures(failureContext, knownFailureRecords)
             .withoutCopiesOf(plannedSelection)
             .settled()
+            .let { handover.resume(it, hiddenSources + globalHiddenSources, rankedBundles(), plannedSelection, ::offeredBy) }
+            .applyItemAvailability()
     )
         private set
 
