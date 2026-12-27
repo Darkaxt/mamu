@@ -33,8 +33,9 @@ class ExpertModeSelectionTest {
         val editor = editor(this); open(editor)
         editor.setSourceHidden(1, false, true)
         editor.awaitVisibilityWrites()
-        assertEquals(mapOf(2 to setOf("Own")), editor.runSelection)
-        assertEquals(1, editor.totalSelectedCount)
+        // The patch both sources carry moves to the shown one, the other is left out with its source
+        assertEquals(mapOf(2 to setOf("Own", "Universal")), editor.runSelection)
+        assertEquals(2, editor.totalSelectedCount)
         assertEquals(setOf("Custom", "Universal"), editor.patches[1])
         assertEquals("kept", editor.options[1]?.get("Custom")?.get("option"))
         editor.setSourceHidden(1, false, false); editor.awaitVisibilityWrites()
