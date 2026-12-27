@@ -1,5 +1,6 @@
 package app.morphe.manager.ui.viewmodel
 
+import app.morphe.manager.domain.repository.SelectionSnapshot
 import app.morphe.manager.domain.selection.KnownPatchFailure
 import app.morphe.manager.domain.selection.PatchFailureContext
 import app.morphe.manager.patcher.patch.*
