@@ -478,10 +478,10 @@ Pārveidotā lietotne šeit netiks instalēta. Tā vietā izvēlieties APK failu
     <string name="batch_patch_policy_mount">Pamontēt, kad pabeigtu</string>
     <string name="batch_patch_policy_mount_description">Montē katru patchētu lietotni, kad rinda beidzas. Izslēgts atstāj APK failus šajā ekrānā</string>
     <string name="batch_patch_policy_install_mount">Instalēt vai montēt, kad pabeigts</string>
-    <string name="batch_patch_policy_install_mount_description">Instalē vai montē katru patchētu lietotni, kad rinda beidzas. Izslēgts saglabā APK failus vēlākai izmantošanai</string>
+    <string name="batch_patch_policy_install_mount_description">Instalē vai montē katru patchētu lietotni, kad rinda beidzas. Izslēgts atstāj APK failus šajā ekrānā</string>
     <string name="batch_patch_start">Sākt</string>
     <string name="batch_patch_stop_title">Apturēt grupas labošanu?</string>
-    <string name="batch_patch_stop_description">Šobrīd patchētā lietotne un viss, kas vēl ir rindā, tiks atcelts</string>
+    <string name="batch_patch_stop_description">Pašreizējā lietotne un pārējā rinda tiks atcelta</string>
     <string name="batch_patch_install_all">Uzstādīt visu</string>
     <string name="batch_patch_install_failed">Uzstādīšana neizdevās</string>
     <string name="batch_patch_in_progress">Grupas labošana jau darbojas</string>
@@ -1214,7 +1214,7 @@ Sīkāk: %2$s"</string>
     <string name="settings_system_save_original_apks_title">Saglabāt oriģinālos APK</string>
     <string name="settings_system_save_original_apks_description">Atkārtoti izmantojiet oriģinālo APK patched procesam, neizvēloties failu vēlreiz</string>
     <string name="settings_system_save_patched_apks_title">Saglabāt patched APK</string>
-    <string name="settings_system_save_patched_apks_description">Saglabāt labotā APK kopiju vēlākai eksportēšanai vai atkārtotai instalēšanai no pārvaldnieka</string>
+    <string name="settings_system_save_patched_apks_description">Saglabājiet kopiju, lai vēlāk to eksportētu vai pāriestalētu</string>
     <string name="settings_system_patched_apks_title">Lāpītie APK</string>
     <string name="settings_system_patched_apks_empty">Lāpītie APK vēl nav saglabāti</string>
     <string name="settings_system_patched_apks_delete_title">Dzēst lāpīto APK?</string>

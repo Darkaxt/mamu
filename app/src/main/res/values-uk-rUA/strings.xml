@@ -481,12 +481,12 @@
     <string name="adaptive_icon_themed">Тематичний</string>
     <string name="adaptive_icon_background_color">Колір фону</string>
     <string name="adaptive_icon_reset_transform">Скинути позицію та масштаб</string>
-    <string name="adaptive_icon_no_transparency_warning">Це зображення не має прозорих пікселів, тому тематичні іконки та іконки сповіщень зберігають логотип Mamu</string>
-    <string name="adaptive_icon_created_success">Адаптивну іконку успішно створено</string>
-    <string name="adaptive_icon_creation_failed">Не вдалося створити адаптивну іконку</string>
-    <string name="adaptive_icon_guide">Інструкція зі створення іконок</string>
+    <string name="adaptive_icon_no_transparency_warning">Це зображення не має прозорих пікселів, тому тематичні значки та значки сповіщень зберігають логотип Mamu</string>
+    <string name="adaptive_icon_created_success">Адаптивний значок успішно створено</string>
+    <string name="adaptive_icon_creation_failed">Не вдалося створити адаптивний значок</string>
+    <string name="adaptive_icon_guide">Інструкція зі створення значків</string>
     <string name="adaptive_icon_guide_png_title">Використовуйте PNG з прозорим фоном</string>
-    <string name="adaptive_icon_guide_png_body">Найкраще працює логотип на прозорому фоні, з кольором фону, обраним нижче. Зображення без прозорості заповнює всю іконку, і тоді тематичні іконки та іконки сповіщень зберігають логотип Mamu.</string>
+    <string name="adaptive_icon_guide_png_body">Найкраще працює логотип на прозорому фоні, з кольором фону, обраним нижче. Зображення без прозорості заповнює весь значок, і тоді тематичні значки та значки сповіщень зберігають логотип Mamu.</string>
     <string name="adaptive_icon_guide_safe_zones_title">Безпечні зони</string>
     <string name="adaptive_icon_guide_safe_zones_body">Контур показує форму значка вашого лаунчера, а все, що поза ним, обрізається. Інші лаунчери використовують інші форми, тому розміщуйте важливі деталі всередині пунктирного кола, яке показує кожна форма.</string>
     <string name="adaptive_icon_guide_notification_title">Значок сповіщення</string>

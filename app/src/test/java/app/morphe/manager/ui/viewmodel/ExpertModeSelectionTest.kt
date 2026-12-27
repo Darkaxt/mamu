@@ -65,6 +65,58 @@ class ExpertModeSelectionTest {
         assertEquals(1, editor.totalSelectedCount)
     }
 
+    private fun copies(vararg uids: Int, name: String = "Custom") = uids.map { uid ->
+        PatchBundleInfo.Scoped("Source $uid", "release", uid, true,
+            listOf(patch(name)), listOf(patch(name)), emptyList(), emptyList()) }
+
+    private suspend fun ExpertModeSelection.hide(uid: Int, hidden: Boolean = true) {
+        setSourceHidden(uid, false, hidden); awaitVisibilityWrites()
+    }
+
+    @Test fun `hiding a source moves its patches to the next one and showing it moves them back`() = runBlocking {
+        val editor = editor(this)
+        editor.open(app, copies(1, 2, 3), emptySet(), emptySet(), mapOf(1 to setOf("Custom")),
+            emptyMap(), emptyMap(), InstallerType.STANDARD, ApkArchitecture.UNIVERSAL, false, context)
+        editor.hide(1)
+        assertEquals(mapOf(2 to setOf("Custom")), editor.runSelection)
+        editor.hide(2)
+        assertEquals(mapOf(3 to setOf("Custom")), editor.runSelection)
+        editor.hide(1, false)
+        assertEquals(mapOf(1 to setOf("Custom")), editor.runSelection)
+        editor.hide(2, false)
+        assertEquals(mapOf(1 to setOf("Custom")), editor.runSelection)
+    }
+
+    @Test fun `a patch unticked while its source was hidden stays unticked`() = runBlocking {
+        val editor = editor(this)
+        editor.open(app, copies(1, 2), emptySet(), emptySet(), mapOf(1 to setOf("Custom")),
+            emptyMap(), emptyMap(), InstallerType.STANDARD, ApkArchitecture.UNIVERSAL, false, context)
+        editor.hide(1)
+        editor.toggle(2, "Custom")
+        editor.hide(1, false)
+        assertTrue(editor.runSelection.isEmpty())
+        // Never ticked at all, so hiding does not tick it either
+        editor.hide(1)
+        assertTrue(editor.runSelection.isEmpty())
+    }
+
+    @Test fun `showing a source hidden before the editor opened leaves one copy selected`() = runBlocking {
+        val editor = editor(this)
+        editor.open(app, copies(1, 2), setOf(1), emptySet(), mapOf(1 to setOf("Custom"), 2 to setOf("Custom")),
+            emptyMap(), emptyMap(), InstallerType.STANDARD, ApkArchitecture.UNIVERSAL, false, context)
+        editor.hide(1, false)
+        assertEquals(mapOf(2 to setOf("Custom")), editor.runSelection)
+    }
+
+    @Test fun `a copy that failed before does not take over from a hidden source`() = runBlocking {
+        val failed = KnownPatchFailure(context.apk, 2, "release", "Custom", "pattern absent")
+        val editor = editor(this, listOf(failed))
+        editor.open(app, copies(1, 2), emptySet(), emptySet(), mapOf(1 to setOf("Custom")),
+            emptyMap(), emptyMap(), InstallerType.STANDARD, ApkArchitecture.UNIVERSAL, false, context)
+        editor.hide(1)
+        assertTrue(editor.runSelection.isEmpty())
+    }
+
     @Test fun `clearing and reopening resets editor permissions and warning context`() = runBlocking {
         val editor = editor(this); open(editor)
         editor.allowUnsupported(); editor.setSourceHidden(1, true, true); editor.awaitVisibilityWrites()

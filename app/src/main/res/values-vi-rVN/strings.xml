@@ -483,10 +483,10 @@ Tốt nhất bạn nên chuyển sang &lt;b&gt;APK đầy đủ&lt;/b&gt; để 
     <string name="batch_patch_policy_mount">Gắn khi hoàn tất</string>
     <string name="batch_patch_policy_mount_description">Gắn mọi ứng dụng đã vá sau khi hàng đợi kết thúc. Tắt sẽ để các APK lại trên màn hình này</string>
     <string name="batch_patch_policy_install_mount">Cài đặt hoặc gắn khi hoàn tất</string>
-    <string name="batch_patch_policy_install_mount_description">Cài đặt hoặc gắn mọi ứng dụng đã vá sau khi hàng đợi hoàn tất. Tắt để giữ các APK cho lần sau.</string>
+    <string name="batch_patch_policy_install_mount_description">Cài đặt hoặc gắn mọi ứng dụng đã vá sau khi hàng đợi kết thúc. Tắt sẽ để các APK ở màn hình này</string>
     <string name="batch_patch_start">Bắt đầu</string>
     <string name="batch_patch_stop_title">Dừng vá hàng loạt?</string>
-    <string name="batch_patch_stop_description">Ứng dụng đang được vá hiện tại và mọi tác vụ còn lại trong hàng chờ sẽ bị hủy bỏ</string>
+    <string name="batch_patch_stop_description">Ứng dụng hiện tại và phần còn lại của hàng đợi sẽ bị hủy</string>
     <string name="batch_patch_install_all">Cài đặt tất cả</string>
     <string name="batch_patch_install_failed">Cài đặt thất bại</string>
     <string name="batch_patch_in_progress">Vá hàng loạt đang chạy rồi</string>
@@ -1222,7 +1222,7 @@ Chi tiết: %2$s"</string>
     <string name="settings_system_save_original_apks_title">Giữ lại APK gốc</string>
     <string name="settings_system_save_original_apks_description">Tái sử dụng APK gốc khi vá lại mà không cần chọn lại tệp</string>
     <string name="settings_system_save_patched_apks_title">Giữ lại APK đã vá</string>
-    <string name="settings_system_save_patched_apks_description">Lưu một bản sao của APK đã vá để xuất hoặc cài đặt lại sau này từ trình quản lý</string>
+    <string name="settings_system_save_patched_apks_description">Giữ một bản sao để xuất hoặc cài đặt lại sau này</string>
     <string name="settings_system_patched_apks_title">APK đã vá</string>
     <string name="settings_system_patched_apks_empty">Chưa có tệp APK đã vá nào được lưu</string>
     <string name="settings_system_patched_apks_delete_title">Xóa APK đã vá?</string>

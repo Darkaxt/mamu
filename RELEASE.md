@@ -15,6 +15,8 @@ Status and open work are in the GitHub issues; release history is in the release
 - Mamu keeps its own `ui/screen` and `ui/viewmodel` structure. Decide each user-facing upstream change separately: adopt, adapt, or skip with a reason. Implement the adopted ones in the same release.
 - Domain, network, installer and patcher code takes upstream's version with Mamu's behaviour re-applied. Files Mamu deleted stay deleted.
 - Strings take upstream's text, with "Morphe" changed to "Mamu" in the values.
+- Then run `python scripts/compare_strings.py --locales`. It ignores the Mamu name and lists lost upstream keys, other format arguments, changed values and Mamu's own keys. Only wording changed on purpose may stay in the changed list.
+- `CHANGELOG.md` is upstream's file: take it unchanged. Mamu's changes go into the release notes.
 - Compare every Mamu UI file with the previous Mamu tag, also where there was no conflict: clean merges have changed Mamu's behaviour silently.
 - Check that `app/licenses/licenses.json` still has `GPL-3.0-or-later`; an automatic merge once dropped it.
 

@@ -478,10 +478,10 @@ O app patcheado não será instalado aqui. Em vez disso, escolha um APK compilad
     <string name="batch_patch_policy_mount">Montar quando terminar</string>
     <string name="batch_patch_policy_mount_description">Monta cada aplicação corrigida assim que a fila termina. Desativado deixa os APKs nesta tela</string>
     <string name="batch_patch_policy_install_mount">Instalar ou montar quando terminar</string>
-    <string name="batch_patch_policy_install_mount_description">Instala ou monta todos os aplicativos corrigidos assim que a fila terminar. Desativado mantém os APKs para depois.</string>
+    <string name="batch_patch_policy_install_mount_description">Instala ou monta cada app corrigida assim que a fila termina. Desativado deixa os APKs nesta tela</string>
     <string name="batch_patch_start">Início</string>
     <string name="batch_patch_stop_title">Parar correção em lote?</string>
-    <string name="batch_patch_stop_description">A aplicação que está a ser modificada neste momento e tudo o que estiver na fila serão cancelados</string>
+    <string name="batch_patch_stop_description">O app atual e o restante da fila serão cancelados</string>
     <string name="batch_patch_install_all">Instalar tudo</string>
     <string name="batch_patch_install_failed">Instalação falhou</string>
     <string name="batch_patch_in_progress">Correção em lote já está em execução</string>
@@ -1214,7 +1214,7 @@ Detalhes: %2$s"</string>
     <string name="settings_system_save_original_apks_title">Manter APKs originais</string>
     <string name="settings_system_save_original_apks_description">Reutilize o APK original ao reaplicar o patch, sem selecionar o arquivo novamente</string>
     <string name="settings_system_save_patched_apks_title">Manter APKs modificados</string>
-    <string name="settings_system_save_patched_apks_description">Guarde uma cópia do APK modificado para exportação posterior ou reinstalação a partir do gestor</string>
+    <string name="settings_system_save_patched_apks_description">Mantenha uma cópia para exportar ou reinstalar mais tarde</string>
     <string name="settings_system_patched_apks_title">APKs modificados</string>
     <string name="settings_system_patched_apks_empty">Ainda não foi guardado nenhum APK</string>
     <string name="settings_system_patched_apks_delete_title">Eliminar APK modificado?</string>

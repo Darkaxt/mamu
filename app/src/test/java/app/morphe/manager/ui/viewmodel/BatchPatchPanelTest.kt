@@ -4,6 +4,7 @@ import app.morphe.manager.domain.selection.KnownPatchFailure
 import app.morphe.manager.domain.selection.PatchFailureContext
 import app.morphe.manager.domain.selection.sourceFailureCounts
 import app.morphe.manager.patcher.patch.*
+import app.morphe.manager.util.PatchSelection
 import app.morphe.patcher.patch.ApkArchitecture
 import app.morphe.patcher.patch.InstallerType
 import kotlinx.collections.immutable.persistentListOf
@@ -16,12 +17,12 @@ class BatchPatchPanelTest {
     private fun bundle(uid: Int) = PatchBundleInfo.Scoped("Source $uid", "release", uid, true,
         patches = listOf(patch("Same")), compatible = listOf(patch("Same")),
         incompatible = emptyList(), universal = emptyList())
-    private fun editor() = BatchPatchEdit("item", "app", "app", "App",
+    private fun editor(planned: PatchSelection = emptyMap()) = BatchPatchEdit("item", "app", "app", "App",
         bundles = listOf(bundle(1), bundle(2)),
         savedSelection = mapOf(1 to setOf("Same"), 2 to setOf("Same")),
         newPatches = emptyMap(), initialOptions = mapOf(1 to mapOf("Same" to mapOf("option" to "saved"))),
         installerType = InstallerType.STANDARD, apkArchitecture = ApkArchitecture.UNIVERSAL,
-        allowIncompatible = false, version = "2", versionCode = 20)
+        allowIncompatible = false, version = "2", versionCode = 20, plannedSelection = planned)
 
     @Test fun `hide removes source from run while unhide restores choices and options`() {
         val edit = editor()
@@ -31,8 +32,15 @@ class BatchPatchPanelTest {
         assertEquals(setOf("Same"), edit.selection[1])
         assertEquals(2, edit.allPatchesInfo.size) // hidden source remains recoverable
         edit.setSourceHidden(1, false, false)
-        assertEquals(2, edit.totalSelectedCount)
-        assertTrue(edit.hasMultipleBundles)
+        assertEquals(mapOf(1 to setOf("Same")), edit.runSelection)
+    }
+
+    @Test fun `a patch unticked while its source was hidden stays unticked`() {
+        val edit = editor()
+        edit.setSourceHidden(1, false, true)
+        edit.togglePatch(2, "Same")
+        edit.setSourceHidden(1, false, false)
+        assertTrue(edit.runSelection.isEmpty())
     }
 
     @Test fun `global and app hides compose and never revive an all hidden run`() {
@@ -49,21 +57,31 @@ class BatchPatchPanelTest {
         assertEquals(mapOf(1 to setOf("Same")), edit.runSelection)
     }
 
-    @Test fun `same label retains independent source selections`() {
+    @Test fun `the source the queue took a patch from keeps it when the editor opens`() {
+        val edit = editor(planned = mapOf(2 to setOf("Same")))
+        assertEquals(mapOf(2 to setOf("Same")), edit.runSelection)
+    }
+
+    @Test fun `same label is selected in one source and picking the other copy moves it`() {
         val edit = editor()
-        edit.togglePatch(1, "Same")
-        assertFalse("Same" in edit.selection[1].orEmpty())
-        assertTrue("Same" in edit.selection[2].orEmpty())
+        assertEquals(mapOf(1 to setOf("Same")), edit.runSelection)
+        edit.togglePatch(2, "Same")
+        assertEquals(mapOf(2 to setOf("Same")), edit.runSelection)
+        edit.togglePatch(2, "Same")
+        assertTrue(edit.runSelection.isEmpty())
         assertEquals("2", edit.version)
         assertEquals(20L, edit.versionCode)
     }
     private fun sectionEditor(): BatchPatchEdit {
-        val custom = patch("Custom").copy(include = true)
-        val universal = PatchInfo("Universal", null, false, null, null)
-        val bundles = listOf(1, 2).map { uid -> PatchBundleInfo.Scoped("Source $uid", "release", uid, true,
-            patches = listOf(custom, universal), compatible = listOf(custom), incompatible = emptyList(), universal = listOf(universal)) }
+        // Each source has its own patches: a name selected in two sources is kept in one only
+        val bundles = listOf(1 to "", 2 to " 2").map { [uid, suffix] ->
+            val custom = patch("Custom$suffix").copy(include = true)
+            val universal = PatchInfo("Universal$suffix", null, false, null, null)
+            PatchBundleInfo.Scoped("Source $uid", "release", uid, true,
+            patches = listOf(custom, universal), compatible = listOf(custom), incompatible = emptyList(), universal = listOf(universal))
+        }
         return BatchPatchEdit("section", "app", "app", "App", bundles,
-            savedSelection = mapOf(1 to setOf("Custom", "Universal"), 2 to setOf("Custom", "Universal")),
+            savedSelection = mapOf(1 to setOf("Custom", "Universal"), 2 to setOf("Custom 2", "Universal 2")),
             newPatches = emptyMap(), initialOptions = mapOf(1 to mapOf("Custom" to mapOf("option" to "kept"))),
             installerType = InstallerType.STANDARD, apkArchitecture = ApkArchitecture.UNIVERSAL,
             allowIncompatible = false, version = "2", versionCode = 20)
@@ -73,7 +91,7 @@ class BatchPatchPanelTest {
         val edit = sectionEditor()
         edit.resetToDefault(1, setOf("Universal"))
         assertEquals(setOf("Custom"), edit.selection[1])
-        assertEquals(setOf("Custom", "Universal"), edit.selection[2])
+        assertEquals(setOf("Custom 2", "Universal 2"), edit.selection[2])
         edit.restoreSaved(1, setOf("Universal"))
         assertEquals(setOf("Custom", "Universal"), edit.selection[1])
         edit.applyCopy(1, CopiedSelection(setOf("Unrelated"), emptyMap()), setOf("Universal"))
@@ -85,17 +103,17 @@ class BatchPatchPanelTest {
 
     @Test fun `multi source universal section retains independent two step enable state`() {
         val edit = sectionEditor()
-        val universal = edit.allPatchesInfo.first().second.filter { it.first.isUniversal }
-        for (uid in listOf(1, 2)) edit.deselectAll(uid, universal)
         fun shown(uid: Int) = edit.allPatchesInfo.first { it.first.uid == uid }.second.filter { it.first.isUniversal }
+        for (uid in listOf(1, 2)) edit.deselectAll(uid, shown(uid))
         for (uid in listOf(1, 2)) edit.selectAll(uid, shown(uid))
         for (uid in listOf(1, 2)) {
-            assertFalse("Universal" in edit.selection[uid].orEmpty())
+            assertTrue(edit.selection[uid].orEmpty().none { it.startsWith("Universal") })
             assertFalse(edit.selectAllHoldsUniversal(uid, shown(uid)))
         }
         assertTrue(edit.selectAllHoldsUniversal(1, edit.allPatchesInfo.first { it.first.uid == 1 }.second))
         for (uid in listOf(1, 2)) edit.selectAll(uid, shown(uid))
-        for (uid in listOf(1, 2)) assertEquals(setOf("Custom", "Universal"), edit.selection[uid])
+        assertEquals(setOf("Custom", "Universal"), edit.selection[1])
+        assertEquals(setOf("Custom 2", "Universal 2"), edit.selection[2])
     }
 
     @Test fun `known failure is deselected on entry while duplicate source stays independent and deliberate retry works`() {

@@ -477,10 +477,10 @@ Uppfæraða forritinu mun ekki hæga að uppsetja hér. Veldu frekar APK sem er 
     <string name="batch_patch_policy_mount">Tengja þegar lokið</string>
     <string name="batch_patch_policy_mount_description">Festir hvert plástrað app þegar biðröðinni lýkur. Slökkt skilur APK-skránum eftir á þessum skjá</string>
     <string name="batch_patch_policy_install_mount">Setja upp eða tengja þegar lokið</string>
-    <string name="batch_patch_policy_install_mount_description">Setur upp eða tengir hvert plástrað forrit þegar biðröðinni lýkur. Slökkt heldur APK-skránum til síðar.</string>
+    <string name="batch_patch_policy_install_mount_description">Setur upp eða festir hvert plástrað app þegar biðröðinni lýkur. Slökkt skilur APK-skránum eftir á þessum skjá</string>
     <string name="batch_patch_start">Byrja</string>
     <string name="batch_patch_stop_title">Hætta hópplástrun?</string>
-    <string name="batch_patch_stop_description">Appið sem er verið að plástra núna og allt sem enn er í biðröð verður afturkallað</string>
+    <string name="batch_patch_stop_description">Núverandi app og restin af biðröðinni verða aflitin</string>
     <string name="batch_patch_install_all">Setja upp allt</string>
     <string name="batch_patch_install_failed">Uppsetning mistókst</string>
     <string name="batch_patch_in_progress">Hópplástrun er þegar í gangi</string>
@@ -1213,7 +1213,7 @@ Nánari upplýsingar: %2$s"</string>
     <string name="settings_system_save_original_apks_title">Geymtu upprunalega APK-skrár</string>
     <string name="settings_system_save_original_apks_description">Notaðu upprunalegu APK-skrána aftur við endurbreytingar án þess að velja skrána á ný</string>
     <string name="settings_system_save_patched_apks_title">Geymtu breyttu APK-skrár</string>
-    <string name="settings_system_save_patched_apks_description">Vistaðu afrit af breyttu APK-skránni til síðari útflutnings eða endursetningar úr stjórnandanum</string>
+    <string name="settings_system_save_patched_apks_description">Geymdu afrit til að exportersa eða uppsetja aftur síðar</string>
     <string name="settings_system_patched_apks_title">Breytt APK</string>
     <string name="settings_system_patched_apks_empty">Engin breytt APK vistuð enn</string>
     <string name="settings_system_patched_apks_delete_title">Eyða breyttu APK?</string>

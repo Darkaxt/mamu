@@ -478,10 +478,10 @@
     <string name="batch_patch_policy_mount">בצע Mount בסיום</string>
     <string name="batch_patch_policy_mount_description">מעגן כל אפליקציה שעברה פריצה ברגע שהתור מסתיים. מצב \'כבוי\' משאיר את קבצי ה-APK במסך זה</string>
     <string name="batch_patch_policy_install_mount">התקן או בצע Mount בסיום</string>
-    <string name="batch_patch_policy_install_mount_description">מתקין או מרכיב כל אפליקציה שעברה פאטץ\' ברגע שהתור מסתיים. מצב \'כבוי\' שומר את קבצי ה-APK להמשך</string>
+    <string name="batch_patch_policy_install_mount_description">מתקין או מעמיס כל אפליקציה שעברה פאטץ\' ברגע שהתור מסתיים. מצב \'כבוי\' משאיר את קבצי ה-APK במסך זה</string>
     <string name="batch_patch_start">התחלה</string>
     <string name="batch_patch_stop_title">עצור תיקון באצווה?</string>
-    <string name="batch_patch_stop_description">האפליקציה שעוברת תיקון כרגע וכל מה שעדיין בתור יבוטל</string>
+    <string name="batch_patch_stop_description">האפליקציה הנוכחית ושאר התור יבטלו</string>
     <string name="batch_patch_install_all">התקן הכל</string>
     <string name="batch_patch_install_failed">ההתקנה נכשלה</string>
     <string name="batch_patch_in_progress">תיקון באצווה כבר פועל</string>
@@ -1214,7 +1214,7 @@ morphe_header_custom_dark.png
     <string name="settings_system_save_original_apks_title">שמור APKs מקוריים</string>
     <string name="settings_system_save_original_apks_description">השתמש שוב ב-APK המקורי בעת ביצוע תיקון חוזר, מבלי לבחור את הקובץ שוב</string>
     <string name="settings_system_save_patched_apks_title">שמור APKs מתוקנים</string>
-    <string name="settings_system_save_patched_apks_description">שמור עותק של קובץ ה-APK המתוקן לייצוא מאוחר יותר או להתקנה מחדש מהמנהל</string>
+    <string name="settings_system_save_patched_apks_description">שמור עותק לייצוא או להתקנה מחדש מאוחר יותר</string>
     <string name="settings_system_patched_apks_title">APKs מתוקנים</string>
     <string name="settings_system_patched_apks_empty">עדיין לא נשמרו קבצי APK מתוקנים</string>
     <string name="settings_system_patched_apks_delete_title">למחוק את ה-APK המתוקן?</string>

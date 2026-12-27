@@ -634,7 +634,7 @@ Zakrpljena aplikacija se ovdje neće instalirati. Umjesto toga odaberite APK izg
     <string name="root_pre_patch_installer_description">Vaš uređaj ima root pristup. Odaberite treba li ova aplikacija biti patchana za root montiranje ili standardnu ​​instalaciju</string>
     <string name="root_pre_patch_installer_mount_title">Root mount način</string>
     <string name="root_pre_patch_installer_mount_description">Patchevi za root montiranje, a zatim montira APK preko odgovarajuće standardne aplikacije. Nije potreban GmsCore</string>
-    <string name="root_mount_module_unmount_warning">Ako KernelSU ima uključeno \"Unmount modules by default\", otvorite KernelSU &gt; Superuser &gt; aplikaciju koju ste montirali &gt; Profile &gt; Custom i isključite \"Unmount modules\". Inače montirani zakrpani APK možda neće djelovati, čak i ako ga Mamu prikazuje kao montiranog</string>
+    <string name="root_mount_module_unmount_warning">Ako KernelSU ima uključeno \"Unmount modules by default\", otvorite KernelSU &gt; Superuser &gt; aplikaciju koju ste montirali &gt; Profile &gt; Custom i isključite \"Unmount modules\". Inače montirana patchana APK možda neće djelovati, čak i ako ga Mamu prikazuje kao montiranog</string>
     <string name="root_pre_patch_installer_standard_title">Standardni način instalacije</string>
     <string name="root_pre_patch_installer_standard_description">Patchevi kao obični APK s podrškom za GmsCore. Vaša postavka programa za instalaciju koristi se nakon patchanja</string>
     <!-- "%1$s" is where the setting is, such as "Settings > Installation > Patch mode", built from the names on those screens. "%2$s" is the option it is set to, such as "Ask every time". -->
@@ -1279,7 +1279,7 @@ Detalji: %2$s"</string>
     <string name="settings_system_auto_backup_signing_key">Uključi ključ za potpisivanje</string>
     <string name="settings_system_auto_backup_signing_key_description">Sprema ključ kojim se potpisuju patchane aplikacije pored postavki</string>
     <string name="settings_system_auto_backup_signing_key_warning_title">Napraviti sigurnosnu kopiju ključa za potpisivanje?</string>
-    <string name="settings_system_auto_backup_signing_key_warning_message">Svatko tko dođe do ove datoteke može potpisati ažuriranja koja se instaliraju preko vaših zakrpljenih aplikacija. Mapu držite privatnom i dijelite je samo sa svojim uređajima</string>
+    <string name="settings_system_auto_backup_signing_key_warning_message">Svatko tko dođe do ove datoteke može potpisati ažuriranja koja se instaliraju preko vaših patchanih aplikacija. Mapu držite privatnom i dijelite je samo sa svojim uređajima</string>
     <string name="settings_system_auto_backup_footer">Kopija se sprema kada napustite Mamu nakon promjene nečega. Zadržavat će se najnoviji %s</string>
     <string name="settings_system_auto_backup_failed">Zadnja sigurnosna kopija nije mogla biti spremljena. Ponovno odaberite mapu</string>
     <string name="settings_system_import_manager_settings_fail">Uvoz postavki Mamua nije uspio: %s</string>

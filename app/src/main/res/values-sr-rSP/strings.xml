@@ -478,10 +478,10 @@
     <string name="batch_patch_policy_mount">Монтирај по завршетку</string>
     <string name="batch_patch_policy_mount_description">Монтира сваку закрпљену апликацију једном када се ред заврши. Искључено оставља APK-ове на овом екрану</string>
     <string name="batch_patch_policy_install_mount">Инсталирај или монтирај када заврши</string>
-    <string name="batch_patch_policy_install_mount_description">Инсталира или монтира сваку закрпљену апликацију након завршетка реда. Искључено чува APK датотеке за касније</string>
+    <string name="batch_patch_policy_install_mount_description">Инсталира или монтира сваку закрпљену апликацију након завршетка реда. Искључено оставља APK датотеке на овом екрану</string>
     <string name="batch_patch_start">Početak</string>
     <string name="batch_patch_stop_title">Заустави групно печење?</string>
-    <string name="batch_patch_stop_description">Апликација која се тренутно закрпљује и све чекајуће операције ће бити отказане</string>
+    <string name="batch_patch_stop_description">Тренутна апликација и остатак реда ће бити отказани</string>
     <string name="batch_patch_install_all">Инсталирај све</string>
     <string name="batch_patch_install_failed">Инсталација је неуспела</string>
     <string name="batch_patch_in_progress">Групно печење је већ у току</string>
@@ -1214,7 +1214,7 @@ morphe_header_custom_dark.png
     <string name="settings_system_save_original_apks_title">Сачувај оригиналне APK фајлове</string>
     <string name="settings_system_save_original_apks_description">Поново користи оригинални APK при закрпљивању, без поновног бирања фајла</string>
     <string name="settings_system_save_patched_apks_title">Сачувај закрпљене APK фајлове</string>
-    <string name="settings_system_save_patched_apks_description">Сачувај копију закрпљеног APK-а за каснији извоз или поновну инсталацију из менаџера</string>
+    <string name="settings_system_save_patched_apks_description">Задржи копију за извоз или каснију поновну инсталацију</string>
     <string name="settings_system_patched_apks_title">Закрпљени APK-ови</string>
     <string name="settings_system_patched_apks_empty">Још није сачуван ниједан закрпљени APK</string>
     <string name="settings_system_patched_apks_delete_title">Обрисати закрпљени APK?</string>

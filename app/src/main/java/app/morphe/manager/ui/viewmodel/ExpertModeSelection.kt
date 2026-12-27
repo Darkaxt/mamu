@@ -96,7 +96,7 @@ class ExpertModeSelection(
     fun applySet(snapshot: SelectionSnapshot) {
         val safe = snapshot.copy(patches = snapshot.patches.withoutKnownFailures(failureContext, failureRecords.value))
         val result = applyVisibleSelectionSet(SelectionSnapshot(patches, options), safe, bundles.mapTo(mutableSetOf()) { it.uid })
-        patches = result.patches.applyAvailability()
+        patches = result.patches.oneSourcePerPatch().applyAvailability()
         options = result.options
     }
 
@@ -269,6 +269,8 @@ class ExpertModeSelection(
         options = options.resetOptionsForPatch(bundleUid, patchName)
     }
 
+    private val handover = HiddenSourceHandover()
+
     private var visibilityWrite: kotlinx.coroutines.Job? = null
 
     fun setSourceHidden(uid: Int, globally: Boolean, hidden: Boolean) {
@@ -278,7 +280,14 @@ class ExpertModeSelection(
         } else {
             mutedSources = if (hidden) mutedSources + uid else mutedSources - uid
         }
+        val before = bundles
         applyMutes()
+        val failed = knownFailures(failureContext, failureRecords.value).keys
+        patches = handover.apply(
+            patches, uid, before,
+            after = bundles.sortedWith(patchSourceDisplayOrder(packageName, app?.version))
+        ) { it.selectableNames(allowIncompatible, currentInstallerType, currentApkArchitecture, failed) }
+            .applyAvailability()
         val previous = visibilityWrite
         visibilityWrite = scope.launch {
             previous?.join()
@@ -294,7 +303,6 @@ class ExpertModeSelection(
         bundles = allBundles.filterNot {
             it.uid in mutedSources || it.uid in globalHiddenSources
         }
-        patches = patches.applyAvailability()
     }
 
     /** Opens the copy-from-another-bundle picker for [targetBundleUid]. */
@@ -405,7 +413,8 @@ class ExpertModeSelection(
         newPatches = added
         removedPatches = removed
         applyMutes()
-        patches = patches.oneSourcePerPatch().applyAvailability()
+        // First, so that a copy the install target rules out does not win over one it allows
+        patches = patches.applyAvailability().oneSourcePerPatch().applyAvailability()
     }
 
     fun clear() {
@@ -425,6 +434,7 @@ class ExpertModeSelection(
         allowIncompatible = false
         defaultsReachOtherVersions = false
         unreadablePaths = emptyList()
+        handover.clear()
         copy.close()
     }
 

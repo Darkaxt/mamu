@@ -117,7 +117,9 @@ class BatchPatchEdit(
     initialHidden: Set<Int> = emptySet(),
     initialGlobalHidden: Set<Int> = emptySet(),
     val failureContext: PatchFailureContext? = null,
-    knownFailureRecords: List<KnownPatchFailure> = emptyList()
+    knownFailureRecords: List<KnownPatchFailure> = emptyList(),
+    /** What the queue would run now, which decides between two sources saved with the same patch. */
+    plannedSelection: PatchSelection = emptyMap()
 ) {
     var hiddenSources by mutableStateOf(initialHidden)
         private set
@@ -127,13 +129,23 @@ class BatchPatchEdit(
     val runSelection get() = selection.withoutHiddenSources(hiddenSources + globalHiddenSources)
     val visibleBundles get() = bundles.filterNot { it.uid in hiddenSources || it.uid in globalHiddenSources }
     fun setSourceHidden(uid: Int, globally: Boolean, hidden: Boolean) {
+        val before = visibleBundles
         if (globally) globalHiddenSources = if (hidden) globalHiddenSources + uid else globalHiddenSources - uid
         else hiddenSources = if (hidden) hiddenSources + uid else hiddenSources - uid
-        selection = selection.applyItemAvailability()
+        selection = handover.apply(
+            selection, uid, before,
+            after = visibleBundles.sortedWith(patchSourceDisplayOrder(packageName, recommendedVersion))
+        ) { it.selectableNames(allowIncompatible || allowUnsupported, installerType, apkArchitecture, failed.keys) }
+            .applyItemAvailability()
     }
 
+    private val handover = HiddenSourceHandover()
     private val failed = knownFailures(failureContext, knownFailureRecords)
-    var selection by mutableStateOf(savedSelection.withoutKnownFailures(failureContext, knownFailureRecords))
+    var selection by mutableStateOf(
+        savedSelection.withoutKnownFailures(failureContext, knownFailureRecords)
+            .withoutCopiesOf(plannedSelection)
+            .oneSourcePerPatch()
+    )
         private set
 
     var options by mutableStateOf(initialOptions)
@@ -180,7 +192,9 @@ class BatchPatchEdit(
         val selected = patchName in selection[bundleUid].orEmpty()
         if (patch != null && lockStateOf(patch).blocksToggle(selected)) return
 
-        selection = selection.togglePatch(bundleUid, patchName).applyItemAvailability()
+        selection = selection.togglePatch(bundleUid, patchName)
+            .oneSourcePerPatch(keepFrom = bundleUid.takeIf { !selected })
+            .applyItemAvailability()
     }
 
     /**
@@ -227,7 +241,8 @@ class BatchPatchEdit(
             bundle.patchSequence(allowIncompatible)
                 .filter { it.defaultSelected(installerType, apkArchitecture) }
                 .mapTo(mutableSetOf()) { it.name },
-            patchScope
+            patchScope,
+            keepFrom = null
         )
     }
 
@@ -252,8 +267,27 @@ class BatchPatchEdit(
         options = options.mergeBundleOptions(bundleUid, copied.options)
     }
 
-    private fun replaceBundle(bundleUid: Int, patches: Set<String>, patchScope: Set<String>? = null) {
-        selection = selection.withBundleScope(bundleUid, patches, patchScope).applyItemAvailability()
+    private fun replaceBundle(
+        bundleUid: Int,
+        patches: Set<String>,
+        patchScope: Set<String>? = null,
+        keepFrom: Int? = bundleUid
+    ) {
+        selection = selection.withBundleScope(bundleUid, patches, patchScope)
+            .oneSourcePerPatch(keepFrom)
+            .applyItemAvailability()
+    }
+
+    private fun PatchSelection.oneSourcePerPatch(keepFrom: Int? = null) =
+        oneSourcePerPatch(visibleBundles, packageName, recommendedVersion, keepFrom)
+
+    /** Unticks in the shown sources what [planned] takes from another one of them. */
+    private fun PatchSelection.withoutCopiesOf(planned: PatchSelection): PatchSelection {
+        val shown = visibleBundles.mapTo(mutableSetOf()) { it.uid }
+        return mapValues { [uid, names] ->
+            if (uid !in shown) names
+            else names - planned.filterKeys { it != uid && it in shown }.values.flatten().toSet()
+        }
     }
 
     fun applySet(snapshot: app.morphe.manager.domain.repository.SelectionSnapshot) {
@@ -262,7 +296,7 @@ class BatchPatchEdit(
         val result = app.morphe.manager.domain.repository.applyVisibleSelectionSet(
             app.morphe.manager.domain.repository.SelectionSnapshot(selection, options), safe,
             visibleBundles.mapTo(mutableSetOf()) { it.uid })
-        selection = result.patches.applyItemAvailability()
+        selection = result.patches.oneSourcePerPatch().applyItemAvailability()
         options = result.options
     }
 
@@ -622,6 +656,7 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
                 bundles = bundles,
                 savedSelection = (if (expertMode) patchSelectionRepository.getAllSelectionsForPackage(item.configurationKey) else emptyMap()) +
                     (item.resolvedSelection ?: emptyMap()) + item.selection,
+                plannedSelection = item.selection,
                 newPatches = newPatches,
                 initialOptions = (if (expertMode) patchOptionsRepository.getAllOptionsForPackage(item.configurationKey,
                     bundles.associate { it.uid to it.patches.associateBy { patch -> patch.name } }) else emptyMap()) + item.options,

@@ -426,4 +426,8 @@ morphe_header_custom_dark.png
     <!-- Translate "System" the same way as the System settings tab -->
     <!-- Tour prompt dialog shown after first successful patch install -->
     <!-- Label of a footer button beside "Skip". Keep it short, a longer one moves the buttons onto two rows -->
+    <string name="settings_system_storage_clear_all_description">மேலே பட்டியலிடப்பட்டுள்ள அனைத்து கேஷ்களும்</string>
+    <string name="settings_system_storage_clear_all_confirm">மேலே உள்ள அனைத்து கேஷ்களும் அழிக்கப்படும். ஒரிஜினல் மற்றும் பேட்ச் செய்யப்பட்ட APK-க்கள் அப்படியே இருக்கும்</string>
+    <string name="settings_system_save_original_apks_description">மீண்டும் பேட்ச் செய்யும்போது, கோப்பை மீண்டும் தேர்ந்தெடுக்காமல் அசல் APK-வை மீண்டும் பயன்படுத்தவும்</string>
+    <string name="settings_system_save_patched_apks_description">பிற்காலத்தில் ஏற்றுமதி செய்ய அல்லது மீண்டும் நிறுவ ஒரு நகலை வைத்திருங்கள்</string>
 </resources>

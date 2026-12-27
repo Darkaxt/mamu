@@ -481,10 +481,10 @@
     <string name="batch_patch_policy_mount">সম্পন্ন হলে মাউন্ট করুন</string>
     <string name="batch_patch_policy_mount_description">কিউ শেষ হলে প্রতিটি প্যাচড অ্যাপ মাউন্ট করে। বন্ধ থাকলে APK-গুলো এই স্ক্রিনেই থেকে যায়</string>
     <string name="batch_patch_policy_install_mount">সম্পন্ন হলে ইনস্টল বা মাউন্ট করুন</string>
-    <string name="batch_patch_policy_install_mount_description">কিউ শেষ হলে প্রতিটি প্যাচ করা অ্যাপ ইনস্টল বা মাউন্ট করে। বন্ধ থাকলে APK-গুলো পরে ব্যবহারের জন্য রাখা হয়।</string>
+    <string name="batch_patch_policy_install_mount_description">কিউ শেষ হয়ে গেলে প্রতিটি প্যাচ করা অ্যাপ ইনস্টল বা মাউন্ট করে। বন্ধ রাখলে APK গুলি এই স্ক্রিনেই থাকবে</string>
     <string name="batch_patch_start">শুরু</string>
     <string name="batch_patch_stop_title">ব্যাচ প্যাচিং বন্ধ করবেন?</string>
-    <string name="batch_patch_stop_description">বর্তমানে যে অ্যাপটি প্যাচ করা হচ্ছে এবং অপেক্ষমাণ সবকিছু বাতিল করা হবে</string>
+    <string name="batch_patch_stop_description">বর্তমান অ্যাপ এবং কিউ-এর বাকি অংশ বাতিল করা হবে</string>
     <string name="batch_patch_install_all">সব ইনস্টল করুন</string>
     <string name="batch_patch_install_failed">ইনস্টল করতে ব্যর্থ</string>
     <string name="batch_patch_in_progress">ব্যাচ প্যাচিং ইতিমধ্যে চলছে</string>
@@ -1217,7 +1217,7 @@ morphe_header_custom_dark.png
     <string name="settings_system_save_original_apks_title">মূল APK সমূহ</string>
     <string name="settings_system_save_original_apks_description">পুনরায় প্যাচ করার সময় মূল APK ব্যবহার করুন, যাতে ফাইলটি আবার নির্বাচন করতে না হয়</string>
     <string name="settings_system_save_patched_apks_title">প্যাচ করা APK সমূহ রাখুন</string>
-    <string name="settings_system_save_patched_apks_description">পরে এক্সপোর্ট বা ম্যানেজার থেকে পুনরায় ইনস্টল করার জন্য প্যাচ করা APK-এর একটি কপি সেভ করুন।</string>
+    <string name="settings_system_save_patched_apks_description">পরবর্তীতে এক্সপোর্ট বা পুনরায় ইনস্টল করার জন্য একটি কপি রাখুন</string>
     <string name="settings_system_patched_apks_title">প্যাচ করা APK সমূহ</string>
     <string name="settings_system_patched_apks_empty">কোনো প্যাচকৃত APK সংরক্ষিত হয়নি</string>
     <string name="settings_system_patched_apks_delete_title">প্যাচ করা APK মুছে ফেলতে চান?</string>

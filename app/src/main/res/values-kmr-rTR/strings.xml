@@ -478,10 +478,10 @@ Bernameya patchkirî li vir nayê sazkirin. Li şûma wê, APKyeke ku ji bo vê 
     <string name="batch_patch_policy_mount">Gava bi dawî bû mount bike</string>
     <string name="batch_patch_policy_mount_description">Her appa patchkirî piştî qedandina rêzê mount dike. Vegirandina wê APKan li vê ekranê dihêle</string>
     <string name="batch_patch_policy_install_mount">Gava bi dawî bû sazkirin an mount bike</string>
-    <string name="batch_patch_policy_install_mount_description">Gava rêz bi dawî dibe, her appekî patchkirî sazkirin an mount dike. \'Off\' APKyan ji bo paşê diparêze</string>
+    <string name="batch_patch_policy_install_mount_description">Her appa patchkirî piştî qedandina rêzê saz dike an mount dike. Vegirandina wê APKan li vê ekranê dihêle</string>
     <string name="batch_patch_start">Destpêk</string>
     <string name="batch_patch_stop_title">Patchkirina batchê bisekine?</string>
-    <string name="batch_patch_stop_description">Appa ku niha tê patchkirin û her tiştê ku di rêzê de ye dê were betalkirin</string>
+    <string name="batch_patch_stop_description">Appa niha û mayîna rêzê dê bên betalkirin</string>
     <string name="batch_patch_install_all">Hemûyan saz bike</string>
     <string name="batch_patch_install_failed">Sazkirin têk çû</string>
     <string name="batch_patch_in_progress">Patchkirina batchê niha dimeşe</string>
@@ -1214,7 +1214,7 @@ Detay: %2$s"</string>
     <string name="settings_system_save_original_apks_title">APK-yên orîjînal biparêze</string>
     <string name="settings_system_save_original_apks_description">Dema dîsa patch dikî, APKya orjînal dubare bikar bîne, bêyî ku pel dîsa hilbijêrî</string>
     <string name="settings_system_save_patched_apks_title">APKyên patchkirî biparêze</string>
-    <string name="settings_system_save_patched_apks_description">Kopiyeke APKya patchkirî tomar bike ji bo derxistin an sazkirina dîsa ji rêvebir</string>
+    <string name="settings_system_save_patched_apks_description">Kopiyekê bipare da ku paşê eksport bikî yan dîsa instalação bikî</string>
     <string name="settings_system_patched_apks_title">APKyên patchkirî</string>
     <string name="settings_system_patched_apks_empty">Heta niha APKyên patchkirî nehatine tomarkirin</string>
     <string name="settings_system_patched_apks_delete_title">APKyên patchkirî jêbibin?</string>

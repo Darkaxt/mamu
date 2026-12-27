@@ -478,10 +478,10 @@ De gepatchte app kan hier niet worden geïnstalleerd. Kies in plaats daarvan een
     <string name="batch_patch_policy_mount">Koppelen wanneer voltooid</string>
     <string name="batch_patch_policy_mount_description">Koppelt elke gepatchte app zodra de wachtrij is voltooid. Uit laat de APK\'s op dit scherm staan</string>
     <string name="batch_patch_policy_install_mount">Installeren of koppelen wanneer voltooid</string>
-    <string name="batch_patch_policy_install_mount_description">Installeert of koppelt elke gepatchte app zodra de wachtrij is voltooid. Uit bewaart de APK\'s voor later</string>
+    <string name="batch_patch_policy_install_mount_description">Installeert of koppelt elke gepatchte app zodra de wachtrij is voltooid. Uit laat de APK\'s op dit scherm</string>
     <string name="batch_patch_start">Start</string>
     <string name="batch_patch_stop_title">Batch patchen stoppen?</string>
-    <string name="batch_patch_stop_description">De app die momenteel wordt gepatcht en alle nog in de wachtrij staande taken worden geannuleerd</string>
+    <string name="batch_patch_stop_description">De huidige app en de rest van de wachtrij worden geannuleerd</string>
     <string name="batch_patch_install_all">Alles installeren</string>
     <string name="batch_patch_install_failed">Installatie mislukt</string>
     <string name="batch_patch_in_progress">Batch patchen is al bezig</string>
@@ -1214,7 +1214,7 @@ Details: %2$s"</string>
     <string name="settings_system_save_original_apks_title">Bewaar originele APK\'s</string>
     <string name="settings_system_save_original_apks_description">Hergebruik de originele APK bij het opnieuw patchen, zonder het bestand opnieuw te selecteren</string>
     <string name="settings_system_save_patched_apks_title">Bewaar gepatchte APK\'s</string>
-    <string name="settings_system_save_patched_apks_description">Bewaar een kopie van de gepatchte APK voor later exporteren of opnieuw installeren vanuit de manager</string>
+    <string name="settings_system_save_patched_apks_description">Bewaar een kopie om later te exporteren of opnieuw te installeren</string>
     <string name="settings_system_patched_apks_title">Gepatchte APK\'s</string>
     <string name="settings_system_patched_apks_empty">Nog geen gepatchte APK\'s opgeslagen</string>
     <string name="settings_system_patched_apks_delete_title">Gepatchte APK verwijderen?</string>
