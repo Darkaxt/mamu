@@ -6,6 +6,7 @@ import app.morphe.manager.patcher.patch.*
 import app.morphe.manager.domain.apk.SelectedApp
 import app.morphe.patcher.patch.ApkArchitecture
 import app.morphe.patcher.patch.InstallerType
+import app.morphe.patcher.patch.PatchAvailability
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.*
@@ -92,9 +93,13 @@ class ExpertModeSelectionTest {
         editor.open(app, copies(1, 2), emptySet(), emptySet(), mapOf(1 to setOf("Custom")),
             emptyMap(), emptyMap(), InstallerType.STANDARD, ApkArchitecture.UNIVERSAL, false, context)
         editor.hide(1)
+        assertTrue(editor.hiddenChanges.isEmpty())
         editor.toggle(2, "Custom")
+        // Saved with the run, or the source would bring the patch back in the next one
+        assertEquals(mapOf(1 to emptySet()), editor.hiddenChanges)
         editor.hide(1, false)
         assertTrue(editor.runSelection.isEmpty())
+        assertTrue(editor.hiddenChanges.isEmpty())
         // Never ticked at all, so hiding does not tick it either
         editor.hide(1)
         assertTrue(editor.runSelection.isEmpty())
@@ -115,6 +120,21 @@ class ExpertModeSelectionTest {
             emptyMap(), emptyMap(), InstallerType.STANDARD, ApkArchitecture.UNIVERSAL, false, context)
         editor.hide(1)
         assertTrue(editor.runSelection.isEmpty())
+    }
+
+    @Test fun `a copy the install target rules out does not replace one it allows`() = runBlocking {
+        // The first source outranks the second by its extra patch
+        val ruledOut = custom.copy(availabilityResolver = { _, _ -> PatchAvailability.UNAVAILABLE })
+        val copies = listOf(1 to listOf(ruledOut, own), 2 to listOf(custom)).map { [uid, patches] ->
+            PatchBundleInfo.Scoped("Source $uid", "release", uid, true, patches, patches, emptyList(), emptyList()) }
+        val saved = mapOf(1 to setOf("Custom", "Own"), 2 to setOf("Custom"))
+        val editor = editor(this)
+        editor.open(app, copies, emptySet(), emptySet(), saved,
+            emptyMap(), emptyMap(), InstallerType.STANDARD, ApkArchitecture.UNIVERSAL, false, context)
+        val usable = mapOf(1 to setOf("Own"), 2 to setOf("Custom"))
+        assertEquals(usable, editor.runSelection)
+        editor.applySet(SelectionSnapshot(saved, emptyMap()))
+        assertEquals(usable, editor.runSelection)
     }
 
     @Test fun `clearing and reopening resets editor permissions and warning context`() = runBlocking {

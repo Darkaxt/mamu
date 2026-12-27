@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">APK gordetarik ez dago. Patchatzeak APK fitxategia berriro hautatzea eskatuko du</string>
     <string name="home_version_requires_android">Android %s+ behar du</string>
     <string name="home_apk_no_compatible_versions_title">Ez dago onartuta gailu honetan</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt;-rentzat ez dago Android %2$s (API %3$s) bertsiorako onartutako bertsiorik. Deklaratutako bertsio guztiek Android bertsio berriago bat behar dute</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt;-rentzat ez dago Android %2$s (API %3$s) bertsiorako onartutako bertsiorik</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Deskargatu jatorrizko APKa</string>
     <string name="home_download_instructions_finding">Deskarga orrialdea bilatzen...</string>

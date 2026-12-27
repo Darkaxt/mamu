@@ -197,7 +197,7 @@ class BatchPatchCoordinator(
             scope.launch(Dispatchers.IO) { cleanup() }
         }
         _state.value = BatchRunState(
-            items = targets.map { placeholder(it).copy(useMount = mountChoices[it.id] ?: false).withExclusion() },
+            items = targets.map { it.placeholder().copy(useMount = mountChoices[it.id] ?: false).withExclusion() },
             phase = BatchPhase.PLANNING,
             policy = policy,
             kept = kept
@@ -212,7 +212,7 @@ class BatchPatchCoordinator(
         val added = targets.distinctBy { it.id }.filter { it.id !in queued }
         if (added.isEmpty()) return
 
-        _state.update { it.copy(items = it.items + added.map(::placeholder), phase = BatchPhase.PLANNING) }
+        _state.update { it.copy(items = it.items + added.map(BatchTarget::placeholder), phase = BatchPhase.PLANNING) }
         val resolved = resolver.resolve(added).associateBy { it.id }
         _state.update { state ->
             state.copy(items = state.items.map { resolved[it.id] ?: it }, phase = BatchPhase.PREFLIGHT)
@@ -347,7 +347,8 @@ class BatchPatchCoordinator(
      */
 
     fun updateSelection(itemId: String, selection: PatchSelection, options: Options, allowUnsupported: Boolean = false,
-        rememberedSelection: PatchSelection? = null, sourceBundles: List<BatchBundleRef>? = null, knownFailureRetries: Set<String>? = null) {
+        rememberedSelection: PatchSelection? = null, sourceBundles: List<BatchBundleRef>? = null, knownFailureRetries: Set<String>? = null,
+        hiddenChanges: PatchSelection? = null, replacesSaved: Boolean? = null) {
         _state.update { state ->
             if (state.phase != BatchPhase.PREFLIGHT) return@update state
             state.copy(
@@ -364,6 +365,8 @@ class BatchPatchCoordinator(
                         forceVersionMismatch = item.forceVersionMismatch || allowUnsupported,
                         resolvedSelection = rememberedSelection ?: item.resolvedSelection,
                         bundles = sourceBundles ?: item.bundles,
+                        hiddenChanges = hiddenChanges ?: item.hiddenChanges,
+                        replacesSaved = replacesSaved ?: item.replacesSaved,
                         state = when {
                             empty -> BatchItemState.NO_PATCHES
                             item.state == BatchItemState.NO_PATCHES -> BatchItemState.READY
@@ -457,6 +460,7 @@ class BatchPatchCoordinator(
                         .filterValues { it.isNotEmpty() }
                     resolved.copy(selection = kept, options = item.options,
                         selectedByHand = true, selectionEdited = true,
+                        hiddenChanges = item.hiddenChanges, replacesSaved = item.replacesSaved,
                         state = when {
                             kept.isEmpty() -> BatchItemState.NO_PATCHES
                             resolved.state == BatchItemState.NO_PATCHES -> BatchItemState.READY
@@ -466,6 +470,30 @@ class BatchPatchCoordinator(
             }
             _state.update { it.copy(items = refreshed, phase = BatchPhase.PREFLIGHT) }
         }
+    }
+
+    /**
+     * Has the apps about to run take over what they were to get from a source hidden meanwhile,
+     * see [BatchPlanResolver.withoutHiddenSources], ahead of what is asked about their patches.
+     */
+    suspend fun settleHiddenSources() {
+        val current = _state.value?.takeIf { it.phase == BatchPhase.PREFLIGHT } ?: return
+        for (item in current.runnable) {
+            val settled = resolver.withoutHiddenSources(item, blockedPatches(item))
+            // With nothing left the app keeps its patches, as the source may be shown again until the run
+            if (settled == item || settled.patchCount == 0) continue
+            _state.update { state ->
+                if (state.phase != BatchPhase.PREFLIGHT) state
+                else state.copy(items = state.items.map { if (it === item) settled else it })
+            }
+        }
+    }
+
+    /** The patches known to fail on the APK of [item] ("uid:name"), less those the user retries. */
+    private suspend fun blockedPatches(item: BatchPatchItem): Set<String> {
+        val context = item.source?.let { knownPatchFailures.prepare(it.failureInput(item.packageName)) }
+        return knownFailures(context, knownPatchFailures.records.value).keys
+            .filterNotTo(mutableSetOf()) { knownFailureRetryKey(context, it) in item.knownFailureRetries }
     }
 
     /** Starts the queue. Items that are not [BatchItemState.READY] are left untouched. */
@@ -484,7 +512,9 @@ class BatchPatchCoordinator(
         val hold = foregroundWork.hold(
             OngoingContent(app.getText(R.string.batch_patch_title), app.getText(R.string.patcher_notification_text))
         ).also { foregroundHold = it }
-        runJob = launchInTurn {
+        var entered = false
+        val job = launchInTurn {
+            entered = true
             try {
                 withContext(Dispatchers.IO) { persistPreparation() }
                 runQueue()
@@ -508,6 +538,15 @@ class BatchPatchCoordinator(
                     announceCompletion()
                 }
             }
+        }
+        runJob = job
+        // Canceled ahead of its turn, the run above never gets to end itself
+        job.invokeOnCompletion {
+            if (entered) return@invokeOnCompletion
+            hold.close()
+            if (runJob !== job) return@invokeOnCompletion
+            markRemainingCancelled()
+            _state.update { it.copy(phase = BatchPhase.FINISHED) }
         }
     }
 
@@ -641,21 +680,17 @@ class BatchPatchCoordinator(
             if (index < 0) return
 
             val planned = current.items[index]
-            val source = planned.source
-            val visible = if (source == null) emptySet() else patchBundleRepository
-                .offeredBundleInfoFlow(planned.packageName, source.version, source.versionCode).first()
-                .mapTo(mutableSetOf()) { it.uid }
-            val context = source?.let { knownPatchFailures.prepare(it.failureInput(planned.packageName)) }
-            val failed = knownFailures(context, knownPatchFailures.records.value)
-            val selection = planned.selection.filterKeys { it in visible }.mapValues { [uid, names] ->
-                names.filterTo(linkedSetOf()) { "$uid:$it" !in failed || knownFailureRetryKey(context, "$uid:$it") in planned.knownFailureRetries }
+            val blocked = blockedPatches(planned)
+            // The persistence scope must also exclude hidden sources, preserving their choices.
+            val offered = resolver.withoutHiddenSources(planned, blocked)
+            val selection = offered.selection.mapValues { [uid, names] ->
+                names.filterTo(linkedSetOf()) { "$uid:$it" !in blocked }
             }
-            if (selection.values.all { it.isEmpty() }) {
+            if (planned.source == null || selection.values.all { it.isEmpty() }) {
                 updateItem(index) { it.copy(state = BatchItemState.NO_PATCHES) }
                 continue
             }
-            // The persistence scope must also exclude hidden sources, preserving their choices.
-            val item = planned.copy(selection = selection, bundles = planned.bundles.filter { it.uid in visible })
+            val item = offered.copy(selection = selection)
             updateItem(index) { item.copy(state = BatchItemState.RUNNING) }
             runItem(index, item)
         }
@@ -875,14 +910,16 @@ class BatchPatchCoordinator(
 
         // What the user chose to patch with is recorded whether the APK is kept: the
         // two are separate settings, and the summary can still install from the workspace.
-        // Only expert mode reads it back, so a run of simple mode leaves it as it is
-        if (item.selectedByHand && prefs.useExpertMode.get()) {
+        // Only expert mode reads it back, so a selection of simple mode leaves it as it is
+        if (item.replacesSaved) {
+            // Scoped to every source the plan considered, so a source the user ended up taking
+            // nothing from has its stale selection cleared rather than left behind
+            val planned = item.bundles.mapTo(mutableSetOf()) { it.uid }.ifEmpty { item.selection.keys }
+            val hiddenChanges = item.hiddenChanges - planned
             savedConfiguration.save(
                 configurationKey = configurationKey,
-                selection = item.selection,
-                // Scoped to every source the plan considered, so a source the user ended up taking
-                // nothing from has its stale selection cleared rather than left behind
-                scope = item.bundles.mapTo(mutableSetOf()) { it.uid }.ifEmpty { item.selection.keys },
+                selection = item.selection + hiddenChanges,
+                scope = planned + hiddenChanges.keys,
                 options = item.options,
                 seenPatches = item.bundles.associate { it.uid to it.patchNames },
                 otherBuildPatches = item.bundles.associate { it.uid to it.otherBuildPatchNames }
@@ -933,29 +970,7 @@ class BatchPatchCoordinator(
         _state.update { it.copy(preparingNext = it.runnable.isNotEmpty()) }
     }
 
-    private fun markRemainingCancelled() {
-        _state.update { state ->
-            state.copy(
-                items = state.items.map { item ->
-                    if (item.state == BatchItemState.READY || item.state == BatchItemState.RUNNING) {
-                        item.copy(state = BatchItemState.CANCELLED)
-                    } else {
-                        item
-                    }
-                }
-            )
-        }
-    }
-
-    private fun placeholder(target: BatchTarget) = BatchPatchItem(
-        target = target,
-        appName = target.packageName,
-        source = null,
-        selection = emptyMap(),
-        options = emptyMap(),
-        bundles = emptyList(),
-        state = BatchItemState.NEEDS_APK
-    )
+    private fun markRemainingCancelled() = _state.update { it.withRemainingCancelled() }
 
     private fun updateItem(index: Int, transform: (BatchPatchItem) -> BatchPatchItem) {
         _state.update { state ->
@@ -979,5 +994,4 @@ class BatchPatchCoordinator(
             if (compareAndSet(current, updated)) return
         }
     }
-
 }

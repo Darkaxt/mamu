@@ -34,7 +34,6 @@ import app.morphe.manager.domain.repository.PatchBundleRepository
 import app.morphe.manager.domain.repository.PatchSelectionRepository
 import app.morphe.manager.domain.selection.PatchSelectionUtils.applyAvailability
 import app.morphe.manager.domain.selection.SavedPatchConfiguration
-import app.morphe.manager.domain.selection.declaresPackageName
 import app.morphe.manager.patcher.patch.PatchBundleInfo
 import app.morphe.manager.patcher.patch.PatchBundleInfo.Extensions.contributingAt
 import app.morphe.manager.patcher.patch.PatchBundleInfo.Extensions.patchesByName
@@ -349,7 +348,9 @@ class BatchPlanResolver(
 
         if (!support.hasPatches) return blocked()
 
-        val configurationKey = configurationKeyFor(target)
+        val expertMode = prefs.useExpertMode.get()
+        // What is saved belongs to expert mode, a clone's own configuration included
+        val configurationKey = if (expertMode) configurationKeyFor(target) else target.packageName
 
         // Every source that has something to contribute is used, as expert mode merges them.
         // Simple mode asks for one instead, which a queue cannot stop to do, and picking one for
@@ -358,7 +359,7 @@ class BatchPlanResolver(
             .filter { it.patchSequence(allowIncompatible).any() }
             .contributingAt(
                 prefs.bundleExperimentalVersionsEnabled.get(),
-                pickedUids = if (prefs.useExpertMode.get()) {
+                pickedUids = if (expertMode) {
                     savedConfiguration.pickedSources(configurationKey, bundles)
                 } else {
                     emptySet()
@@ -371,10 +372,13 @@ class BatchPlanResolver(
             bundles = contributing,
             allowIncompatible = allowIncompatible,
             useMount = useMount,
-            apkArchitecture = source.apkArchitecture()
-        ).let { it.copy(patches = it.patches.oneSourcePerPatch(contributing, packageName, source.version)) }
+            apkArchitecture = source.apkArchitecture(),
+            expertMode = expertMode
+        ) { it.oneSourcePerPatch(contributing, packageName, source.version) }
 
-        if (selection.patches.values.sumOf { it.size } == 0) return blocked(contributing, nothingSelected = true)
+        if (selection.patches.values.sumOf { it.size } == 0) {
+            return blocked(contributing, nothingSelected = true).copy(replacesSaved = expertMode)
+        }
 
         val savedOptions = resolveOptions(target, configurationKey, contributing, selection.selectedByHand)
 
@@ -398,20 +402,30 @@ class BatchPlanResolver(
             ignoredVersion = homeAppButtonPrefs.ignoredVersions.value[packageName],
             unreadableOptionPaths = unreadablePaths,
             state = if (versionMismatch) BatchItemState.VERSION_MISMATCH else BatchItemState.READY,
-            useMount = useMount
+            useMount = useMount,
+            replacesSaved = expertMode
         )
     }
 
-    private fun PatchBundleInfo.Scoped.toRef() = BatchBundleRef(
-        uid = uid,
-        name = name,
-        version = version,
-        patchNames = patches.mapTo(mutableSetOf()) { it.name },
-        renamingPatchNames = patches
-            .filter { it.declaresPackageName }
-            .mapTo(mutableSetOf()) { it.name },
-        otherBuildPatchNames = otherBuildPatches
-    )
+    /**
+     * [item] with the sources that were hidden or turned off since it was planned left out, and
+     * their patches taken over by the ones still offered, see [handedOver]. [failed] names the
+     * patches known to fail on its APK ("uid:name").
+     */
+    suspend fun withoutHiddenSources(item: BatchPatchItem, failed: Set<String>): BatchPatchItem {
+        val source = item.source ?: return item
+        val offered = patchBundleRepository
+            .offeredBundleInfoFlow(item.packageName, source.version, source.versionCode, { source.formFactor() })
+            .first()
+        val settled = item.handedOver(offered, installerTypeFor(item.useMount), source.apkArchitecture(), failed)
+
+        // Simple mode's options cover every source, while those saved by hand were read for the
+        // sources in the plan alone
+        val joined = settled.selection.keys - item.bundles.mapTo(mutableSetOf()) { it.uid } - item.options.keys
+        if (!item.replacesSaved || joined.isEmpty()) return settled
+        val options = savedConfiguration.options(configurationKeyFor(item.target), offered.filter { it.uid in joined })
+        return settled.copy(options = options + settled.options)
+    }
 
     /**
      * Whether [target] is patched for a root mount when the user picked nothing else. An install
@@ -446,27 +460,31 @@ class BatchPlanResolver(
         bundles: List<PatchBundleInfo.Scoped>,
         allowIncompatible: Boolean,
         useMount: Boolean,
-        apkArchitecture: ApkArchitecture
+        apkArchitecture: ApkArchitecture,
+        expertMode: Boolean,
+        oneSourcePerPatch: (PatchSelection) -> PatchSelection
     ): ResolvedSelection {
         val installerType = installerTypeFor(useMount)
         val patchesByName = bundles.patchesByName()
+        fun PatchSelection.applyRules() = applyAvailability(installerType, apkArchitecture, patchesByName)
+        // Availability first, so that a copy the install target rules out does not win over one it
+        // allows, and again for the rules that only hold while a single source is left
+        fun PatchSelection.settled() = oneSourcePerPatch(applyRules()).applyRules()
+
         val defaults = bundles
             .toPatchSelection(allowIncompatible) { _, patch ->
                 patch.defaultSelected(installerType, apkArchitecture)
             }
             .filterValues { it.isNotEmpty() }
-            .applyAvailability(installerType, apkArchitecture, patchesByName)
+            .settled()
 
-        if (!prefs.useExpertMode.get()) return ResolvedSelection(defaults, selectedByHand = false)
+        if (!expertMode) return ResolvedSelection(defaults, selectedByHand = false)
 
         // Patches added to a bundle since the last run follow their own default, the same rule
         // the expert dialog applies when it merges new patches in
         val saved = savedConfiguration.selection(configurationKey, bundles, installerType, apkArchitecture)
         if (saved != null && saved.patches.isNotEmpty()) {
-            return ResolvedSelection(
-                saved.patches.applyAvailability(installerType, apkArchitecture, patchesByName),
-                selectedByHand = true
-            )
+            return ResolvedSelection(saved.patches.settled(), selectedByHand = true)
         }
 
         return ResolvedSelection(defaults, selectedByHand = true)

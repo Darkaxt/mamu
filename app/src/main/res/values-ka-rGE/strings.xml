@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">შენახული APK არ არის. პატჩინგისთვის დაგჭირდებათ APK ფაილის ხელახლა არჩევა</string>
     <string name="home_version_requires_android">საჭიროა Android %s+</string>
     <string name="home_apk_no_compatible_versions_title">ამ მოწყობილობაზე არ არის მხარდაჭერილი</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt;-ს არ აქვს მხარდაჭერილი ვერსიები Android %2$s-ისთვის (API %3$s). ყველა დეკლარირებულ ვერსიას სჭირდება Android-ის უფრო ახალი ვერსია</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt;-ს არ აქვს მხარდაჭერილი ვერსიები Android %2$s-ისთვის (API %3$s)</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">ჩამოტვირთეთ ორიგინალი APK</string>
     <string name="home_download_instructions_finding">ჩამოტვირთვის გვერდის ძებნა…</string>

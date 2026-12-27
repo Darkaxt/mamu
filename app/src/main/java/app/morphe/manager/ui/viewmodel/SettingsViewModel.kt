@@ -343,20 +343,10 @@ class SettingsViewModel(
     /** What stands between Shizuku and an install, followed while something shows it. */
     val shizukuStatus: Flow<SessionInstaller.ShizukuStatus> = installerManager.shizukuStatusUpdates
 
-    /** The installers to pick from, the preferred [token] always among them. */
-    fun getInstallerEntries(token: InstallerManager.Token): List<InstallerManager.Entry> =
-        installerManager.listEntries(token)
-
     fun parseInstallerToken(preference: String): InstallerManager.Token =
         installerManager.parseToken(preference)
 
-    fun describeInstallerEntry(token: InstallerManager.Token): InstallerManager.Entry? =
-        installerManager.describeEntry(token)
-
     fun openShizukuApp(): Boolean = installerManager.openShizukuApp()
-
-    fun getShizukuStatus(): SessionInstaller.ShizukuStatus =
-        installerManager.shizukuStatus()
 
     fun requestShizukuPermission(): Boolean = installerManager.requestShizukuPermission()
 

@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">Պահված APK չկա: Փոփոխությունների համար կպահանջվի նորից ընտրել APK ֆայլը</string>
     <string name="home_version_requires_android">Պահանջվում է Android %s+</string>
     <string name="home_apk_no_compatible_versions_title">Այս սարքի վրա չի աջակցվի</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt;-ը չունի Android %2$s-ի (API %3$s) համար աջակցվող տարբերակներ: Բոլոր հայտարարված տարբերակները պահանջում են Android-ի ավելի բարձր տարբերակ</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt;-ը չունի Android %2$s-ի (API %3$s) համար աջակցվող տարբերակներ։</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Ներբեռնեք բնօրինակ APK-ն</string>
     <string name="home_download_instructions_finding">Փնտրել ներբեռնման էջը…</string>

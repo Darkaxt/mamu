@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">Хадгалагдсан APK байхгүй. Патчлахын тулд APK файлыг дахин сонгох шаардлагатай</string>
     <string name="home_version_requires_android">Android %s+ хувилбар шаардлагатай</string>
     <string name="home_apk_no_compatible_versions_title">Энэ төхөөрөмж дээр дэмжигдэхгүй</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; нь Android %2$s (API %3$s) хувилбарт тохирох хувилбаргүй байна. Бүх зарлагдсан хувилбарууд илүү өндөр Android хувилбар шаардана</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; нь Android %2$s (API %3$s) хувилбарт тохирох хувилбаргүй байна</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Эх APK-г татаж авна уу</string>
     <string name="home_download_instructions_finding">Татаж авах хуудсыг хайж байна…</string>

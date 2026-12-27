@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">APK پاشەکەوت نەکراوە. پینەکردن پێویستی بە دیاریکردنی فایلی APK دووبارە هەیە</string>
     <string name="home_version_requires_android">پێویستی بە ئەندرۆید %s+ هەیە</string>
     <string name="home_apk_no_compatible_versions_title">پشتگیری نەکراوە لەسەر ئەم ئامێرە</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; هیچ وەشانێکی پشتیوانیکراوی نییە بۆ ئەندرۆید %2$s (API %3$s). هەموو وەشانە ڕاگەیەندراوەکان پێویستیان بە وەشانێکی بەرزتری ئەندرۆید هەیە</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; هیچ وەشانێکی پشتیوانیکراوی نییە بۆ ئەندرۆید %2$s (API %3$s)</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">APKی ڕەسەن دابەزێنە</string>
     <string name="home_download_instructions_finding">گەڕان بەدوای لاپەڕەی دابەزاندن...</string>

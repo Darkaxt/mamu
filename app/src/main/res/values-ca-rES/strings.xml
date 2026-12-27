@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">No hi ha cap APK desat. Per aplicar el patch, cal tornar a seleccionar el fitxer APK</string>
     <string name="home_version_requires_android">Requireix Android %s+</string>
     <string name="home_apk_no_compatible_versions_title">No és compatible amb aquest dispositiu</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; no té versions compatibles per a Android %2$s (API %3$s). Totes les versions declarades requereixen una versió d\'Android superior</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; no té versions compatibles per a Android %2$s (API %3$s)</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Descarrega l\'APK original</string>
     <string name="home_download_instructions_finding">Buscant la pàgina de descàrrega…</string>

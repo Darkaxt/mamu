@@ -209,10 +209,10 @@ class HomeNotificationsTest {
 
     @Test fun sourceFailuresStayInDiagnosticsWithoutGenericHomeBanner() {
         val repository = koin.get<PatchBundleRepository>()
-        val field = PatchBundleRepository::class.java.getDeclaredField("metadataFetchErrorsFlow")
-            .apply { isAccessible = true }
+        val updater = PatchBundleRepository::class.java.getDeclaredField("updater")
+            .apply { isAccessible = true }.get(repository)
         @Suppress("UNCHECKED_CAST")
-        val errors = field.get(repository) as MutableStateFlow<Map<Int, Throwable>>
+        val errors = updater.javaClass.getDeclaredField("_fetchErrors").apply { isAccessible = true }.get(updater) as MutableStateFlow<Map<Int, Throwable>>
         val failures = mapOf(0 to IOException("Default source refresh failed"),
             123 to IOException("Community source HTTP404"), 456 to IOException("Cached bundle cannot load"))
         errors.value = failures

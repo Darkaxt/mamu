@@ -24,7 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.morphe.manager.R
 import app.morphe.manager.domain.apk.exportFileName
-import app.morphe.manager.domain.installer.InstallerManager
 import app.morphe.manager.domain.installer.shareApks
 import app.morphe.manager.domain.links.AppLinksManager
 import app.morphe.manager.domain.links.AppLinksStatus
@@ -44,7 +43,6 @@ import app.morphe.manager.ui.viewmodel.PatcherViewModel
 import app.morphe.manager.util.APK_MIMETYPE
 import app.morphe.patcher.patch.FormFactor
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -469,41 +467,19 @@ private fun PatcherScreenContent(
 
     // Installer selection dialog for patcher screen
     if (installViewModel.showInstallerSelectionDialog) {
-        val installerManager: InstallerManager = koinInject()
         val primaryPreference by prefs.installerPrimary.getAsState()
-        val primaryToken = remember(primaryPreference) {
-            installerManager.parseToken(primaryPreference)
-        }
-
-        val selectedInstallerToken = primaryToken
-
-        // Installer entries with periodic updates
-        var options by remember(selectedInstallerToken) {
-            mutableStateOf(
-                installerManager.listEntries(selectedInstallerToken)
-            )
-        }
-
-        // Periodically update installer list for availability changes
-        LaunchedEffect(selectedInstallerToken) {
-            while (isActive) {
-                options = installerManager.listEntries(selectedInstallerToken)
-                delay(1_500.milliseconds)
-            }
-        }
+        val options by installViewModel.installerOptions.collectAsStateWithLifecycle()
 
         InstallerSelectionDialog(
             options = options,
-            selected = selectedInstallerToken,
+            selected = remember(primaryPreference) { installViewModel.getPrimaryInstallerToken() },
             onDismiss = installViewModel::dismissInstallerSelectionDialog,
             onConfirm = { selectedToken ->
                 installViewModel.proceedWithSelectedInstaller(selectedToken)
             },
-            onOpenShizuku = installerManager::openShizukuApp,
-            shizukuStatusProvider = {
-                installerManager.shizukuStatus()
-            },
-            onRequestShizukuPermission = installerManager::requestShizukuPermission,
+            onOpenShizuku = installViewModel::openShizukuApp,
+            shizukuStatus = installViewModel.shizukuStatus,
+            onRequestShizukuPermission = installViewModel::requestShizukuPermission,
             afterPatching = afterPatching,
             onAfterPatchingChange = { action ->
                 scope.launch { prefs.afterPatching.update(action) }

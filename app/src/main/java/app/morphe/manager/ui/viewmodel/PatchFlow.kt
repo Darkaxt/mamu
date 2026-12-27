@@ -1561,12 +1561,13 @@ class PatchFlow(
         options: Options,
         allowIncompatible: Boolean,
         ageAcknowledged: Boolean = false,
-        selectedByHand: Boolean = true
+        selectedByHand: Boolean = true,
+        replacesSaved: Boolean = false
     ) {
         if (!ageAcknowledged) {
             patchReleaseAgeGate.request(
                 current = { releaseAgeWarnings(selectedApp, patches) },
-                proceed = { proceedWithPatching(selectedApp, patches, options, allowIncompatible, ageAcknowledged = true, selectedByHand = selectedByHand) },
+                proceed = { proceedWithPatching(selectedApp, patches, options, allowIncompatible, ageAcknowledged = true, selectedByHand = selectedByHand, replacesSaved = replacesSaved) },
                 review = { warnings -> scope.launch {
                     startPatchingWithApp(selectedApp, allowIncompatible, forceExpertMode = true)
                     if (selection.app === selectedApp) {
@@ -1592,7 +1593,8 @@ class PatchFlow(
                 // to learn which install it was started for
                 targetPackageName = pendingRepatchPackageName,
                 allowIncompatible = allowIncompatible,
-                useMount = usingMountInstall
+                useMount = usingMountInstall,
+                replacesSaved = replacesSaved
             )
         )
 
@@ -1695,6 +1697,7 @@ class PatchFlow(
         // were disabled at patch time keep whatever the user saved for them earlier.
         val bundleScope = selection.bundles.mapTo(mutableSetOf()) { it.uid }
         val finalPatches = selection.runSelection
+        val hiddenChanges = selection.hiddenChanges
         val finalOptions = selection.options
         // Strip UI-only empty strings (fields cleared via ✕) so the patcher engine
         // receives null / no key for those options and falls back to its own default,
@@ -1720,21 +1723,23 @@ class PatchFlow(
 
             // Simple mode opens the dialog without what is saved, and would replace it with the
             // few patches picked there
-            if (isExpertMode()) withContext(Dispatchers.IO) {
+            val expertMode = isExpertMode()
+            if (expertMode) withContext(Dispatchers.IO) {
                 // Saved before patching runs so a long selection survives a failed run. It lands
                 // on the install being rebuilt, and follows it from there if patching renames it
                 val configurationKey = configurationKeyFor(selectedApp.packageName)
                 patchSelectionRepository.updateSelection(
                     packageName = configurationKey,
-                    selection = finalPatches,
-                    scope = bundleScope
+                    selection = finalPatches + hiddenChanges,
+                    scope = bundleScope + hiddenChanges.keys
                 )
                 optionsRepository.saveOptions(configurationKey, finalOptions)
                 // Snapshot all bundle patch names so next open can detect genuinely new patches.
                 saveSeenPatchesForBundles(configurationKey)
             }
 
-            proceedWithPatching(selectedApp, finalPatches, patcherOptions, selection.allowIncompatible, ageAcknowledged = true)
+            proceedWithPatching(selectedApp, finalPatches, patcherOptions, selection.allowIncompatible, ageAcknowledged = true,
+                replacesSaved = expertMode)
             cleanupExpertModeData()
         }
     }

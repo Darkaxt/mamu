@@ -339,7 +339,7 @@ fun InstalledAppInfoDialog(
 
         // Installer selection dialog (shown when promptInstallerOnInstall is enabled)
         if (installViewModel.showInstallerSelectionDialog) {
-            val options = remember { installViewModel.getInstallerOptions() }
+            val options by installViewModel.installerOptions.collectAsStateWithLifecycle()
             val primaryToken = remember { installViewModel.getPrimaryInstallerToken() }
             InstallerSelectionDialog(
                 options = options,
@@ -349,7 +349,7 @@ fun InstalledAppInfoDialog(
                     installViewModel.proceedWithSelectedInstaller(token)
                 },
                 onOpenShizuku = installViewModel::openShizukuApp,
-                shizukuStatusProvider = installViewModel::getShizukuStatus,
+                shizukuStatus = installViewModel.shizukuStatus,
                 onRequestShizukuPermission = installViewModel::requestShizukuPermission
             )
         }

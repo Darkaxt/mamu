@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">Nenhum APK salvo. A modificação exigirá selecionar o arquivo APK novamente</string>
     <string name="home_version_requires_android">Requer Android %s+</string>
     <string name="home_apk_no_compatible_versions_title">Não suportado neste dispositivo</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; não tem versões compatíveis para Android %2$s (API %3$s). Todas as versões declaradas exigem uma versão do Android mais recente</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; não tem versões compatíveis para Android %2$s (API %3$s). Nenhuma das versões declaradas é compatível com esta versão do Android e arquitetura de CPU</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Baixar o APK original</string>
     <string name="home_download_instructions_finding">Procurando a página de download…</string>

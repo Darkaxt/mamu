@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">Не се зачувани APK-а. За да закрпите ќе треба повторно да изберете APK датотека</string>
     <string name="home_version_requires_android">Бара Android %s+</string>
     <string name="home_apk_no_compatible_versions_title">Не е поддржано на овој уред</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; нема поддржани верзии за Android %2$s (API %3$s). Сите декларирани верзии бараат повисока верзија на Android</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; нема поддржани верзии за Android %2$s (API %3$s)</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Преземете го оригиналниот APK</string>
     <string name="home_download_instructions_finding">Се бара страницата за преземање…</string>

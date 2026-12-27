@@ -46,17 +46,31 @@ internal class HiddenSourceHandover {
         shown: List<PatchBundleInfo.Scoped>,
         offers: (PatchBundleInfo.Scoped) -> Set<String>
     ): Map<Int, Set<String>> {
-        val result = selection.toMutableMap()
         val waiting = selection[uid].orEmpty() - shown.flatMapTo(mutableSetOf()) { selection[it.uid].orEmpty() }
-        val takers = mutableMapOf<String, Int>()
-        for (source in shown) {
-            val names = (waiting - takers.keys) intersect offers(source)
-            if (names.isEmpty()) continue
-            result[source.uid] = result[source.uid].orEmpty() + names
-            names.associateWithTo(takers) { source.uid }
-        }
+        val takers = takersOf(waiting, shown, offers)
         handedOver = handedOver + (uid to takers)
-        return result
+        return selection.withTakenOver(takers)
+    }
+
+    /** Every source [name] of the hidden [uid] went through, as one that took it over may be hidden by now too. */
+    private fun route(uid: Int, name: String): List<Int> =
+        generateSequence(handedOver[uid]?.get(name)) { handedOver[it]?.get(name) }.toList()
+
+    /** Whether [name] of the hidden [uid] is still selected, in a shown source or where its route ends. */
+    private fun isWanted(name: String, uid: Int, selection: Map<Int, Set<String>>, elsewhere: Set<String>) =
+        name in elsewhere || name in selection[route(uid, name).last()].orEmpty()
+
+    /**
+     * What is left of the hidden sources whose patches the user unticked where they went, with
+     * [shown] being the sources that are not hidden. Saved along with the shown sources, or
+     * showing a hidden one later would bring such a patch back.
+     */
+    fun hiddenChanges(selection: Map<Int, Set<String>>, shown: Set<Int>): Map<Int, Set<String>> {
+        val elsewhere = shown.flatMapTo(mutableSetOf()) { selection[it].orEmpty() }
+        return (handedOver - shown).mapValues { [uid, takers] ->
+            takers.keys.filterTo(mutableSetOf()) { !isWanted(it, uid, selection, elsewhere) }
+        }.filterValues { it.isNotEmpty() }
+            .mapValues { [uid, unticked] -> selection[uid].orEmpty() - unticked }
     }
 
     private fun show(
@@ -64,17 +78,14 @@ internal class HiddenSourceHandover {
         uid: Int,
         others: Set<Int>
     ): Map<Int, Set<String>> {
-        // Every source each patch went through, as one that took it over may be hidden by now too
-        val routes = handedOver[uid].orEmpty().keys.associateWith { name ->
-            generateSequence(handedOver[uid]?.get(name)) { handedOver[it]?.get(name) }.toList()
-        }
+        val routes = handedOver[uid].orEmpty().keys.associateWith { route(uid, it) }
         val elsewhere = others.flatMapTo(mutableSetOf()) { selection[it].orEmpty() }
         val result = selection.mapValues { [source, names] ->
             names.filterTo(mutableSetOf()) { name ->
                 val route = routes[name]
                 when {
                     // Comes back unless the user unticked it where it went
-                    source == uid && route != null -> name in elsewhere || name in selection[route.last()].orEmpty()
+                    source == uid && route != null -> isWanted(name, uid, selection, elsewhere)
                     source == uid -> name !in elsewhere
                     else -> route == null || (source !in others && source !in route)
                 }
@@ -86,6 +97,19 @@ internal class HiddenSourceHandover {
         return result
     }
 }
+
+/** The source taking over each of the [waiting] patches: the first of [sources] that [offers] it. */
+internal fun takersOf(
+    waiting: Set<String>,
+    sources: List<PatchBundleInfo.Scoped>,
+    offers: (PatchBundleInfo.Scoped) -> Set<String>
+): Map<String, Int> = buildMap {
+    for (source in sources) ((waiting - keys) intersect offers(source)).forEach { put(it, source.uid) }
+}
+
+/** This selection with each patch of [takers] selected in the source that takes it over. */
+internal fun Map<Int, Set<String>>.withTakenOver(takers: Map<String, Int>): Map<Int, Set<String>> =
+    toMutableMap().apply { takers.forEach { [name, uid] -> put(uid, get(uid).orEmpty() + name) } }
 
 /** The patches of this source a run can use, less those in [failed] ("uid:name"). */
 internal fun PatchBundleInfo.Scoped.selectableNames(

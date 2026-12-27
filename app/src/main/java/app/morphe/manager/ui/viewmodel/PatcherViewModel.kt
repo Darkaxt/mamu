@@ -886,7 +886,7 @@ class PatcherViewModel(
         options: Options,
         bundles: Map<Int, PatchBundleInfo.Scoped>
     ) {
-        if (!input.selectedByHand || !prefs.useExpertMode.get()) return
+        if (!input.replacesSaved) return
 
         patchSelectionRepository.updateSelection(
             configurationPackageName,

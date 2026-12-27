@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">Ayikho i-APK egciniwe. Ukulungisa kuzadinga ukukhetha ifayela le-APK futhi</string>
     <string name="home_version_requires_android">Kudingeka i-Android %s+</string>
     <string name="home_apk_no_compatible_versions_title">Ayisekelwa kuleli device</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; ayinazo izinguqulo ezisekelayo ze-Android %2$s (API %3$s). Zonke izinguqulo ezishaywayo zidinga izinguqulo ze-Android eziphezulu</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; ayinazo izinguqulo ezisekelayo ze-Android %2$s (API %3$s)</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Landisa i-APK yokuqala</string>
     <string name="home_download_instructions_finding">Kufunwa ikhasi lokulandela…</string>

@@ -310,7 +310,7 @@
     <string name="home_app_info_no_saved_apk">কোনো APK সংৰক্ষিত হোৱা নাই। পেচিং কৰিবলৈ পুনৰ APK ফাইলটো বাছি ল’ব লাগিব</string>
     <string name="home_version_requires_android">Android %s+ প্ৰয়োজন</string>
     <string name="home_apk_no_compatible_versions_title">এই ডিভাইচটোত সমৰ্থন কৰা হোৱা নাই</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt;-ৰ বাবে Android %2$s (API %3$s)-ৰ কোনো সমৰ্থিত সংস্কৰণ নাই। ঘোষণা কৰা সকলো সংস্কৰণৰ বাবে উচ্চতৰ Android সংস্কৰণৰ প্ৰয়োজন</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt;-ৰ বাবে Android %2$s (API %3$s)-ৰ কোনো সমৰ্থিত সংস্কৰণ নাই।</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">মূল APKটো ডাউনলোড কৰক</string>
     <string name="home_download_instructions_finding">ডাউনলোড পৃষ্ঠাটি বিচাৰি উলিয়াই থকা হৈছে…</string>

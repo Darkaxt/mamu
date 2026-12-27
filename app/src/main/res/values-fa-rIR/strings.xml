@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">هیچ APK ذخیره شده ای وجود ندارد. پچینگ نیازمند انتخاب مجدد فایل APK است</string>
     <string name="home_version_requires_android">به Android %s یا بالاتر نیاز دارد</string>
     <string name="home_apk_no_compatible_versions_title">در این دستگاه پشتیبانی نمی‌شود</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; برای Android %2$s (API %3$s) هیچ نسخهٔ پشتیبانی‌شده‌ای ندارد. همهٔ نسخه‌های اعلام‌شده به نسخهٔ بالاتری از Android نیاز دارند</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; برای Android %2$s (API %3$s) هیچ نسخهٔ پشتیبانی‌شده‌ای ندارد</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">دانلود فایل apk اصلی</string>
     <string name="home_download_instructions_finding">در حال یافتن صفحهٔ دانلود…</string>

@@ -24,6 +24,7 @@ internal suspend fun freezePacks(repo: PatchBundleRepository, root: File, packag
 internal suspend fun freezePacks(snapshot: PatchBundleRepository.BundleState.Ready, blocked: Set<Int>,
     root: File, packageName: String, selected: PatchSelection, options: Options,
     expectedVersions: Map<Int,String?>): List<FrozenPack> {
+    val order=snapshot.sources.keys.toList()
     return selected.filterValues { it.isNotEmpty() }.map { [uid, names] ->
         val source=requireNotNull(snapshot.sources[uid]) { "Patch source $uid disappeared" }
         require(source.enabled && uid !in blocked) { "Patch source $uid is no longer enabled" }
@@ -44,6 +45,7 @@ internal suspend fun freezePacks(snapshot: PatchBundleRepository.BundleState.Rea
             values.mapValues { [_,value] -> optionValueToJson(value) }
         },published),source.displayTitle,actual?.version,
             scoped.patches.mapTo(linkedSetOf()) { it.name },
-            scoped.patches.filter { it.declaresPackageName }.mapTo(linkedSetOf()) { it.name })
+            scoped.patches.filter { it.declaresPackageName }.mapTo(linkedSetOf()) { it.name },
+            order.indexOf(uid))
     }.sortedWith(compareByDescending<FrozenPack> { it.request.publishedAt ?: Long.MIN_VALUE }.thenBy { it.request.uid })
 }

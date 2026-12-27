@@ -7,6 +7,7 @@ import app.morphe.manager.patcher.patch.*
 import app.morphe.manager.util.PatchSelection
 import app.morphe.patcher.patch.ApkArchitecture
 import app.morphe.patcher.patch.InstallerType
+import app.morphe.patcher.patch.PatchAvailability
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlin.test.*
@@ -38,9 +39,36 @@ class BatchPatchPanelTest {
     @Test fun `a patch unticked while its source was hidden stays unticked`() {
         val edit = editor()
         edit.setSourceHidden(1, false, true)
+        assertTrue(edit.hiddenChanges.isEmpty())
         edit.togglePatch(2, "Same")
+        assertEquals(mapOf(1 to emptySet()), edit.hiddenChanges)
         edit.setSourceHidden(1, false, false)
         assertTrue(edit.runSelection.isEmpty())
+        assertTrue(edit.hiddenChanges.isEmpty())
+    }
+
+    @Test fun `a source emptied in an earlier edit stays empty and its change is kept until it is shown`() {
+        val edit = BatchPatchEdit("item", "app", "app", "App", listOf(bundle(1), bundle(2)),
+            savedSelection = mapOf(1 to setOf("Same"), 2 to setOf("Same")), newPatches = emptyMap(),
+            initialOptions = emptyMap(), installerType = InstallerType.STANDARD,
+            apkArchitecture = ApkArchitecture.UNIVERSAL, allowIncompatible = false, version = "2", versionCode = 20,
+            initialHidden = setOf(1), initialSelection = emptyMap(), earlierHiddenChanges = mapOf(1 to emptySet()))
+        assertTrue(edit.runSelection.isEmpty())
+        assertEquals(mapOf(1 to emptySet()), edit.hiddenChanges)
+        edit.setSourceHidden(1, false, false)
+        assertTrue(edit.runSelection.isEmpty())
+        assertTrue(edit.hiddenChanges.isEmpty())
+    }
+
+    @Test fun `a copy the install target rules out does not replace one it allows`() {
+        val ruledOut = patch("Same").copy(availabilityResolver = { _, _ -> PatchAvailability.UNAVAILABLE })
+        val first = listOf(ruledOut, patch("Other"))
+        val edit = BatchPatchEdit("item", "app", "app", "App",
+            listOf(PatchBundleInfo.Scoped("Source 1", "release", 1, true, first, first, emptyList(), emptyList()), bundle(2)),
+            savedSelection = mapOf(1 to setOf("Same", "Other"), 2 to setOf("Same")), newPatches = emptyMap(),
+            initialOptions = emptyMap(), installerType = InstallerType.STANDARD,
+            apkArchitecture = ApkArchitecture.UNIVERSAL, allowIncompatible = false, version = "2", versionCode = 20)
+        assertEquals(mapOf(1 to setOf("Other"), 2 to setOf("Same")), edit.runSelection)
     }
 
     @Test fun `global and app hides compose and never revive an all hidden run`() {

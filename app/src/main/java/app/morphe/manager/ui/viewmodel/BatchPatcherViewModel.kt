@@ -119,7 +119,13 @@ class BatchPatchEdit(
     val failureContext: PatchFailureContext? = null,
     knownFailureRecords: List<KnownPatchFailure> = emptyList(),
     /** What the queue would run now, which decides between two sources saved with the same patch. */
-    plannedSelection: PatchSelection = emptyMap()
+    plannedSelection: PatchSelection = emptyMap(),
+    /** What the editor opens with, which [savedSelection] may add sources to that were emptied since. */
+    initialSelection: PatchSelection = savedSelection,
+    /** [BatchPatchItem.hiddenChanges] of earlier edits. */
+    private val earlierHiddenChanges: PatchSelection = emptyMap(),
+    /** Whether the edit is made in expert mode, see [BatchPatchItem.replacesSaved]. */
+    val expertMode: Boolean = false
 ) {
     var hiddenSources by mutableStateOf(initialHidden)
         private set
@@ -140,13 +146,20 @@ class BatchPatchEdit(
     }
 
     private val handover = HiddenSourceHandover()
+    // Both read by the availability rules the first selection goes through
+    private val patchesByName = bundles.associate { it.uid to it.patches.associateBy { patch -> patch.name } }
     private val failed = knownFailures(failureContext, knownFailureRecords)
     var selection by mutableStateOf(
-        savedSelection.withoutKnownFailures(failureContext, knownFailureRecords)
+        initialSelection.withoutKnownFailures(failureContext, knownFailureRecords)
             .withoutCopiesOf(plannedSelection)
-            .oneSourcePerPatch()
+            .settled()
     )
         private set
+
+    val hiddenChanges: PatchSelection get() {
+        val shown = visibleBundles.mapTo(mutableSetOf()) { it.uid }
+        return (earlierHiddenChanges - shown) + handover.hiddenChanges(selection, shown)
+    }
 
     var options by mutableStateOf(initialOptions)
         private set
@@ -169,8 +182,6 @@ class BatchPatchEdit(
     val totalSelectedCount get() = runSelection.values.sumOf { it.size }
 
     val hasMultipleBundles get() = runSelection.spansMultipleBundles()
-
-    private val patchesByName = bundles.associate { it.uid to it.patches.associateBy { patch -> patch.name } }
 
     /**
      * Lock state of [patch] for the install target this queue runs against.
@@ -296,9 +307,13 @@ class BatchPatchEdit(
         val result = app.morphe.manager.domain.repository.applyVisibleSelectionSet(
             app.morphe.manager.domain.repository.SelectionSnapshot(selection, options), safe,
             visibleBundles.mapTo(mutableSetOf()) { it.uid })
-        selection = result.patches.oneSourcePerPatch().applyItemAvailability()
+        selection = result.patches.settled()
         options = result.options
     }
+
+    /** One copy of each patch, less those the install target rules out before one of them is kept. */
+    private fun PatchSelection.settled() =
+        applyItemAvailability().oneSourcePerPatch().applyItemAvailability()
 
     /** Availability rules of the install target, so an edit lands on the plan already settled. */
     private fun PatchSelection.applyItemAvailability(): PatchSelection {
@@ -646,6 +661,9 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
                     .mapTo(mutableSetOf()) { it.name }
             }.filterValues { it.isNotEmpty() }
 
+            val saved = if (expertMode) patchSelectionRepository.getAllSelectionsForPackage(item.configurationKey) else emptyMap()
+            val current = item.resolvedSelection.orEmpty() + item.selection + item.hiddenChanges
+
             edit = BatchPatchEdit(
                 failureContext = knownPatchFailures.prepare(source.failureInput(item.packageName)),
                 knownFailureRecords = knownPatchFailures.records.value,
@@ -654,8 +672,11 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
                 packageName = item.packageName,
                 appName = item.appName,
                 bundles = bundles,
-                savedSelection = (if (expertMode) patchSelectionRepository.getAllSelectionsForPackage(item.configurationKey) else emptyMap()) +
-                    (item.resolvedSelection ?: emptyMap()) + item.selection,
+                savedSelection = saved + current,
+                // A source an earlier edit emptied stays empty rather than filling up from what is saved
+                initialSelection = (if (item.selectionEdited) saved - item.bundles.map { it.uid }.toSet() else saved) + current,
+                earlierHiddenChanges = item.hiddenChanges,
+                expertMode = expertMode,
                 plannedSelection = item.selection,
                 newPatches = newPatches,
                 initialOptions = (if (expertMode) patchOptionsRepository.getAllOptionsForPackage(item.configurationKey,
@@ -768,6 +789,8 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
             if (edit !== current) return@launch
             coordinator.updateSelection(current.itemId, current.runSelection, current.options, current.allowUnsupported,
                 rememberedSelection = current.selection,
+                hiddenChanges = current.hiddenChanges,
+                replacesSaved = current.expertMode,
                 knownFailureRetries = if (current.allowUnsupported) knownFailures(current.failureContext, knownPatchFailures.records.value).keys.intersect(current.runSelection.flatMap { [uid, names] -> names.map { "$uid:$it" } }.toSet()).mapTo(mutableSetOf()) { knownFailureRetryKey(current.failureContext, it) } else emptySet(),
                 sourceBundles = current.bundles.map { bundle -> BatchBundleRef(bundle.uid, bundle.name, bundle.version,
                     bundle.patches.mapTo(mutableSetOf()) { it.name },
@@ -849,6 +872,7 @@ class BatchPatcherViewModel : ViewModel(), KoinComponent, ApkDownloadHelperHost 
     fun start() {
         if (startReviewJob?.isActive == true) return
         startReviewJob = viewModelScope.launch {
+            coordinator.settleHiddenSources()
             val current = state.value ?: return@launch
             for (item in current.runnable) {
                 val context = item.source?.let { knownPatchFailures.prepare(it.failureInput(item.packageName)) }

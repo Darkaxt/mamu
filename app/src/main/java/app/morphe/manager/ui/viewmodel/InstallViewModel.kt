@@ -419,7 +419,7 @@ class InstallViewModel(
 
         when (result) {
             InstallResult.Success -> {
-                val recorded = onPersistApp(targetPackageName, plan.installType)
+                val recorded = record { onPersistApp(targetPackageName, plan.installType) }
                 handleInstallSuccess(targetPackageName, recorded)
                 external?.let { messages.show(R.string.installer_external_success, it.installerLabel) }
             }
@@ -435,6 +435,19 @@ class InstallViewModel(
                 app.getString(R.string.installer_external_timeout, result.installerLabel)
             )
         }
+    }
+
+    /**
+     * Whether [persist] recorded an app that is already installed. An error in it is reported like
+     * a refusal, as taking it for a failed install would remove a mount that works.
+     */
+    private suspend fun record(persist: suspend () -> Boolean): Boolean = try {
+        persist()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Installed, but the app could not be recorded", e)
+        false
     }
 
     /** Package name [apk] installs as. */
@@ -466,6 +479,7 @@ class InstallViewModel(
             // Until the new module is staged, a failure leaves the one already there untouched
             val hadModule = runCatching { rootInstaller.hasModuleCopies(packageName) }.getOrDefault(false)
             var moduleStaged = false
+            var mounted = false
 
             try {
                 val inputs = withContext(Dispatchers.IO) {
@@ -563,10 +577,11 @@ class InstallViewModel(
                 // Mount
                 installState = InstallState.Installing(MountStage.MOUNTING)
                 rootInstaller.mount(packageName)
+                mounted = true
 
                 // Persist app data once the mount is in place, since the saved record makes
                 // the home screen inspect the app and read whether it is mounted
-                val recorded = onPersistApp(packageInfo.packageName, InstallType.MOUNT)
+                val recorded = record { onPersistApp(packageInfo.packageName, InstallType.MOUNT) }
 
                 // Drop only caller-owned temporary inputs; persistent saved originals must survive
                 // for future root mount updates.
@@ -579,12 +594,14 @@ class InstallViewModel(
                 // Thrown before anything is staged, so the module there keeps its files
                 stopsForDowngrade(e.label, e.installed, e.stock, e.retry)
             } catch (e: Exception) {
+                // From here on the app runs the build, so nothing takes the module down again
+                if (mounted && e is CancellationException) throw e
                 Log.e(TAG, "Mount install failed", e)
                 handleInstallError(mountFailureMessage(e))
 
                 // The previous module still mounts its own build at the next boot, or stays unmounted
                 // when the installed app no longer matches it
-                if (moduleStaged || !hadModule) {
+                if (!mounted && (moduleStaged || !hadModule)) {
                     try {
                         rootInstaller.uninstall(packageName)
                     } catch (_: Exception) {}
@@ -1035,18 +1052,12 @@ class InstallViewModel(
     val installerOptions: StateFlow<List<InstallerManager.Entry>> = installerManager.preferredEntries
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Installer entries for the one-time selection dialog shown during install, read now. */
-    fun getInstallerOptions(): List<InstallerManager.Entry> =
-        installerManager.listEntries(getPrimaryInstallerToken())
-
     fun mountsByDefault(): Boolean = installerManager.mountsByDefault()
 
     fun openShizukuApp(): Boolean = installerManager.openShizukuApp()
 
     /** What stands between Shizuku and an install, followed while the dialog shows it. */
     val shizukuStatus: Flow<SessionInstaller.ShizukuStatus> = installerManager.shizukuStatusUpdates
-
-    fun getShizukuStatus(): SessionInstaller.ShizukuStatus = installerManager.shizukuStatus()
 
     fun requestShizukuPermission(): Boolean = installerManager.requestShizukuPermission()
 

@@ -6,42 +6,26 @@
 package app.morphe.manager.ui.screen.settings.system
 
 import android.os.Build
-import android.graphics.drawable.Drawable
-import android.content.pm.PackageManager
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import app.morphe.manager.R
 import app.morphe.manager.domain.installer.InstallerManager
 import app.morphe.manager.domain.installer.RootInstaller
-import app.morphe.manager.domain.installer.SessionInstaller
-import app.morphe.manager.domain.installer.ShizukuEnvironment
-import app.morphe.manager.domain.manager.AfterPatching
-import app.morphe.manager.domain.manager.RootPatchMode
 import app.morphe.manager.ui.screen.shared.*
 import app.morphe.manager.ui.viewmodel.InstallViewModel
 import app.morphe.manager.ui.viewmodel.SettingsViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
-import kotlin.time.Duration.Companion.seconds
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Installer section.
@@ -52,41 +36,18 @@ fun InstallerSection(
     onShowInstallerDialog: () -> Unit,
     onInstallerItemPositioned: ((Rect) -> Unit)? = null
 ) {
-    val primaryPreference by settingsViewModel.prefs.installerPrimary.getAsState()
-    val primaryToken = remember(primaryPreference) {
-        settingsViewModel.parseInstallerToken(primaryPreference)
-    }
+    val entry by settingsViewModel.preferredInstallerEntry.collectAsStateWithLifecycle()
 
-    // Installer entries with periodic updates
-    val primaryEntries = remember(primaryToken) {
-        mutableStateOf(settingsViewModel.getInstallerEntries(primaryToken))
-    }
-
-    // Periodically update installer list
-    LaunchedEffect(primaryToken) {
-        while (isActive) {
-            primaryEntries.value = settingsViewModel.getInstallerEntries(primaryToken)
-            delay(1.5.seconds)
-        }
-    }
-
-    // Get current entry
-    val primaryEntry = primaryEntries.value.find { it.token == primaryToken }
-        ?: settingsViewModel.describeInstallerEntry(primaryToken)
-        ?: primaryEntries.value.firstOrNull()
-
-    if (primaryEntry != null) {
-        Box(
-            modifier = if (onInstallerItemPositioned != null)
-                Modifier.onGloballyPositioned { coords -> onInstallerItemPositioned(coords.boundsInWindow()) }
-            else Modifier
-        ) {
-            InstallerSettingsItem(
-                title = stringResource(R.string.installer_settings_title),
-                entry = primaryEntry,
-                onClick = onShowInstallerDialog
-            )
-        }
+    Box(
+        modifier = if (onInstallerItemPositioned != null)
+            Modifier.onGloballyPositioned { coords -> onInstallerItemPositioned(coords.boundsInWindow()) }
+        else Modifier
+    ) {
+        InstallerSettingsItem(
+            title = stringResource(R.string.installer_settings_title),
+            entry = entry,
+            onClick = onShowInstallerDialog
+        )
     }
 }
 
@@ -103,9 +64,7 @@ fun InstallerSelectionDialogContainer(
         settingsViewModel.parseInstallerToken(primaryPreference)
     }
 
-    val options = remember(primaryToken) {
-        settingsViewModel.getInstallerEntries(primaryToken)
-    }
+    val options by settingsViewModel.installerEntries.collectAsStateWithLifecycle()
 
     val afterPatching by settingsViewModel.prefs.afterPatching.getAsState()
     val rootPatchMode by settingsViewModel.prefs.rootPatchMode.getAsState()
@@ -124,7 +83,7 @@ fun InstallerSelectionDialogContainer(
             onDismiss()
         },
         onOpenShizuku = settingsViewModel::openShizukuApp,
-        shizukuStatusProvider = settingsViewModel::getShizukuStatus,
+        shizukuStatus = settingsViewModel.shizukuStatus,
         onRequestShizukuPermission = settingsViewModel::requestShizukuPermission,
         afterPatching = afterPatching,
         onAfterPatchingChange = settingsViewModel::setAfterPatching,
@@ -186,790 +145,6 @@ private fun InstallerSettingsItem(
         title = title,
         subtitle = supportingText.takeIf { it.isNotEmpty() }
     )
-}
-
-/**
- * Dialog for selecting installer.
- */
-@Composable
-fun InstallerSelectionDialog(
-    options: List<InstallerManager.Entry>,
-    selected: InstallerManager.Token,
-    onDismiss: () -> Unit,
-    onConfirm: (InstallerManager.Token) -> Unit,
-    onOpenShizuku: (() -> Boolean)?,
-    shizukuStatusProvider: (() -> SessionInstaller.ShizukuStatus)? = null,
-    onRequestShizukuPermission: (() -> Boolean)? = null,
-    autoInstallEnabled: Boolean = false,
-    onAutoInstallToggle: ((Boolean) -> Unit)? = null,
-    autoUninstallEnabled: Boolean = false,
-    onAutoUninstallToggle: ((Boolean) -> Unit)? = null,
-    installerPromptEnabled: Boolean = false,
-    onInstallerPromptToggle: ((Boolean) -> Unit)? = null,
-    afterPatching: AfterPatching? = null,
-    onAfterPatchingChange: ((AfterPatching) -> Unit)? = null,
-    rootPatchMode: RootPatchMode? = null,
-    onRootPatchModeChange: ((RootPatchMode) -> Unit)? = null,
-    noMountOnly: Boolean = false,
-    onNoMountOnlyChange: ((Boolean) -> Unit)? = null,
-    ignoreTargetRules: Boolean = false,
-    onIgnoreTargetRulesChange: ((Boolean) -> Unit)? = null
-) {
-    val visibleOptions = remember(options) {
-        options.filterNot { it.token.isPlayStoreModeToken() }
-    }
-    // One block per app, as a single app can offer several activities to install with
-    val optionsByApp = remember(visibleOptions) {
-        visibleOptions.groupBy {
-            (it.token as? InstallerManager.Token.Component)?.componentName?.packageName ?: it.token
-        }
-    }
-    val currentSelection = remember(selected) { mutableStateOf(selected.baseInstallerToken()) }
-    val selectedToken = currentSelection.value
-    var installAsPlayStore by remember(selected) { mutableStateOf(selected.isPlayStoreModeToken()) }
-    val effectiveToken = selectedToken.withPlayStoreMode(installAsPlayStore)
-    var inlineShizukuStatus by remember { mutableStateOf<SessionInstaller.ShizukuStatus?>(null) }
-
-    // Ensure valid selection when options change
-    LaunchedEffect(visibleOptions, selected) {
-        val tokens = visibleOptions.map { it.token }
-        if (currentSelection.value !in tokens) {
-            currentSelection.value = visibleOptions.firstOrNull { it.availability.available }?.token
-                ?: tokens.firstOrNull()
-                        ?: selected.baseInstallerToken()
-        }
-    }
-
-    LaunchedEffect(selectedToken) {
-        if (!selectedToken.supportsPlayStoreMode()) {
-            installAsPlayStore = false
-        }
-    }
-
-    LaunchedEffect(selectedToken, shizukuStatusProvider) {
-        if (!selectedToken.isShizukuToken() || shizukuStatusProvider == null) {
-            inlineShizukuStatus = null
-            return@LaunchedEffect
-        }
-
-        while (isActive) {
-            inlineShizukuStatus = withContext(Dispatchers.IO) { shizukuStatusProvider() }
-            delay(1.5.seconds)
-        }
-    }
-
-    val confirmEnabled = (options.find { it.token == effectiveToken }
-        ?: visibleOptions.find { it.token == selectedToken })?.availability?.available != false
-
-    var pendingPlayStoreModeConfirm by remember { mutableStateOf(false) }
-    var pendingAutoUninstallConfirm by remember { mutableStateOf(false) }
-    var showShizukuStatus by remember { mutableStateOf(false) }
-
-    // Localized strings for accessibility
-    val selectedState = stringResource(R.string.selected)
-    val notSelectedState = stringResource(R.string.not_selected)
-    val disabledState = stringResource(R.string.disabled)
-
-    AppDialog(
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.installer_title),
-        footer = {
-            AppDialogButtonRow(
-                primaryText = stringResource(R.string.confirm),
-                onPrimaryClick = {
-                    onConfirm(effectiveToken)
-                },
-                primaryEnabled = confirmEnabled,
-                secondaryText = stringResource(android.R.string.cancel),
-                onSecondaryClick = onDismiss
-            )
-        },
-        padding = DialogPadding.Compact
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
-        ) {
-            optionsByApp.forEach { [app, appOptions] ->
-                if (appOptions.size > 1) {
-                    key(app) {
-                        InstallerActivitiesItem(
-                            options = appOptions,
-                            selected = selectedToken,
-                            onSelect = { currentSelection.value = it }
-                        )
-                    }
-                    return@forEach
-                }
-                val option = appOptions.single()
-                val enabled = option.availability.available
-                val isSelected = selectedToken == option.token
-                val isShizukuOption = option.token.isShizukuToken()
-                // Build state description for accessibility
-                val stateDesc = buildString {
-                    append(if (isSelected) selectedState else notSelectedState)
-                    if (!enabled) {
-                        append(", ")
-                        append(disabledState)
-                    }
-                }
-
-                // The entry only tells whether Shizuku is installed, its status tells the rest
-                val shizukuIssue = inlineShizukuStatus
-                    ?.takeIf { isSelected && isShizukuOption && !it.availability.available }
-                val shizukuFooterText = shizukuIssue?.let {
-                    stringResource(it.availability.reason ?: R.string.installer_shizuku_status_issue)
-                }
-                // Its app starts the server and grants access, but can't replace a version too old
-                val showShizukuAction = shizukuIssue?.supported == true && onOpenShizuku != null
-
-                val showStatusAction =
-                    isSelected && isShizukuOption && shizukuStatusProvider != null
-                val openLabel = stringResource(R.string.installer_action_open_shizuku)
-                val statusLabel = stringResource(R.string.installer_shizuku_status_action)
-
-                InstallerOptionItem(
-                    option = option,
-                    selected = isSelected,
-                    enabled = enabled,
-                    onSelect = { if (enabled) currentSelection.value = option.token },
-                    stateDescription = stateDesc,
-                    footerText = shizukuFooterText,
-                    // Shizuku's fixes sit in its own card, under what is wrong with it
-                    footerActions = if (showShizukuAction || showStatusAction) {
-                        {
-                            if (showShizukuAction) {
-                                ActionPillButton(
-                                    onClick = { runCatching { onOpenShizuku?.invoke() } },
-                                    icon = Icons.AutoMirrored.Outlined.OpenInNew,
-                                    contentDescription = openLabel,
-                                    label = openLabel,
-                                    colors = ActionPillColors.primary(),
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            if (showStatusAction) {
-                                ActionPillButton(
-                                    onClick = { showShizukuStatus = true },
-                                    icon = Icons.Outlined.Info,
-                                    contentDescription = statusLabel,
-                                    label = statusLabel,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    } else null
-                )
-            }
-
-            val showPlayStoreToggle = selectedToken.supportsPlayStoreMode() &&
-                    options.any { it.token == selectedToken.withPlayStoreMode(true) }
-            val showPromptToggle = onInstallerPromptToggle != null
-            // Offered only where the install can reach the user on its own: Shizuku always, the
-            // system installer through a silent session, which needs Android 12+
-            val showAutoInstallToggle = onAutoInstallToggle != null &&
-                    (selectedToken.isShizukuToken() ||
-                            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                                    selectedToken == InstallerManager.Token.Internal &&
-                                    !installAsPlayStore))
-
-            if (rootPatchMode != null) ModuleUnmountNotice(visible = rootPatchMode != RootPatchMode.STANDARD)
-
-            // A divider belongs only between rows that are actually on screen
-            val toggleRows = listOf(
-                showPlayStoreToggle,
-                showAutoInstallToggle,
-                showPromptToggle
-            )
-            fun dividerBefore(row: Int) = toggleRows.take(row).any { it }
-
-            if (toggleRows.any { it }) {
-                SettingsDivider(fullWidth = true)
-
-                SettingsGroup {
-                    AnimatedVisibility(
-                        visible = showPlayStoreToggle,
-                        enter = Animations.expandFadeEnter,
-                        exit = Animations.shrinkFadeExit
-                    ) {
-                        SettingsSwitchItem(
-                            checked = installAsPlayStore,
-                            onToggle = {
-                                if (installAsPlayStore) {
-                                    installAsPlayStore = false
-                                } else {
-                                    pendingPlayStoreModeConfirm = true
-                                }
-                            },
-                            leadingContent = { ThemedIcon(icon = Icons.Outlined.Storefront, size = 28.dp) },
-                            title = stringResource(R.string.installer_play_store_mode),
-                            subtitle = stringResource(R.string.installer_play_store_mode_description)
-                        )
-                    }
-
-                    AnimatedVisibility(
-                        visible = showAutoInstallToggle,
-                        enter = Animations.expandFadeEnter,
-                        exit = Animations.shrinkFadeExit
-                    ) {
-                        Column {
-                            if (dividerBefore(1)) SettingsDivider()
-                            SettingsSwitchItem(
-                                checked = autoInstallEnabled,
-                                onToggle = {
-                                    val newValue = !autoInstallEnabled
-                                    onAutoInstallToggle?.invoke(newValue)
-                                    if (newValue && installerPromptEnabled) {
-                                        onInstallerPromptToggle?.invoke(false)
-                                    }
-                                },
-                                leadingContent = { ThemedIcon(icon = Icons.Outlined.Bolt, size = 28.dp) },
-                                title = stringResource(R.string.settings_after_patching_install),
-                                subtitle = stringResource(R.string.settings_auto_install_with_shizuku_description)
-                            )
-
-                            AnimatedVisibility(
-                                visible = autoInstallEnabled && onAutoUninstallToggle != null &&
-                                        selectedToken.isShizukuToken(),
-                                enter = Animations.expandFadeEnter,
-                                exit = Animations.shrinkFadeExit
-                            ) {
-                                Column {
-                                    SettingsDivider()
-                                    SettingsSwitchItem(
-                                        checked = autoUninstallEnabled,
-                                        onToggle = {
-                                            if (autoUninstallEnabled) {
-                                                onAutoUninstallToggle?.invoke(false)
-                                            } else {
-                                                pendingAutoUninstallConfirm = true
-                                            }
-                                        },
-                                        leadingContent = { ThemedIcon(icon = Icons.Outlined.Delete, size = 28.dp) },
-                                        title = stringResource(R.string.settings_auto_uninstall_with_shizuku),
-                                        subtitle = stringResource(R.string.settings_auto_uninstall_with_shizuku_description)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (showPromptToggle) {
-                        if (dividerBefore(2)) SettingsDivider()
-                        SettingsSwitchItem(
-                            checked = installerPromptEnabled,
-                            onToggle = {
-                                val newValue = !installerPromptEnabled
-                                onInstallerPromptToggle(newValue)
-                                if (newValue && autoInstallEnabled) {
-                                    onAutoInstallToggle?.invoke(false)
-                                }
-                            },
-                            leadingContent = { ThemedIcon(icon = Icons.Outlined.Android, size = 28.dp) },
-                            title = stringResource(R.string.settings_after_patching_ask),
-                            subtitle = stringResource(R.string.settings_after_patching_ask_description)
-                        )
-                    }
-                }
-            }
-            if (afterPatching != null && onAfterPatchingChange != null) {
-                SettingsDivider(fullWidth = true)
-                Text(stringResource(R.string.settings_section_after_patching), style = MaterialTheme.typography.titleSmall)
-                AfterPatching.entries.forEach { mode ->
-                    RadioSelectionCard(
-                        selected = afterPatching == mode,
-                        onSelect = { onAfterPatchingChange(mode) },
-                        title = stringResource(mode.titleRes),
-                        description = stringResource(mode.descriptionRes)
-                    )
-                }
-                if (afterPatching == AfterPatching.INSTALL && selectedToken.isShizukuToken() && onAutoUninstallToggle != null) {
-                    SettingsSwitchItem(
-                        checked = autoUninstallEnabled,
-                        onToggle = {
-                            if (autoUninstallEnabled) onAutoUninstallToggle(false)
-                            else pendingAutoUninstallConfirm = true
-                        },
-                        leadingContent = { ThemedIcon(Icons.Outlined.Delete) },
-                        title = stringResource(R.string.settings_auto_uninstall_with_shizuku),
-                        subtitle = stringResource(R.string.settings_auto_uninstall_with_shizuku_description)
-                    )
-                }
-            }
-            if (rootPatchMode != null && onRootPatchModeChange != null) {
-                SettingsDivider(fullWidth = true)
-                Text(stringResource(R.string.settings_section_patch_mode), style = MaterialTheme.typography.titleSmall)
-                RootPatchMode.entries.forEach { mode ->
-                    RadioSelectionCard(
-                        selected = rootPatchMode == mode,
-                        onSelect = { onRootPatchModeChange(mode) },
-                        title = stringResource(mode.titleRes),
-                        description = stringResource(mode.descriptionRes)
-                    )
-                }
-                if (onNoMountOnlyChange != null) {
-                    SettingsSwitchItem(
-                        checked = noMountOnly, onToggle = { onNoMountOnlyChange(!noMountOnly) },
-                        leadingContent = { ThemedIcon(Icons.Outlined.Lock) },
-                        title = stringResource(R.string.settings_nomount_only),
-                        subtitle = stringResource(R.string.settings_nomount_only_description)
-                    )
-                }
-                if (onIgnoreTargetRulesChange != null) {
-                    SettingsSwitchItem(
-                        checked = ignoreTargetRules, onToggle = { onIgnoreTargetRulesChange(!ignoreTargetRules) },
-                        leadingContent = { ThemedIcon(Icons.Outlined.LockOpen) },
-                        title = stringResource(R.string.settings_ignore_install_target_rules),
-                        subtitle = stringResource(R.string.settings_ignore_install_target_rules_description)
-                    )
-                }
-            }
-        }
-    }
-
-    if (pendingPlayStoreModeConfirm) {
-        PlayStoreInstallerWarningDialog(
-            onConfirm = {
-                pendingPlayStoreModeConfirm = false
-                installAsPlayStore = true
-            },
-            onDismiss = { pendingPlayStoreModeConfirm = false }
-        )
-    }
-
-    if (pendingAutoUninstallConfirm) {
-        AutoUninstallWarningDialog(
-            onConfirm = {
-                pendingAutoUninstallConfirm = false
-                onAutoUninstallToggle?.invoke(true)
-            },
-            onDismiss = { pendingAutoUninstallConfirm = false }
-        )
-    }
-
-    if (showShizukuStatus && shizukuStatusProvider != null) {
-        ShizukuStatusDialog(
-            statusProvider = shizukuStatusProvider,
-            onOpenShizuku = onOpenShizuku,
-            onRequestPermission = onRequestShizukuPermission,
-            onDismiss = { showShizukuStatus = false }
-        )
-    }
-}
-
-private fun InstallerManager.Token.baseInstallerToken(): InstallerManager.Token = when (this) {
-    InstallerManager.Token.PlayStore -> InstallerManager.Token.Internal
-    InstallerManager.Token.RootPlayStore -> InstallerManager.Token.Root
-    InstallerManager.Token.ShizukuPlayStore -> InstallerManager.Token.Shizuku
-    else -> this
-}
-
-private fun InstallerManager.Token.isPlayStoreModeToken(): Boolean =
-    this == InstallerManager.Token.PlayStore ||
-            this == InstallerManager.Token.RootPlayStore ||
-            this == InstallerManager.Token.ShizukuPlayStore
-
-private fun InstallerManager.Token.supportsPlayStoreMode(): Boolean =
-    this == InstallerManager.Token.Internal ||
-            this == InstallerManager.Token.Root ||
-            this == InstallerManager.Token.Shizuku
-
-private fun InstallerManager.Token.withPlayStoreMode(enabled: Boolean): InstallerManager.Token = when {
-    this == InstallerManager.Token.Internal && enabled -> InstallerManager.Token.PlayStore
-    this == InstallerManager.Token.Root && enabled -> InstallerManager.Token.RootPlayStore
-    this == InstallerManager.Token.Shizuku && enabled -> InstallerManager.Token.ShizukuPlayStore
-    else -> this
-}
-
-private fun InstallerManager.Token.isShizukuToken(): Boolean =
-    baseInstallerToken() == InstallerManager.Token.Shizuku
-
-/**
- * Warns that a root manager hiding module mounts from an app also hides the patched APK from it.
- * Magisk never does, so the warning stays off there once root is known to come from it.
- */
-@Composable
-private fun ModuleUnmountNotice(visible: Boolean = true) {
-    val rootInstaller: RootInstaller = koinInject()
-    val isMagisk by produceState<Boolean?>(null) { value = rootInstaller.isMagisk() }
-
-    AnimatedVisibility(
-        visible = visible && isMagisk == false,
-        enter = Animations.expandFadeEnter,
-        exit = Animations.shrinkFadeExit
-    ) {
-        Notice(
-            text = stringResource(R.string.root_mount_module_unmount_warning),
-            tone = SemanticTone.Warning,
-            icon = Icons.Outlined.Warning
-        )
-    }
-}
-
-@Composable
-private fun AutoUninstallWarningDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AppDialog(
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.settings_auto_uninstall_warning_title),
-        description = stringResource(R.string.settings_auto_uninstall_warning_message),
-        footer = {
-            AppDialogActions(
-                actions = listOf(
-                    DialogAction(
-                        text = stringResource(R.string.installer_play_store_warning_continue),
-                        onClick = onConfirm
-                    ),
-                    DialogAction(
-                        text = stringResource(android.R.string.cancel),
-                        onClick = onDismiss
-                    )
-                )
-            )
-        }
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Defaults.ContentPadding)
-        ) {
-            Notice(
-                text = stringResource(R.string.settings_auto_uninstall_warning_risk),
-                tone = SemanticTone.Error,
-                icon = Icons.Outlined.Warning
-            )
-        }
-    }
-}
-
-@Composable
-private fun ShizukuStatusDialog(
-    statusProvider: () -> SessionInstaller.ShizukuStatus,
-    onOpenShizuku: (() -> Boolean)?,
-    onRequestPermission: (() -> Boolean)?,
-    onDismiss: () -> Unit
-) {
-    var status by remember { mutableStateOf<SessionInstaller.ShizukuStatus?>(null) }
-
-    // Polled while open, so a permission granted or a service started in Shizuku shows up on its own
-    LaunchedEffect(statusProvider) {
-        while (isActive) {
-            status = withContext(Dispatchers.IO) { statusProvider() }
-            delay(1.seconds)
-        }
-    }
-
-    val current = status
-    val issueText = current?.availability?.reason?.let { stringResource(it) }
-
-    AppDialog(
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.installer_shizuku_status_title),
-        footer = {
-            AppDialogActions(
-                actions = buildList {
-                    if (current != null &&
-                        current.installed &&
-                        current.running &&
-                        !current.permissionGranted &&
-                        onRequestPermission != null
-                    ) {
-                        add(
-                            DialogAction(
-                                text = stringResource(R.string.installer_shizuku_request_permission),
-                                onClick = { runCatching { onRequestPermission.invoke() } },
-                                icon = Icons.Outlined.Key
-                            )
-                        )
-                    }
-
-                    if (onOpenShizuku != null) {
-                        add(
-                            DialogAction(
-                                text = stringResource(R.string.installer_action_open_shizuku),
-                                onClick = { runCatching { onOpenShizuku.invoke() } },
-                                icon = Icons.AutoMirrored.Outlined.OpenInNew,
-                                emphasis = DialogActionEmphasis.Outlined
-                            )
-                        )
-                    }
-
-                    add(
-                        DialogAction(
-                            text = stringResource(R.string.close),
-                            onClick = onDismiss,
-                            emphasis = DialogActionEmphasis.Outlined
-                        )
-                    )
-                },
-                layout = DialogButtonLayout.Vertical
-            )
-        }
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (current != null) {
-                Notice(
-                    text = if (current.availability.available) {
-                        stringResource(R.string.installer_shizuku_status_ready)
-                    } else {
-                        stringResource(R.string.installer_shizuku_status_issue)
-                    },
-                    tone = if (current.availability.available) SemanticTone.Success else SemanticTone.Warning,
-                    icon = if (current.availability.available) Icons.Outlined.CheckCircle else Icons.Outlined.Warning
-                )
-
-                if (issueText != null) {
-                    Notice(
-                        text = issueText,
-                        tone = SemanticTone.Primary,
-                        icon = Icons.Outlined.Info
-                    )
-                }
-
-                if (current.installed) {
-                    InfoPanel {
-                        InfoRow(
-                            icon = Icons.Outlined.Tune,
-                            label = stringResource(R.string.installer_shizuku_status_mode),
-                            value = when (current.flavor) {
-                                ShizukuEnvironment.Flavor.Shizuku -> stringResource(R.string.home_app_info_install_type_shizuku)
-                                ShizukuEnvironment.Flavor.ShizukuPlus -> "Shizuku+"
-                                ShizukuEnvironment.Flavor.Sui -> "Sui"
-                            }
-                        )
-                        SettingsDivider()
-                        InfoRow(
-                            icon = Icons.Outlined.Verified,
-                            label = stringResource(R.string.installer_shizuku_status_supported),
-                            value = statusYesNo(current.supported)
-                        )
-                        SettingsDivider()
-                        InfoRow(
-                            icon = Icons.Outlined.PlayCircle,
-                            label = stringResource(R.string.installer_shizuku_status_running),
-                            value = statusYesNo(current.running)
-                        )
-                        SettingsDivider()
-                        InfoRow(
-                            icon = Icons.Outlined.Key,
-                            label = stringResource(R.string.installer_shizuku_status_permission),
-                            value = if (current.permissionGranted) {
-                                stringResource(R.string.installer_shizuku_status_granted)
-                            } else {
-                                stringResource(R.string.installer_shizuku_status_missing)
-                            }
-                        )
-                        current.packageName?.let { provider ->
-                            SettingsDivider()
-                            InfoRow(
-                                icon = Icons.Outlined.Widgets,
-                                label = stringResource(R.string.installer_shizuku_status_provider),
-                                value = provider
-                            )
-                        }
-                    }
-                }
-            } else {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(16.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun statusYesNo(value: Boolean): String =
-    if (value) {
-        stringResource(R.string.yes)
-    } else {
-        stringResource(R.string.no)
-    }
-
-/**
- * An app offering several activities to install with, as a row unfolding them. It never picks one by
- * itself, as nothing tells which of them installs, and names the picked one while folded.
- */
-@Composable
-private fun InstallerActivitiesItem(
-    options: List<InstallerManager.Entry>,
-    selected: InstallerManager.Token,
-    onSelect: (InstallerManager.Token) -> Unit
-) {
-    val app = options.first()
-    val picked = options.find { it.token == selected }
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val activities = remember(options) {
-        val namesakes = options.groupingBy { it.activityLabel }.eachCount()
-        options.map { option ->
-            val component = (option.token as? InstallerManager.Token.Component)?.componentName
-            option.copy(
-                label = option.activityLabel ?: option.label,
-                // The app's row already says the rest
-                description = component?.shortClassName?.takeIf { namesakes.getValue(option.activityLabel) > 1 },
-                iconPackageName = null
-            )
-        }
-    }
-    val appIcon = rememberInstallerIcon(app.iconPackageName)
-
-    RadioSelectionCard(
-        // Unfolded, the picked activity carries the mark itself
-        selected = picked != null && !expanded,
-        onSelect = { expanded = !expanded },
-        role = Role.Button,
-        stateDescription = stringResource(if (expanded) R.string.expanded else R.string.collapsed),
-        leadingContent = appIcon?.let { icon ->
-            {
-                SelectionLeadingBox(selected = picked != null && !expanded, enabled = true) {
-                    Image(
-                        painter = rememberDrawablePainter(drawable = icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(Defaults.IconSize)
-                    )
-                }
-            }
-        }
-    ) {
-        IconTextRow(
-            modifier = Modifier.weight(1f),
-            leadingContent = null,
-            title = app.label,
-            description = picked?.activityLabel ?: app.description,
-            trailingContent = { ExpandChevron(expanded = expanded) }
-        )
-    }
-    FoldingVisibility(visible = expanded) {
-        // Set in from the app's row, so they read as its own rather than as the next installers
-        Column(
-            modifier = Modifier.padding(start = Defaults.ContentPadding),
-            verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
-        ) {
-            activities.forEach { activity ->
-                val isSelected = activity.token == selected
-                InstallerOptionItem(
-                    option = activity,
-                    selected = isSelected,
-                    enabled = activity.availability.available,
-                    onSelect = {
-                        if (activity.availability.available) {
-                            onSelect(activity.token)
-                            expanded = false
-                        }
-                    },
-                    stateDescription = stringResource(if (isSelected) R.string.selected else R.string.not_selected)
-                )
-            }
-        }
-    }
-}
-
-/**
- * Single installer option item in dialog.
- */
-@Composable
-fun InstallerOptionItem(
-    option: InstallerManager.Entry,
-    selected: Boolean,
-    enabled: Boolean,
-    onSelect: () -> Unit,
-    stateDescription: String,
-    footerText: String? = null,
-    footerActions: (@Composable RowScope.() -> Unit)? = null
-) {
-    val colors = MaterialTheme.colorScheme
-
-    // Build description with availability reason for disabled items
-    val description = remember(option, enabled) {
-        option.description?.takeIf { it.isNotBlank() }
-    }
-
-    val reasonResId = option.availability.reason
-    val reasonText = if (!enabled && reasonResId != null) stringResource(reasonResId) else null
-
-    val optionIcon = rememberInstallerIcon(option.iconPackageName)
-    val hasCustomIcon = optionIcon != null &&
-        (option.token == InstallerManager.Token.Shizuku ||
-                option.token == InstallerManager.Token.ShizukuPlayStore ||
-                option.token == InstallerManager.Token.PlayStore ||
-                option.token == InstallerManager.Token.RootPlayStore ||
-                option.token is InstallerManager.Token.Component)
-
-    RadioSelectionCard(
-        selected = selected,
-        onSelect = onSelect,
-        enabled = enabled,
-        hasWarning = footerText != null,
-        stateDescription = stateDescription,
-        leadingContent = if (hasCustomIcon) {
-            {
-                SelectionLeadingBox(selected = selected, enabled = enabled) {
-                    Image(
-                        painter = rememberDrawablePainter(drawable = optionIcon),
-                        contentDescription = null,
-                        modifier = Modifier.size(Defaults.IconSize),
-                        alpha = if (enabled) 1f else 0.4f
-                    )
-                }
-            }
-        } else null,
-        footerContent = if (reasonText != null || footerText != null || footerActions != null) {
-            {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall)
-                ) {
-                    (reasonText ?: footerText)?.let { text ->
-                        val tint = if (footerText != null) {
-                            SemanticTone.Warning.content
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Warning,
-                                contentDescription = null,
-                                tint = tint,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Text(
-                                text = text,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = tint
-                            )
-                        }
-                    }
-                    footerActions?.let { actions ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(Defaults.ContentPaddingSmall),
-                            content = actions
-                        )
-                    }
-                }
-            }
-        } else null
-    ) {
-        IconTextRow(
-            modifier = Modifier.weight(1f),
-            leadingContent = null,
-            title = option.label,
-            description = description,
-            titleColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
-            descriptionColor = if (enabled) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = 0.38f),
-            trailingContent = null
-        )
-    }
 }
 
 /**
@@ -1071,50 +246,6 @@ fun InstallerUnavailableDialog(
 }
 
 /**
- * Warning shown when the user enables Play Store install-source mode.
- *
- * Recording Google Play Store as the installation source lets Play Store offer updates for the patched
- * app - accepting the update overwrites the patched APK with the stock one and loses the patches.
- */
-@Composable
-fun PlayStoreInstallerWarningDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AppDialog(
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.installer_play_store_warning_title),
-        description = stringResource(R.string.installer_play_store_warning_message),
-        footer = {
-            AppDialogActions(
-                actions = listOf(
-                    DialogAction(
-                        text = stringResource(R.string.installer_play_store_warning_continue),
-                        onClick = onConfirm
-                    ),
-                    DialogAction(
-                        text = stringResource(android.R.string.cancel),
-                        onClick = onDismiss
-                    )
-                )
-            )
-        }
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Defaults.ContentPadding)
-        ) {
-            // A risk the user can avoid by turning off updates, not a failure
-            Notice(
-                text = stringResource(R.string.installer_play_store_warning_risk),
-                tone = SemanticTone.Warning,
-                icon = Icons.Outlined.Warning
-            )
-        }
-    }
-}
-
-/**
  * Dialog shown to root device users before patching to choose between root mount mode and
  * standard install mode.
  *
@@ -1180,16 +311,24 @@ fun PrePatchInstallerDialog(
     }
 }
 
+/**
+ * Warns that a root manager hiding module mounts from an app also hides the patched APK from it.
+ * Magisk never does, so the warning stays off there once root is known to come from it.
+ */
 @Composable
-private fun rememberInstallerIcon(packageName: String?): Drawable? {
-    val context = LocalContext.current
-    val icon by produceState<Drawable?>(null, context, packageName) {
-        value = withContext(Dispatchers.IO) {
-            packageName?.let {
-                try { context.packageManager.getApplicationIcon(it) }
-                catch (_: PackageManager.NameNotFoundException) { null }
-            }
-        }
+internal fun ModuleUnmountNotice(visible: Boolean = true) {
+    val rootInstaller: RootInstaller = koinInject()
+    val isMagisk by produceState<Boolean?>(null) { value = rootInstaller.isMagisk() }
+
+    AnimatedVisibility(
+        visible = visible && isMagisk == false,
+        enter = Animations.expandFadeEnter,
+        exit = Animations.shrinkFadeExit
+    ) {
+        Notice(
+            text = stringResource(R.string.root_mount_module_unmount_warning),
+            tone = SemanticTone.Warning,
+            icon = Icons.Outlined.Warning
+        )
     }
-    return icon
 }

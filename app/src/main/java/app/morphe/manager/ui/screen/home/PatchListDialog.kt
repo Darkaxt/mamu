@@ -12,6 +12,8 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,7 +65,8 @@ internal class PatchListSection(
  * @param notice Shown above the list, for what the user should know before reading it.
  * @param onExpertBadgeClick Marks the patches left out by default, and explains the mark.
  * @param sources The source each block stands for by its key, in a list with a block for each
- *   source. The list is then filtered by a tab for each block in place of the filter button.
+ *   source. Each then has a tab and a page to swipe to, beside one holding them all, in place of
+ *   the filter button, and a search leaves out the ones it found nothing in.
  * @param headerActions What the list's owner offers in the header, ahead of the filter.
  */
 @Composable
@@ -93,32 +96,27 @@ internal fun PatchListDialog(
     var selectedKey by remember { mutableStateOf<String?>(null) }
     var showFilterSheet by remember { mutableStateOf(false) }
     // A block the list no longer holds cannot stay picked, or the filter would hide everything
-    val selected = selectedKey?.takeIf { key -> sections.any { it.key == key } }
-    var foldedKeys by remember { mutableStateOf(emptySet<String>()) }
-    val patchSections = rememberPatchSectionState()
-    val patchFolds = patchSections.folds
+    val filterKey = selectedKey?.takeIf { key -> sections.any { it.key == key } }
 
     val allPatches = remember(sections) { sections.flatMap { it.patches }.distinct() }
-    val matchesPatch = rememberPatchMatcher(search.query, allPatches)
+    val matchesPatch = rememberPatchMatcher(search.terms, allPatches)
     val groupingOptions = rememberPatchGroupingOptions()
 
-    // Each block with what the search and the filter leave of it, grouped the way the bundle asks.
+    // Each block with what the search leaves of it, grouped the way the bundle asks.
     // A bundle may declare several patches under one name and compatibility, so rows are keyed by
     // their place in the block rather than by anything derived from the patch
-    val shownSections = remember(sections, matchesPatch, selected, groupingOptions) {
-        sections
-            .filter { selected == null || it.key == selected }
-            .mapNotNull { section ->
-                val kept = section.patches.withIndex().filter { [_, patch] -> matchesPatch(patch) }
-                when {
-                    kept.isEmpty() -> null
-                    // A block of universal patches already is the universal tail, which grouping would
-                    // only fold away behind a second header of the same name
-                    section.packageName == null ->
-                        section to listOf(PatchGroup(key = section.key, title = null, items = kept))
-                    else -> section to buildPatchGroups(kept, groupingOptions, infoOf = { it.value })
-                }
+    val matchedSections = remember(sections, matchesPatch, groupingOptions) {
+        sections.mapNotNull { section ->
+            val kept = section.patches.withIndex().filter { [_, patch] -> matchesPatch(patch) }
+            when {
+                kept.isEmpty() -> null
+                // A block of universal patches already is the universal tail, which grouping would
+                // only fold away behind a second header of the same name
+                section.packageName == null ->
+                    section to listOf(PatchGroup(key = section.key, title = null, items = kept))
+                else -> section to buildPatchGroups(kept, groupingOptions, infoOf = { it.value })
             }
+        }
     }
     // Read from the whole block, so a search does not change the versions it names
     val commonTargets = remember(sections) {
@@ -129,9 +127,12 @@ internal fun PatchListDialog(
         if (sections.map { it.packageName }.distinct().singleOrNull() == null) return@remember null
         sections.mapNotNull { commonTargets[it.key] }.distinctBy { it.versions }.singleOrNull()
     }
-    val isFiltering = search.isFiltering || selected != null
     val searchLabel = stringResource(R.string.expert_mode_search)
     val hasSections = sections.size > 1
+    val hasTabs = sources != null && hasSections
+    // The page of every source leads, so it is also where a search that empties the open one lands
+    val pagerState = rememberSourcePagerState(listOf(ALL_SOURCES) + matchedSections.map { [section, _] -> section.key })
+    val rows = remember(saveStateKey) { PatchListRowState(saveStateKey) }
 
     AppDialog(
         onDismissRequest = onDismiss,
@@ -146,7 +147,8 @@ internal fun PatchListDialog(
     ) {
         // Back closes the search, then the filter, before the dialog itself. The last handler
         // registered is the first one asked, so they go in reverse
-        BackHandler(enabled = selected != null) { selectedKey = null }
+        BackHandler(enabled = filterKey != null) { selectedKey = null }
+        BackHandler(enabled = hasTabs && pagerState.openIndex > 0) { pagerState.open(0) }
         SearchFieldBackHandler(search)
 
         Column(modifier = Modifier.fillMaxSize()) {
@@ -179,36 +181,26 @@ internal fun PatchListDialog(
                         contentDescription = stringResource(R.string.filter),
                         onClick = { showFilterSheet = true },
                         style = TitleActionStyle.Toggle,
-                        active = selected != null
+                        active = filterKey != null
                     )
                 }
             }
 
-            if (sources != null && hasSections && !isLoading) SourceTabRow(
-                selectedTabIndex = 1 + sections.indexOfFirst { it.key == selected },
-                modifier = Modifier.padding(top = Defaults.SpaceSmall)
-            ) {
-                SourceTab(
-                    source = null,
-                    name = stringResource(R.string.all),
-                    detail = sections.sumOf { it.patches.size }.let { count ->
-                        pluralStringResource(R.plurals.patch_count, count, count.toString())
-                    },
-                    selected = selected == null,
-                    onClick = { selectedKey = null }
+            if (sources != null && hasTabs && !isLoading) {
+                // Above the pages rather than in one, so it keeps its focus as they change
+                AppDialogSearchHeader(
+                    visible = search.visible,
+                    value = search.query,
+                    onValueChange = { search.query = it },
+                    label = searchLabel,
+                    modifier = Modifier.padding(top = Defaults.ItemSpacing)
                 )
-                sections.forEach { section ->
-                    SourceTab(
-                        source = sources[section.key],
-                        name = section.title,
-                        detail = pluralStringResource(
-                            R.plurals.patch_count, section.patches.size, section.patches.size.toString()
-                        ),
-                        selected = selected == section.key,
-                        onClick = { selectedKey = section.key },
-                        universalOnly = section.patches.all { it.isUniversal }
-                    )
-                }
+                PatchListTabs(
+                    pagerState = pagerState,
+                    matchedSections = matchedSections,
+                    sources = sources,
+                    modifier = Modifier.padding(top = Defaults.SpaceSmall)
+                )
             }
 
             // A list read from the database arrives a frame or two late, and an empty list reads
@@ -228,17 +220,45 @@ internal fun PatchListDialog(
                     return@AnimatedContent
                 }
 
+                if (hasTabs) {
+                    SourcePager(state = pagerState, modifier = Modifier.fillMaxSize()) { index, listState, modifier ->
+                        PatchListRows(
+                            state = rows,
+                            listState = listState,
+                            shownSections = if (index == 0) matchedSections
+                            else listOfNotNull(matchedSections.getOrNull(index - 1)),
+                            commonTargets = commonTargets,
+                            isFiltering = search.isFiltering || index > 0,
+                            showSectionHeaders = true,
+                            showSectionVersions = headerTarget == null,
+                            onExpertBadgeClick = onExpertBadgeClick,
+                            showIndicators = false,
+                            modifier = modifier
+                        ) {
+                            // Its share of the spacing makes the gap under the tabs
+                            item(key = "top") { notice?.invoke() }
+                        }
+                    }
+                    return@AnimatedContent
+                }
+
                 val listState = rememberLazyListState()
                 // The list otherwise holds on to whichever row led it, which another block leaves
                 // somewhere in the middle, so picking one starts the list over from its top
-                LaunchedEffect(selected) {
+                LaunchedEffect(filterKey) {
                     listState.scrollToItem(0)
                 }
-                DialogLazyList(
-                    modifier = Modifier.fillMaxSize(),
-                    state = listState,
-                    verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing),
-                    pinnedFirstRow = true
+                PatchListRows(
+                    state = rows,
+                    listState = listState,
+                    shownSections = matchedSections.filter { [section, _] -> filterKey == null || section.key == filterKey },
+                    commonTargets = commonTargets,
+                    isFiltering = search.isFiltering || filterKey != null,
+                    showSectionHeaders = hasSections,
+                    showSectionVersions = headerTarget == null,
+                    onExpertBadgeClick = onExpertBadgeClick,
+                    pinnedFirstRow = true,
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     // A row of the list rather than a field above it, so the rows below ease into
                     // place as it comes and goes. The row stays while the field is closed, and its
@@ -257,73 +277,6 @@ internal fun PatchListDialog(
                     }
 
                     if (notice != null) item(key = "notice") { notice() }
-
-                    if (shownSections.isEmpty()) {
-                        item(key = "empty_state") {
-                            PatchesListEmptyState(modifier = Modifier.animatedListItem(this))
-                        }
-                    }
-
-                    shownSections.forEach { [section, groups] ->
-                        // A filter narrows the list far enough that a fold would only hide results
-                        val isFolded = !isFiltering && section.key in foldedKeys
-
-                        val target = commonTargets[section.key]
-                        val targetVersions = target?.versions.orEmpty().toList()
-
-                        if (hasSections) {
-                            item(key = "section_${section.key}") {
-                                var versionsExpanded by rememberSaveable(saveStateKey, section.key) {
-                                    mutableStateOf(false)
-                                }
-                                PatchGroupHeader(
-                                    title = section.title,
-                                    count = groups.sumOf { it.items.size },
-                                    isExpanded = !isFolded,
-                                    onToggle = if (isFiltering) null else ({
-                                        foldedKeys = if (isFolded) foldedKeys - section.key
-                                        else foldedKeys + section.key
-                                    }),
-                                    leading = { section.icon(Modifier.size(24.dp)) },
-                                    accentColor = section.accentColor,
-                                    // The versions belong to the block's app, unless the list's header names them
-                                    badges = if (headerTarget == null && targetVersions.isNotEmpty()) {
-                                        {
-                                            VersionBadges(
-                                                versions = targetVersions,
-                                                experimental = target?.experimentalVersions.orEmpty(),
-                                                expanded = versionsExpanded,
-                                                onToggle = { versionsExpanded = !versionsExpanded }
-                                            )
-                                        }
-                                    } else null,
-                                    modifier = Modifier.animatedListItem(this)
-                                )
-                            }
-                        }
-
-                        if (!isFolded) {
-                            patchGroupRows(
-                                sectionKey = section.key,
-                                groups = groups,
-                                key = { [index, _]: IndexedValue<PatchInfo> -> "${section.key}:$index" },
-                                isFiltering = isFiltering,
-                                folds = patchFolds,
-                                onToggle = { group -> patchSections.toggle(section.key, group) },
-                                accentColor = section.accentColor
-                            ) { [_, patch] ->
-                                PatchItemCard(
-                                    patch = patch,
-                                    saveStateKey = "$saveStateKey:${section.key}",
-                                    packageName = section.packageName,
-                                    commonVersions = target?.versions,
-                                    onExpertBadgeClick = onExpertBadgeClick,
-                                    accentColor = section.accentColor,
-                                    modifier = Modifier.animatedListItem(this)
-                                )
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -332,13 +285,158 @@ internal fun PatchListDialog(
     if (showFilterSheet) {
         SectionFilterSheet(
             sections = sections,
-            selectedKey = selected,
+            selectedKey = filterKey,
             onSelect = { key ->
                 selectedKey = key
                 showFilterSheet = false
             },
             onDismiss = { showFilterSheet = false }
         )
+    }
+}
+
+/** Key of the page holding the patches of every source, which no source's own can collide with. */
+private const val ALL_SOURCES = "all"
+
+/** A block with what a search leaves of its patches. */
+private typealias MatchedSection = Pair<PatchListSection, List<PatchGroup<IndexedValue<PatchInfo>>>>
+
+/** What is folded in a patch list, kept together across the pages that show the same blocks. */
+@Stable
+private class PatchListRowState(val saveStateKey: String) {
+    var foldedKeys by mutableStateOf(emptySet<String>())
+        private set
+    val groups = PatchSectionState()
+
+    fun toggle(sectionKey: String) {
+        foldedKeys = if (sectionKey in foldedKeys) foldedKeys - sectionKey else foldedKeys + sectionKey
+    }
+}
+
+/** A tab for every source together and one for each the search left patches in, with how many. */
+@Composable
+private fun PatchListTabs(
+    pagerState: SourcePagerState,
+    matchedSections: List<MatchedSection>,
+    sources: Map<String, PatchBundleSource?>,
+    modifier: Modifier = Modifier
+) {
+    val counts = remember(matchedSections) {
+        matchedSections.map { [_, groups] -> groups.sumOf { it.items.size } }
+    }
+    val openIndex = pagerState.openIndex
+    SourceTabRow(selectedTabIndex = openIndex, modifier = modifier) {
+        SourceTab(
+            source = null,
+            name = stringResource(R.string.all),
+            detail = counts.sum().let { pluralStringResource(R.plurals.patch_count, it, it.toString()) },
+            selected = openIndex == 0,
+            onClick = { pagerState.open(0) }
+        )
+        matchedSections.forEachIndexed { index, [section, _] ->
+            SourceTab(
+                source = sources[section.key],
+                name = section.title,
+                detail = pluralStringResource(R.plurals.patch_count, counts[index], counts[index].toString()),
+                selected = openIndex == index + 1,
+                onClick = { pagerState.open(index + 1) },
+                universalOnly = section.patches.all { it.isUniversal }
+            )
+        }
+    }
+}
+
+/**
+ * The patches of [shownSections], block by block under what [header] puts at the top.
+ *
+ * @param isFiltering Whether the list is narrowed far enough that a fold would only hide results.
+ * @param showSectionVersions Whether each block names its app's versions, where the dialog does not.
+ */
+@Composable
+private fun PatchListRows(
+    state: PatchListRowState,
+    listState: LazyListState,
+    shownSections: List<MatchedSection>,
+    commonTargets: Map<String, CompatiblePackage?>,
+    isFiltering: Boolean,
+    showSectionHeaders: Boolean,
+    showSectionVersions: Boolean,
+    onExpertBadgeClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    pinnedFirstRow: Boolean = false,
+    showIndicators: Boolean = true,
+    header: LazyListScope.() -> Unit
+) {
+    val folds = state.groups.folds
+    DialogLazyList(
+        modifier = modifier,
+        state = listState,
+        verticalArrangement = Arrangement.spacedBy(Defaults.ItemSpacing),
+        pinnedFirstRow = pinnedFirstRow,
+        showIndicators = showIndicators
+    ) {
+        header()
+
+        if (shownSections.isEmpty()) {
+            item(key = "empty_state") {
+                PatchesListEmptyState(modifier = Modifier.animatedListItem(this))
+            }
+        }
+
+        shownSections.forEach { [section, groups] ->
+            val isFolded = !isFiltering && section.key in state.foldedKeys
+            val target = commonTargets[section.key]
+            val targetVersions = target?.versions.orEmpty().toList()
+
+            if (showSectionHeaders) {
+                item(key = "section_${section.key}") {
+                    var versionsExpanded by rememberSaveable(state.saveStateKey, section.key) {
+                        mutableStateOf(false)
+                    }
+                    PatchGroupHeader(
+                        title = section.title,
+                        count = groups.sumOf { it.items.size },
+                        isExpanded = !isFolded,
+                        onToggle = if (isFiltering) null else ({ state.toggle(section.key) }),
+                        leading = { section.icon(Modifier.size(24.dp)) },
+                        accentColor = section.accentColor,
+                        badges = if (showSectionVersions && targetVersions.isNotEmpty()) {
+                            {
+                                VersionBadges(
+                                    versions = targetVersions,
+                                    experimental = target?.experimentalVersions.orEmpty(),
+                                    expanded = versionsExpanded,
+                                    onToggle = { versionsExpanded = !versionsExpanded }
+                                )
+                            }
+                        } else null,
+                        modifier = Modifier.animatedListItem(this)
+                    )
+                }
+            }
+
+            if (!isFolded) {
+                patchGroupRows(
+                    sectionKey = section.key,
+                    groups = groups,
+                    key = { [index, _]: IndexedValue<PatchInfo> -> "${section.key}:$index" },
+                    isFiltering = isFiltering,
+                    folds = folds,
+                    onToggle = { group -> state.groups.toggle(section.key, group) },
+                    accentColor = section.accentColor
+                ) { [_, patch] ->
+                    PatchItemCard(
+                        patch = patch,
+                        saveStateKey = "${state.saveStateKey}:${section.key}",
+                        packageName = section.packageName,
+                        commonVersions = target?.versions,
+                        onExpertBadgeClick = onExpertBadgeClick,
+                        accentColor = section.accentColor,
+                        modifier = Modifier.animatedListItem(this)
+                    )
+                }
+            }
+        }
     }
 }
 

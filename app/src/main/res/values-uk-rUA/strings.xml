@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">Немає збереженого файлу APK. Для патчингу потрібно буде знову вибрати файл APK</string>
     <string name="home_version_requires_android">Потрібен Android %s+</string>
     <string name="home_apk_no_compatible_versions_title">Не підтримується на цьому пристрої</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; не має підтримуваних версій для Android %2$s (API %3$s). Усі заявлені версії вимагають вищої версії Android</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; не має підтримуваних версій для Android %2$s (API %3$s). Жодна із заявлених версій не підтримує цю версію Android та архітектуру процесора</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Завантажити оригінальний файл APK</string>
     <string name="home_download_instructions_finding">Пошук сторінки завантаження…</string>

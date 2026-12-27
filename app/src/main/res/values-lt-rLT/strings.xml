@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">Nėra išsaugoto APK. Siekiant pataisyti, reikės dar karta pasirinkti APK failą</string>
     <string name="home_version_requires_android">Privaloma Android %s+</string>
     <string name="home_apk_no_compatible_versions_title">Nesuportuota ant sio įrenginio</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; neturi palaikytų versijų ant Android %2$s (API %3$s). Visos deklaruotos versijos reikalauja aukštesnės Android versijos</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; neturi palaikytų versijų ant Android %2$s (API %3$s)</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Parsisiųskite originalų APK</string>
     <string name="home_download_instructions_finding">Ieškoma atsisiuntimo puslapio…</string>

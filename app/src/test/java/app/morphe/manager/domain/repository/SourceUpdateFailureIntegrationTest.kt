@@ -9,6 +9,7 @@ import app.morphe.manager.data.room.AppDatabase
 import app.morphe.manager.di.*
 import app.morphe.manager.domain.bundles.BundleUpdateResult
 import app.morphe.manager.domain.bundles.JsonPatchBundle
+import app.morphe.manager.domain.bundles.PatchBundleUpdater
 import app.morphe.manager.domain.manager.AutoUpdates
 import app.morphe.manager.domain.manager.PreferencesManager
 import com.sun.net.httpserver.HttpServer
@@ -31,6 +32,7 @@ import org.robolectric.shadows.ShadowNetworkInfo
 import java.io.File
 import java.net.InetSocketAddress
 import java.time.Instant
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.*
 
@@ -45,6 +47,7 @@ class SourceUpdateFailureIntegrationTest {
     private val metadataRequests = AtomicInteger()
     private val assetRequests = AtomicInteger()
     private var missingManifest = false
+    private var holdManifest: CountDownLatch? = null
     private var incompleteBundle = false
     private val app get() = RuntimeEnvironment.getApplication()
 
@@ -56,6 +59,7 @@ class SourceUpdateFailureIntegrationTest {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/manifest.json") { exchange ->
             metadataRequests.incrementAndGet()
+            holdManifest?.await()
             val body = if (missingManifest) "missing" else """{
                 "download_url":"http://127.0.0.1:${server.address.port}/bundle.mpp",
                 "created_at":"2026-11-15T15:14:23Z","description":"fixture","version":"v2"
@@ -103,8 +107,8 @@ class SourceUpdateFailureIntegrationTest {
                 PatchBundleRepository.BundleState.Ready(sources = persistentMapOf(22 to source))
         })
         @Suppress("UNCHECKED_CAST")
-        val pending = PatchBundleRepository::class.java.getDeclaredField("pendingUpdatesFlow").run {
-            isAccessible = true; get(repository) as MutableStateFlow<Map<Int, String>>
+        val pending = PatchBundleUpdater::class.java.getDeclaredField("_pendingUpdates").run {
+            isAccessible = true; get(updater()) as MutableStateFlow<Map<Int, String>>
         }
         pending.value = mapOf(22 to "v2")
         return source
@@ -112,14 +116,45 @@ class SourceUpdateFailureIntegrationTest {
 
     private suspend fun update(source: JsonPatchBundle, allowDownload: Boolean) {
         repository.update(source, allowUnsafeNetwork = allowDownload)
+        awaitUpdates()
+    }
+
+    private fun updater(): PatchBundleUpdater = PatchBundleRepository::class.java.getDeclaredField("updater").run {
+        isAccessible = true; get(repository) as PatchBundleUpdater
+    }
+
+    private fun updateJob(): Job? = PatchBundleUpdater::class.java.getDeclaredField("job").run {
+        isAccessible = true; get(updater()) as Job?
+    }
+
+    private suspend fun awaitUpdates() {
         // A store barrier proves the update request has started before joining its owned job.
         store().dispatchAndAwait(object : Action<PatchBundleRepository.BundleState> {
             override suspend fun ActionContext.execute(current: PatchBundleRepository.BundleState) = current
         })
-        val job = PatchBundleRepository::class.java.getDeclaredField("updateJob").run {
-            isAccessible = true; get(repository) as Job?
+        // A finished update may have started the one queued behind it
+        while (true) (updateJob() ?: return).join()
+    }
+
+    /** The updates queued behind a running one used to bring the directory of a removed source back. */
+    @Test fun a_removed_source_is_not_downloaded_by_the_update_queued_behind() = runBlocking {
+        val release = CountDownLatch(1)
+        holdManifest = release
+        val source = source()
+        try {
+            repository.update(source, force = true, allowUnsafeNetwork = true)
+            withTimeout(30_000) { while (metadataRequests.get() == 0) delay(10) }
+            repository.update(source, force = true, allowUnsafeNetwork = true)
+            store().dispatchAndAwait(object : Action<PatchBundleRepository.BundleState> {
+                override suspend fun ActionContext.execute(current: PatchBundleRepository.BundleState) = current
+            })
+            repository.remove(source)
+            awaitUpdates()
+        } finally {
+            release.countDown()
         }
-        job?.join()
+        assertEquals(1, metadataRequests.get())
+        assertTrue(updater().activeUids.value.isEmpty())
     }
 
     @After fun close() {

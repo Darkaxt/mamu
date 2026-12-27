@@ -2,18 +2,22 @@
 
 Lists, per values folder, what a merge has to look at: keys only Mamu has, upstream keys Mamu lost,
 and values that differ by more than the Mamu name or take other format arguments. Formatting,
-comments and order are ignored. Exits 1 when an upstream key is missing or arguments differ.
+comments and order are ignored. Also lists the texts of Mamu's own that the previous release had and
+this tree has not, which upstream's files cannot tell; a deliberate removal is listed too, so it does
+not fail the check. Exits 1 when an upstream key is missing or arguments differ.
 
-    python scripts/compare_strings.py [--upstream v2.13.0] [--locales]
+    python scripts/compare_strings.py [--upstream v2.13.0] [--previous v2.12.0.1] [--locales]
 """
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import pathlib
 import re
 import subprocess
 import sys
+import tarfile
 import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -24,6 +28,16 @@ UNUSED = {"app_patches_compatible_versions"}
 
 def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, encoding="utf-8").stdout
+
+
+def resources(revision: str) -> dict[str, str]:
+    """The strings.xml files at [revision] by path, read in one go."""
+    archive = subprocess.run(["git", "archive", "--format=tar", revision, RES], cwd=ROOT, check=True, capture_output=True)
+    with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
+        return {
+            member.name: tar.extractfile(member).read().decode("utf-8")
+            for member in tar if re.search(r"/values(-[^/]+)?/strings\.xml$", member.name)
+        }
 
 
 def values(xml: str) -> dict[str, str]:
@@ -60,16 +74,17 @@ def compare(ours: dict[str, str], theirs: dict[str, str]) -> dict[str, list[str]
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--upstream", help="tag or commit; the one in maintenance.json by default")
+    parser.add_argument("--previous", help="Mamu release to look for lost texts in; the last tag by default")
     parser.add_argument("--locales", action="store_true", help="also compare every translation")
     options = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     config = json.loads((ROOT / "maintenance.json").read_text(encoding="utf-8"))
     revision = options.upstream or config["upstreamCommit"]
-    upstream = git("ls-tree", "-r", "--name-only", revision, RES).splitlines()
+    previous = options.previous or git("describe", "--tags", "--abbrev=0", "--match", "v*.*.*.*", "--exclude", "*-*").strip()
+    previous_upstream = json.loads(git("show", f"{previous}:maintenance.json"))["upstreamCommit"]
+    before, before_upstream, upstream = map(resources, (previous, previous_upstream, revision))
     failed = False
     for path in upstream:
-        if not re.search(r"/values(-[^/]+)?/strings\.xml$", path):
-            continue
         folder = path.split("/")[-2]
         if folder != "values" and not options.locales:
             continue
@@ -78,7 +93,12 @@ def main() -> int:
             print(f"{folder}: file missing")
             failed = True
             continue
-        result = compare(values(local.read_text(encoding="utf-8")), values(git("show", f"{revision}:{path}")))
+        ours = values(local.read_text(encoding="utf-8"))
+        result = compare(ours, values(upstream[path]))
+        known = values(before_upstream.get(path, "<resources/>"))
+        result[f"dropped since {previous}"] = [
+            key for key in values(before.get(path, "<resources/>")) if key not in ours and key not in known
+        ]
         failed |= bool(result["missing"] or result["arguments"])
         for kind, keys in result.items():
             if keys:

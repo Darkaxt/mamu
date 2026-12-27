@@ -312,7 +312,7 @@
     <string name="home_app_info_no_saved_apk">Δεν υπάρχει αποθηκευμένο APK. Η διαδικασία τροποποίησης θα απαιτήσει την εκ νέου επιλογή του αρχείου APK</string>
     <string name="home_version_requires_android">Απαιτείται Android %s+</string>
     <string name="home_apk_no_compatible_versions_title">Δεν υποστηρίζεται σε αυτήν τη συσκευή</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; δεν έχει υποστηριζόμενες εκδόσεις για Android %2$s (API %3$s). Όλες οι δηλωμένες εκδόσεις απαιτούν μια υψηλότερη έκδοση Android</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; δεν έχει υποστηριζόμενες εκδόσεις για Android %2$s (API %3$s). Καμία από τις δηλωμένες εκδόσεις δεν υποστηρίζει αυτήν την έκδοση Android και αρχιτεκτονική CPU</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Κάντε λήψη του αρχικού APK</string>
     <string name="home_download_instructions_finding">Εύρεση της σελίδας λήψης…</string>

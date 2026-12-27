@@ -97,6 +97,15 @@ class PatchBundleUpdater(
     /** Sources that joined the running update with a forced redownload, see [join]. */
     private var joinedForcedUids: Set<Int> = emptySet()
 
+    /** The requests that joined the running update, whose messages it then owes too. */
+    private var joinedRequests: List<BundleUpdateRequest> = emptyList()
+
+    /**
+     * Sources being removed or replaced, told apart as objects: a changed link keeps the uid. They
+     * stay among [sources] until the store drops them, and nothing may download for them anymore.
+     */
+    private var retired: List<RemotePatchBundle> = emptyList()
+
     /** The download of each source that has one running. */
     private val downloads = ConcurrentHashMap<Int, Job>()
 
@@ -120,7 +129,19 @@ class PatchBundleUpdater(
         startedUids = emptySet()
         finishedUids = emptySet()
         joinedForcedUids = emptySet()
+        joinedRequests = emptyList()
         publishBusy()
+    }
+
+    /** Call it with [stateMutex] held. */
+    private fun RemotePatchBundle.isRetired() = retired.any { it === this }
+
+    /** [request] with the messages the requests that joined it ask for. */
+    private suspend fun withJoined(request: BundleUpdateRequest) = stateMutex.withLock {
+        request.copy(
+            showToast = request.showToast || joinedRequests.any { it.showToast },
+            reportUpToDate = request.reportUpToDate || joinedRequests.any { it.reportUpToDate }
+        )
     }
 
     /**
@@ -138,6 +159,8 @@ class PatchBundleUpdater(
             }
             if (joined.isEmpty()) return@withLock request
             joinedForcedUids += if (request.force) joined else joined intersect request.forcedUids
+            joinedRequests += request
+            if (request.reportUpToDate) _progress.update { it?.copy(quiet = false) }
             val left = target.uids - joined
             if (left.isEmpty()) null
             else request.copy(target = target.copy(uids = left), forcedUids = request.forcedUids intersect left)
@@ -162,11 +185,21 @@ class PatchBundleUpdater(
     }
 
     /**
-     * Drops the sources [uids] from the running update, as they are removed. Returns once their
-     * downloads have stopped, so nothing is written to their directories anymore.
+     * Drops the sources [uids] from the running update and the queued ones, as they are removed
+     * or replaced. Returns once their downloads have stopped, so nothing is written to their
+     * directories anymore.
      */
     suspend fun cancel(uids: Set<Int>) {
         val remaining = stateMutex.withLock {
+            val present = sources()
+            retired = retired.filter { old -> present.any { it === old } } + present.filter { it.uid in uids }
+            val queued = pendingRequests.mapNotNull { request ->
+                val left = request.target.uids - uids
+                request.copy(target = request.target.copy(uids = left), forcedUids = request.forcedUids - uids)
+                    .takeIf { left.isNotEmpty() || !request.target.isSourcesOnly }
+            }
+            pendingRequests.clear()
+            pendingRequests += queued
             val affected = runningUids intersect uids
             canceledUids += affected
             runningUids -= affected
@@ -276,7 +309,9 @@ class PatchBundleUpdater(
                 return@coroutineScope
             }
 
-            val targets = sources().filter { it.isIn(request.target) }
+            val targets = stateMutex.withLock {
+                sources().filter { it.isIn(request.target) && !it.isRetired() }
+            }
 
             if (targets.isEmpty()) {
                 if (showToast) say(R.string.sources_update_unavailable)
@@ -297,13 +332,15 @@ class PatchBundleUpdater(
 
             resetState(targets.uids())
 
-            _progress.value = BundleUpdateProgress(
-                total = targets.size,
-                completed = 0,
-                phase = BundleUpdatePhase.Checking,
-                result = BundleUpdateResult.None,
-                quiet = !request.reportUpToDate,
-            )
+            stateMutex.withLock {
+                _progress.value = BundleUpdateProgress(
+                    total = targets.size,
+                    completed = 0,
+                    phase = BundleUpdatePhase.Checking,
+                    result = BundleUpdateResult.None,
+                    quiet = !request.reportUpToDate && joinedRequests.none { it.reportUpToDate },
+                )
+            }
 
             val bundleBytes = ConcurrentHashMap<Int, Pair<Long, Long?>>()
             val completedCount = AtomicInteger(0)
@@ -322,13 +359,23 @@ class PatchBundleUpdater(
                 coroutineScope {
                     targets.map { queued ->
                         async(downloadDispatcher) {
-                            val forced = stateMutex.withLock {
+                            val [bundle, forced] = stateMutex.withLock {
                                 if (queued.uid in canceledUids) return@async null
-                                startedUids += queued.uid
-                                force || queued.uid in request.forcedUids || queued.uid in joinedForcedUids
+                                // Read as it is now: a branch switched while this waited applies here,
+                                // and a source removed meanwhile must not get its directory back
+                                val current = sources().firstOrNull { it.uid == queued.uid }?.takeUnless { it.isRetired() }
+                                if (current == null) {
+                                    finishedUids += queued.uid
+                                    publishBusy()
+                                } else {
+                                    startedUids += queued.uid
+                                }
+                                current to (force || queued.uid in request.forcedUids || queued.uid in joinedForcedUids)
                             }
-                            // Read as it is now: a branch switched while this waited applies here
-                            val bundle = sources().firstOrNull { it.uid == queued.uid } ?: queued
+                            if (bundle == null) {
+                                showDone(completedCount.incrementAndGet(), targets.size, activeNamesMap)
+                                return@async null
+                            }
 
                             Log.d(LOG_TAG, "Updating patch bundle: ${bundle.name}")
 
@@ -372,8 +419,12 @@ class PatchBundleUpdater(
                                 bundleBytes.remove(bundle.uid)
                                 _fetchErrors.update { it + (bundle.uid to e) }
                                 failed[bundle.uid] = e
+                                val asking = stateMutex.withLock {
+                                    joinedRequests.filter { it.showToast && bundle.uid in it.target.uids }
+                                }
                                 handleBundleDownloadError(
-                                    e, bundle, showToast && !request.onLaunch, alone = targets.size == 1
+                                    e, bundle, showToast && !request.onLaunch || asking.isNotEmpty(),
+                                    alone = targets.size == 1 || asking.any { it.target.uids.size == 1 }
                                 )
                                 null
                             }
@@ -395,11 +446,11 @@ class PatchBundleUpdater(
             } catch (e: Exception) {
                 Log.e(LOG_TAG, "Failed to update patches", e)
                 showFinished(BundleUpdateResult.Error, phase = BundleUpdatePhase.Finalizing)
-                if (showToast) say(R.string.sources_download_fail, e.simpleMessage())
+                if (withJoined(request).showToast) say(R.string.sources_download_fail, e.simpleMessage())
                 return@coroutineScope
             }
 
-            finish(request, targets, updated, failed, checked)
+            finish(withJoined(request), targets, updated, failed, checked)
         } finally {
             withContext(NonCancellable) { resetState(emptySet()) }
         }

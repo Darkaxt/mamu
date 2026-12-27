@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">Hakuna APK iliyohifadhiwa. Kurekebisha kutahitaji kuchagua faili ya APK tena</string>
     <string name="home_version_requires_android">Inahitaji Android %s+</string>
     <string name="home_apk_no_compatible_versions_title">Haiungwi mkono kwenye kifaa hiki</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; haina matoleo yanayoungwa mkono kwa Android %2$s (API %3$s). Matoleo yote yaliyotangazwa yanahitaji toleo la juu zaidi la Android</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; haina matoleo yanayoungwa mkono kwa Android %2$s (API %3$s)</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Pakua APK ya awali</string>
     <string name="home_download_instructions_finding">Inatafuta ukurasa wa kupakulia…</string>

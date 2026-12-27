@@ -11,14 +11,20 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.security.MessageDigest
 
-/** A source of a run, its patches copied into the run so an update of the source cannot change them. */
+/**
+ * A source of a run, its patches copied into the run so an update of the source cannot change them.
+ *
+ * @param position Where the user has the source in the list, which the recipe names sources in.
+ *   The order they run in is another one.
+ */
 internal data class FrozenPack(val request: PatchRequest.Bundle, val name: String, val version: String?,
-    val seen: Set<String>, val renaming: Set<String>)
+    val seen: Set<String>, val renaming: Set<String>,
+    val position: Int = 0)
 
 internal fun appliedRecipe(selection: PatchSelection, omissions: List<PatchOmission>, packs: List<FrozenPack>): AppliedPatchRecipe {
     val byUid=packs.associateBy { it.request.uid }
     val labelled=omissions.map { it.copy(sourceName=byUid[it.patch.sourceUid]?.name,sourceVersion=byUid[it.patch.sourceUid]?.version) }
-    return AppliedPatchRecipe(selection,labelled,SelectionPayload(bundles=selection.map { [uid,keys] ->
+    return AppliedPatchRecipe(selection,labelled,SelectionPayload(bundles=selection.entries.sortedBy { byUid.getValue(it.key).position }.map { [uid,keys] ->
         val pack=byUid.getValue(uid)
         SelectionPayload.BundleSelection(bundleUid=uid,patches=keys.toList(),
             options=pack.request.options.filterKeys { it in keys }.mapValues { [_,values] -> values.mapValues { [_,value] -> value.toString() } },

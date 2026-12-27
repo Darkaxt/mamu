@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">Сакталган APK жок. Патчтоо үчүн APK файлын кайра тандоо керек болот</string>
     <string name="home_version_requires_android">Android %s+ талап кылынат</string>
     <string name="home_apk_no_compatible_versions_title">Бул түзүлүштө колдолбойт</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; Android %2$s (API %3$s) үчүн колдоого алынган версияларга ээ эмес. Бардык жарыяланган версияларга жогорураак Android версиясы талап кылынат</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; Android %2$s (API %3$s) үчүн колдоого алынган версияларга ээ эмес</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Түп нуска APK файлын жүктөп алыңыз</string>
     <string name="home_download_instructions_finding">Жүктөө баракчасы изделип жатат…</string>

@@ -96,7 +96,8 @@ class ExpertModeSelection(
     fun applySet(snapshot: SelectionSnapshot) {
         val safe = snapshot.copy(patches = snapshot.patches.withoutKnownFailures(failureContext, failureRecords.value))
         val result = applyVisibleSelectionSet(SelectionSnapshot(patches, options), safe, bundles.mapTo(mutableSetOf()) { it.uid })
-        patches = result.patches.oneSourcePerPatch().applyAvailability()
+        // Availability first, so that a copy the install target rules out does not win over one it allows
+        patches = result.patches.applyAvailability().oneSourcePerPatch().applyAvailability()
         options = result.options
     }
 
@@ -129,6 +130,10 @@ class ExpertModeSelection(
             val shown = bundles.mapTo(mutableSetOf()) { it.uid }
             return patches.filterKeys { it in shown }
         }
+
+    /** What unticked patches leave of the hidden sources they came from, see [HiddenSourceHandover.hiddenChanges]. */
+    val hiddenChanges: PatchSelection
+        get() = handover.hiddenChanges(patches, bundles.mapTo(mutableSetOf()) { it.uid })
 
     /** Total number of currently selected patches across all bundles. */
     val totalSelectedCount: Int

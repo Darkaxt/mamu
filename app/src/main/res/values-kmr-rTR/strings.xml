@@ -267,7 +267,7 @@
     <string name="home_app_info_no_saved_apk">APKya tomarkirî tune ye. Patchkirin dê hilbijartina pelê APK dîsa bixwaze</string>
     <string name="home_version_requires_android">Android %s+ hewce dike.</string>
     <string name="home_apk_no_compatible_versions_title">Li ser vê amûrê piştgirî nayê kirin</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; ji bo Android %2$s (API %3$s) versiyonek piştgirîkirî nîne. Hemû versiyonên ragihandî hewceyê Android bilindtir in</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; ji bo Android %2$s (API %3$s) versiyonek piştgirîkirî nîne</string>
     <string name="home_download_instructions_title">APK-a orîjinalê dakêşîne</string>
     <string name="home_download_instructions_finding">Rûpela daxistinê tê dîtin…</string>
     <string name="home_download_instructions_step1">Bişkojka \'%s\' ya jêrîn bikirtînin.</string>

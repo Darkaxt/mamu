@@ -42,6 +42,12 @@ class AppliedPatchRecipeTest {
         clearAppliedPatchRecipe(output);assertTrue(output.exists())
         assertFalse(output.resolveSibling(output.name+".recipe.json").exists())
     }
+    @Test fun recipe_names_sources_in_the_users_order_whatever_order_they_ran_in() {
+        val packs=listOf(1 to 1,2 to 0).map { [uid,position] ->
+            FrozenPack(PatchRequest.Bundle(uid,"$uid.jar",setOf("Same"),emptyMap(),10),"Source $uid","1",setOf("Same"),emptySet(),position) }
+        val recipe=appliedRecipe(mapOf(1 to setOf("Same"),2 to setOf("Same")),emptyList(),packs)
+        assertEquals(listOf(2,1),recipe.payload.bundles.map { it.bundleUid })
+    }
     @Test fun batch_counts_clone_intent_and_saved_payload_use_only_applied_roots() {
         val requested=BatchPatchItem(target=BatchTarget("example.app"),appName="Example",source=null,
             selection=mapOf(1 to setOf("Same","Clone"),2 to setOf("Same")),options=emptyMap(),

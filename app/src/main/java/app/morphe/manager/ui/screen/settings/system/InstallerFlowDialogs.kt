@@ -6,7 +6,9 @@
 package app.morphe.manager.ui.screen.settings.system
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.morphe.manager.R
 import app.morphe.manager.ui.screen.shared.ConfirmDialog
 import app.morphe.manager.ui.viewmodel.InstallViewModel
@@ -35,13 +37,14 @@ fun InstallerFlowDialogs(
     MountDowngradeDialog(installViewModel)
 
     if (installViewModel.showInstallerSelectionDialog) {
+        val options by installViewModel.installerOptions.collectAsStateWithLifecycle()
         InstallerSelectionDialog(
-            options = installViewModel.getInstallerOptions(),
+            options = options,
             selected = installViewModel.getPrimaryInstallerToken(),
             onDismiss = installViewModel::dismissInstallerSelectionDialog,
             onConfirm = installViewModel::proceedWithSelectedInstaller,
             onOpenShizuku = installViewModel::openShizukuApp,
-            shizukuStatusProvider = installViewModel::getShizukuStatus,
+            shizukuStatus = installViewModel.shizukuStatus,
             onRequestShizukuPermission = installViewModel::requestShizukuPermission
         )
     }

@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">ບໍ່ມີ APK ທີ່ບັນທຶກໄວ້. ການແພດຈະຕ້ອງເລືອກໄຟລ໌ APK ອີກຄັ້ງ</string>
     <string name="home_version_requires_android">ຕ້ອງການ Android %s+</string>
     <string name="home_apk_no_compatible_versions_title">ບໍ່ຮອງຮັບໃນອຸປະກອນນີ້</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; ບໍ່ມີເວີຊັນທີ່ຮອງຮັບສຳລັບ Android %2$s (API %3$s). ທຸກເວີຊັນທີ່ລະບຸໄວ້ຕ້ອງໃຊ້ Android ເວີຊັນທີ່ສູງກວ່ານີ້</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; ບໍ່ມີເວີຊັນທີ່ຮອງຮັບສຳລັບ Android %2$s (API %3$s)</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">ດາວໂຫຼດ APK ຕົ້ນສະບັບ</string>
     <string name="home_download_instructions_finding">ກຳລັງຊອກຫາໜ້າດາວໂຫຼດ…</string>

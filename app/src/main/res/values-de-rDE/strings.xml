@@ -314,7 +314,7 @@
     <string name="home_app_info_no_saved_apk">Keine gespeicherte APK. Das Patchen erfordert die erneute Auswahl der APK-Datei</string>
     <string name="home_version_requires_android">Benötigt Android %s+</string>
     <string name="home_apk_no_compatible_versions_title">Wird auf diesem Gerät nicht unterstützt</string>
-    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; hat keine unterstützten Versionen für Android %2$s (API %3$s). Alle angegebenen Versionen erfordern eine höhere Android-Version</string>
+    <string name="home_apk_no_compatible_versions_message">&lt;b&gt;%1$s&lt;/b&gt; hat keine unterstützten Versionen für Android %2$s (API %3$s). Keine der angegebenen Versionen unterstützt diese Android-Version und CPU-Architektur</string>
     <!-- Home Screen - Dialog 2: Download Instructions -->
     <string name="home_download_instructions_title">Lade die originale APK herunter </string>
     <string name="home_download_instructions_finding">Suche nach der Download-Seite …</string>

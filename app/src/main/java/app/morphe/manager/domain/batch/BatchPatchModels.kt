@@ -236,7 +236,14 @@ data class BatchPatchItem(
     val installedPackageName: String? = null,
     val knownFailureRetries: Set<String> = emptySet(),
     /** Only populated after final signing, never restored as a runnable prepared queue. */
-    val appliedRecipe: app.morphe.manager.patcher.runtime.AppliedPatchRecipe? = null
+    val appliedRecipe: app.morphe.manager.patcher.runtime.AppliedPatchRecipe? = null,
+    /**
+     * Whether [selection] was made in expert mode, whose saved selection it then replaces. Kept
+     * with the selection, as the mode may change while the queue waits.
+     */
+    val replacesSaved: Boolean = false,
+    /** What unticked patches leave of the hidden sources they came from, saved with [selection]. */
+    val hiddenChanges: PatchSelection = emptyMap()
 ) {
     val id get() = target.id
     val packageName get() = target.packageName
@@ -420,3 +427,25 @@ internal fun BatchApkSource.failureInput(packageName: String): SelectedApp = whe
     is BatchApkSource.SavedOriginal -> SelectedApp.Local(packageName, version, versionCode, file, false)
     is BatchApkSource.UserFile -> SelectedApp.Local(packageName, version, versionCode, file, false)
 }
+
+/** This run with everything still to patch given up. */
+internal fun BatchRunState.withRemainingCancelled() = copy(
+    items = items.map { item ->
+        if (item.state == BatchItemState.READY || item.state == BatchItemState.RUNNING) {
+            item.copy(state = BatchItemState.CANCELLED)
+        } else {
+            item
+        }
+    }
+)
+
+/** Stands for this app in the queue until its source and patches are resolved. */
+internal fun BatchTarget.placeholder() = BatchPatchItem(
+    target = this,
+    appName = packageName,
+    source = null,
+    selection = emptyMap(),
+    options = emptyMap(),
+    bundles = emptyList(),
+    state = BatchItemState.NEEDS_APK
+)

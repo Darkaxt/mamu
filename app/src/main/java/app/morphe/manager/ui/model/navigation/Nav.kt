@@ -48,14 +48,15 @@ data object Patcher : ComplexParameter<Patcher.ViewModelParams> {
      * @param selectedPatches The patches to apply, per source.
      * @param options The values configured for those patches, per source.
      * @param selectedByHand Whether the patches were picked by hand rather than taken from the
-     *   source defaults. Only then does expert mode save them with [options], simple mode keeps
-     *   its own options in its settings.
+     *   source defaults. Simple mode keeps the options of its defaults in its settings.
      * @param sourceScope The sources the run was offered. What is saved for the app afterward
      *   is replaced for these alone, so a source held back keeps what it had.
      * @param targetPackageName The install this run is aimed at when that is a clone rather than
      *   the app's own, which is not something [selectedApp] can say.
      * @param allowIncompatible Whether patches outside the APK's version were offered, kept so
      *   the selection reopened after a failed run offers the same ones.
+     * @param replacesSaved Whether the patches were picked in expert mode, whose saved selection
+     *   they then replace. Read when they are picked, as the mode may change before the run ends.
      */
     @Parcelize
     data class ViewModelParams(
@@ -66,6 +67,7 @@ data object Patcher : ComplexParameter<Patcher.ViewModelParams> {
         val sourceScope: Set<Int>,
         val targetPackageName: String? = null,
         val allowIncompatible: Boolean = false,
-        val useMount: Boolean = false
+        val useMount: Boolean = false,
+        val replacesSaved: Boolean = false
     ) : Parcelable
 }
